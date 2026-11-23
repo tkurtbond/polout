@@ -91,9 +91,11 @@ record the answer here with its date.
    both programs' version strings in these fixed places with one
    token, so comparisons hold. The version numbers start at 0.1.0 and
    are kept in one module each.
-7. **poprg2lout** (open). Recommended: in scope, ported after
-   polout's filters work (Phase 12). Stand-alone tests may come
-   earlier.
+7. **poprg2lout** (decided 2026-11-23): **all of it**, every
+   language prg2lout knows and all of its options, compared with
+   `prg2lout` stand-alone and through the packages. It is ported after
+   polout's filters work (Phase 12, by decision 11's order).
+   Stand-alone tests may come earlier.
 8. **PDF compression** (decided 2026-11-23): **on**, as lout built
    with `PDF_COMPRESSION = 1`: page streams are deflated at
    `Z_DEFAULT_COMPRESSION` and marked `/FlateDecode`, through the
@@ -187,6 +189,16 @@ record the answer here with its date.
       zlib-ng-compat 2.3.3); `gmake test` passes on the six BSD hosts
       against their base zlib; installed in `~/.local/lib/poc` on all
       seven. Its own PLAN.md has the design and findings.
+14. **Formatting reals** (decided 2026-11-23): polout **imports
+    poc's `RealDigits`** and formats with `RealDigits.Fixed`.
+    - It matched glibc's `snprintf` on all 35 million values of
+      Phase 1.3's spike.
+    - It is internal to poc's runtime, and the reference guide says a
+      program does not import it itself, so its interface may change
+      with poc.
+    - polout's own negative-zero handling goes around it (Phase 1.3).
+    - One module of polout calls it, so a change in poc touches one
+      place.
 
 ## Design
 
@@ -408,9 +420,9 @@ is raised with the user before it goes here.
      with `pipe` (Testing), checked by `qpdf --check`; the reference's
      output for it is damaged, so it is a `differs` case.
 
-## Phase 1: The repository, the harness and the spikes
+## Phase 1: The repository, the harness and the spikes [done]
 
-### Phase 1.1: Repository files and the build
+### Phase 1.1: Repository files and the build [done]
 
 - `README.md`, `AGENTS.md`, `PLAN.md` and the research (done
   2026-11-23).
@@ -462,7 +474,7 @@ is raised with the user before it goes here.
   and the six hosts (done 2026-11-23) and installed in `~/.local/lib/poc` before
   Phase 11 needs it.
 
-### Phase 1.2: The reference and the harness
+### Phase 1.2: The reference and the harness [done]
 
 - `REFERENCE` (default `/usr/local/sw/versions/lout/3.41/bin`) in the
   makefile (done 2026-11-23).
@@ -518,7 +530,7 @@ is raised with the user before it goes here.
   - Only the Expert's Guide prints a date (Testing).
   - Found: upstream bug 2 (PDF to a pipe).
 
-### Phase 1.3: Spikes for the risks
+### Phase 1.3: Spikes for the risks [done]
 
 Each spike is a throwaway program under `/usr/local/sw/tmp`. The
 result is written here.
@@ -527,18 +539,180 @@ result is written here.
   reference writes for the corpus with `RealDigits.Fixed` and with
   `snprintf` through a C part, from the same `REAL`. Count the
   differences.
+  - Result (2026-11-23, poc 0.15.0, glibc on atla): **`RealDigits.Fixed`
+    gives `printf`'s text for every value tried but negative zero.**
+  - The C formats fixed-point reals with `%.1f` (messages, z17's gap
+    echo, z19), `%.2f` (z13 and z23 messages, z38, z51, z50's and
+    z48's PDF), `%.3f` (z49, z50) and `%.4f` (z49). The value is
+    nearly always a `float`: a length in Lout's units divided as
+    `(float) length / CM` (or `FR`, `DG`, `PT`), or a ratio of two.
+  - The spike had a C part doing `(float) a / b` and
+    `snprintf("%.*f")`, and an Oberon `Format` built on
+    `RealDigits.Fixed`. 35,045,119 values, none different:
+    - `k / d` as `REAL` for k from -300,000 to 300,000 and d each of
+      567, 4096, 128, 20, 144, 240, 256, 1440 and 120, at 1 to 4
+      decimals;
+    - `x / y` as `REAL` for x from 1 to 1,500 and y from 1 to 1,500
+      by 7, at 2 and 4 decimals;
+    - every `k / 2^j` (exact ties), k from -5,000 to 5,000 and j
+      from 1 to 20, at 1 to 4 decimals;
+    - 4,000,001 `LONGREAL`s around hundredths and half-hundredths,
+      for z48's doubles, at 2 decimals.
+  - poc's `REAL` division gave the C's `float` quotient, bit for bit,
+    in every case.
+  - Negative zero: `printf` writes `-0.00` and the spike's `Format`
+    `0.00`, since it tested `v < 0`. Testing the sign bit fixes it.
+    The four manuals' PostScript has no `-0.0`.
+  - `RealDigits` is poc's internal machinery, which the reference
+    guide says a program does not import itself, so its interface may
+    change. The user chose to import it anyway (decision 14).
+  - Not tested: reading reals (`sscanf("%f")`, z17, z37, z48), and
+    i386, whose x87 arithmetic may differ (exact comparisons are made
+    on atla only).
 - **Sorting.** Check whether any two lines of the corpus's `.li` and
   sorted `.ld` files compare equal. If any do, check whether a stable
   sort gives glibc `qsort`'s order.
+  - Result (2026-11-23, reference 3.41): **no two different lines
+    ever compare equal, so the sort's stability can't show, and any
+    sort with the C's comparison gives the reference's order.**
+  - The C sorts in one place, z45.c `SortLines` (`qsort`). It is
+    called by `SortFile` (z33.c `DbConvert`, writing a `.li`) and by
+    `DbLoad` (the in-memory index). `.ld` files are never sorted:
+    sorted galleys, such as the index's entries, are sorted as `.li`
+    lines whose second field is the sort key and whose third is a
+    sequence number.
+  - With `-l` the comparison is `strcmp`. Otherwise (`COLLATE = 1`)
+    it is z39.c `strcollcmp`. That splits each line with
+    `sscanf("%[^\t]\t%[^\t]\t%[^\t]")` and compares the three fields
+    with `strcoll`, then the whole lines with `strcmp`. It returns 0
+    only for identical lines, which are indistinguishable.
+  - The split is the scanf's, not a plain split at tabs. Each `\t`
+    of the format skips any run of white space, and an empty first
+    field ends the scan. polout splits the same way.
+  - Each field is copied into a `char[512]` (`MAX_BUFF`), so a
+    longer field overruns the stack: an upstream bug, fixed
+    (decision 9) by comparing the fields in place. No corpus line has
+    a field that long.
+  - Checked: the corpus's four `lout.li` files (11,496 lines) and the
+    library's six `.li` files have no duplicate lines. Run under
+    `LC_ALL=C`, every one is in `strcollcmp` order, which for all of
+    them is also `strcmp` order. The exception is `data/standard.li`,
+    which the reference's installing run sorted under
+    `en_US.UTF-8` (upstream bug 1).
+  - Run under `en_US.UTF-8`, all four manuals' `.li` files are in
+    `strcollcmp` order with glibc's `strcoll`, and they differ from
+    the `C` ones. The expert's and the user's PostScript differ too,
+    in the index's order. So a collating polout needs the C library's
+    `strcoll` (a C part), as the research said, but not its `qsort`.
+  - `-M` under `LC_ALL=C` with the reference's library again gave
+    `unresolved cross reference @Roman&&1` (upstream bug 1).
 - **The node graph.** Build `Node` and its extensions, `LoutList`,
   and a toy `Manifest` that `CASE`s on kinds. Compile under `-OC
   -lto`, and measure allocation of a few million nodes against the
   C's allocator.
+  - Result (2026-11-23, poc 0.15.0, atla): **the design compiles and
+    works as planned, but the node churn is 4.3 times the C's time
+    under the collector alone, and 2 times with free lists.**
+  - The spike had `Node` (`kind`, `pred` and `succ` by dimension), the
+    extensions `Word` (text as `POINTER TO ARRAY OF CHAR`), `Object`,
+    `Gap` and `Link`, and `LoutList` (`Append`, `Delete`, `Link`,
+    `DeleteLink`, `Child`, `DisposeObject`). A toy `Manifest` `CASE`s
+    on `kind` and guards to the layout.
+  - The C twin used lout's own allocator: free lists by size and
+    `calloc` chunks of 1,020 `ALIGN`s (z31.c `GetMemory`, the `New`
+    and `Dispose` macros).
+  - The workload was 20 rounds of: build a 200,000-word paragraph
+    (groups of 50 words and gaps under `ACAT`s, all through links),
+    manifest it, dispose of it. That is 16 million C records, or 20
+    million Oberon blocks, since a word's text is a block of its own.
+  - Times, the best of three on atla, built with `-OC -lto
+    -trap-heap-exhausted`, and the C with `cc -O2`:
+
+    | Version | Time | Peak memory |
+    |---|---|---|
+    | C, lout's allocator | 0.28 s | 51 MB |
+    | Oberon, collector only | 1.20 s | 133 MB |
+    | Oberon, collector, 16 MB chunks | 1.10 s | 133 MB |
+    | Oberon, free lists by layout | 0.56 s | 76 MB |
+
+  - Under the collector alone, about 75% of the time is the
+    collector: sweeping, marking and searching its free lists.
+  - With free lists, as the C has (disposed nodes kept by layout,
+    words by the length of their text, and reused by the next `New`),
+    the collector falls to about 10%.
+  - For scale: a settled run of the reference over the User's Guide
+    takes 4.25 s and 155 MB. By `perf`, 23.5% of lout's own time is
+    `DisposeObject` and 20% is `CopyObject`, which is this churn. At 2
+    to 4 times the C's cost for that part, polout would take about
+    6 to 10 s.
+  - Free lists bring back the C's hazard: a node used after its
+    `Dispose` is silently reused, where under the collector alone it
+    is harmless. The plan is to start with the collector alone, keep
+    `New` and `Dispose` in `LoutList` so that free lists can be added
+    there without touching the algorithms, and decide when the
+    corpus runs (Phase 7). To be raised with the user then, with the
+    corpus's times.
 - **Hooks and module size.** A skeleton of the layers with
   `LoutHooks`, to show poc's handling of one large galley module
   (about 6,000 lines from z18–z22).
+  - Result (2026-11-23, poc 0.15.0, atla): **no trouble.** The
+    skeleton was the spike's `LoutList`, a `LoutHooks` of two
+    procedure variables (`Manifest`, `FlushGalley`), and a generated
+    `LoutGalley` of 8,855 lines: 150 procedures that walk the graph,
+    `CASE` on kinds, call each other, and call up through the hooks.
+    The main module set the hooks, and one of them called back down
+    into `LoutGalley`.
+  - Built with `-OC -lto -trap-heap-exhausted`, the whole program
+    compiled in 0.9 s and 100 MB. `LoutGalley.o` came to 569 KB.
+  - It ran 12 million calls within the module and 18 million through
+    the hooks in 0.05 s, so the procedure variables cost nothing that
+    shows.
 - **Running a filter.** `system()`'s semantics through pounix
   (`/bin/sh -c`, exit status, the files left).
+  - Result (2026-11-23, poc 0.15.0, pounix as installed, atla):
+    **`UnixProcesses` does it.** Its command is
+    `NewCommand("sh")` with the arguments `-c` and the command, every
+    stream inherited. Then `Start`, `Wait`, and the status `system()`
+    returns, which is the exit code times 256 when `exited` is set
+    and otherwise the signal. The core-dump bit (128) is lost, but
+    no reference filter dumps core. Six filters were run through the
+    reference (`lout -U -p`, `LC_ALL=C`) and through the spike, and
+    the two agreed on every one:
+    - `sort` gave its output.
+    - `exit 3` gave "failure (status 768)", with the filter's own
+      "oops" on lout's standard error before lout's messages.
+    - A command that isn't there gave status 32512, with "sh: line 1:
+      nosuchcommand: command not found". Bash names itself by
+      `argv[0]`, and `system()`'s argv[0] is "sh", as `NewCommand("sh")`
+      gives.
+    - A filter that wrote `lout.err` had each of its lines passed on
+      as a warning at the `@Filter`'s position, and the file was
+      removed.
+    - A filter that killed itself with SIGTERM gave status 15.
+    - A filter that wrote to standard output put "to-stdout" into
+      lout's own output, ahead of the text lout had buffered.
+  - `NewCommand("sh")` finds `sh` on `PATH`, where `system()` runs
+    `/bin/sh`. `NewCommand("/bin/sh")` would make bash's messages say
+    "/bin/sh:", and pounix can't set `argv[0]` apart from the path.
+    The two shells differ only under an odd `PATH`.
+  - `system()` also ignores SIGINT and SIGQUIT in the parent while the
+    child runs. polout doesn't need that.
+  - What z40 leaves:
+    - It removes `lout.err` after reading it.
+    - It removes the filter's output `lout<n>` after parsing it, but
+      only when the filter succeeds. A failed filter leaves its
+      `lout<n>` if its redirection made one; the reference left
+      `lout3` beside the document.
+    - It removes the inputs `louti<n>` at `FilterScavenge`.
+    - Under `-S` it runs nothing and warns 40.2.
+    - The reference's default is unsafe (`lout -V`: "Safe execution
+      ... is default: no").
+  - Two behaviours are odd rather than plainly wrong, so they are for
+    the user (Phase 12):
+    - Whether a failed filter's `lout<n>` is removed.
+    - A filter's standard output landing in lout's output at a place
+      that depends on how much lout has buffered. The library's
+      filters all redirect it.
 
 ## Phase 2: Foundations
 

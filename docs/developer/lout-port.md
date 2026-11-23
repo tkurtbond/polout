@@ -497,7 +497,8 @@ for the formatting:
 - `snprintf` through a C part. This is exact by construction.
 
 Phase 1.3 tests both on every formatted value in the corpus. The
-default is the C part, unless `RealDigits` matches.
+default is the C part, unless `RealDigits` matches. (It matched, and
+polout imports `RealDigits`: PLAN.md, decision 14.)
 
 ### Processes and files
 

@@ -33,14 +33,14 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-11-23: Phases 1.1 and 1.2 are done. The research,
+As of 2026-11-23: Phase 1 is done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; no Oberon source does yet.
 The harness was proved with the reference standing in for polout.
-Next is Phase 1.3, the spikes. Decisions 1–6 and
-8–13 are answered. Decision 7 (poprg2lout's scope) is open; it does
-not hold up Phase 1.
+The spikes' results (reals, sorting, the node graph, hooks, filters)
+are in PLAN.md's Phase 1.3. Next is Phase 2, the foundations. Decisions 1–14 are
+answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all
