@@ -277,15 +277,24 @@ None assigned yet.
 - **Case tests.** Each case is a directory
   `test/cases/<name>/`, holding:
   - its input files;
-  - `args`, the command line after the program's name;
+  - `args`, the command line after the program's name, split into
+    words by the shell, with no quoting;
   - optionally `runs`, the number of runs (default 1);
+  - optionally `program`, `prg2lout` to run that program rather than
+    `lout` (poprg2lout rather than polout);
+  - optionally `locale`, the `LC_ALL` of the runs (default `C`);
+  - optionally `pipe`, empty, to send standard output through a pipe
+    rather than straight to a file (upstream bug 2);
   - the expected `out`, `err` and `status` of the last run (left out
     when empty or 0);
   - `files/`, the files the runs leave that are compared (`lout.li`,
-    `*.ld`, `*.li`).
+    `*.ld`, `*.li`, an `-o` file): every file new or changed after the
+    runs, normalized.
 
-  `tools/runcase` copies the case to `build/cases/<name>`, runs it
-  there with standard input from `/dev/null`, normalizes and compares.
+  `tools/runcase` copies the case's inputs to `build/cases/<name>`,
+  runs it there with standard input from `/dev/null`, and normalizes
+  what it wrote; `tools/runcases` compares that with the expected
+  files. The output as written is kept beside the normalized copy.
   Expected files are made by the reference with the same
   `tools/runcase` (`tools/mkcase`, or `make case NAME=<name>`), and
   are committed, so `make test` needs no reference and runs on every
@@ -304,18 +313,26 @@ None assigned yet.
     in the reference's messages and usage;
   - the version strings, in `-V`, `%%Creator:`, `/Creator` and
     `/Producer` (decision 6). A PDF's byte offsets in its `xref`
-    table shift with the string's length, so the PDF is compared
-    after normalizing and recomputing the offsets, or with the
-    version strings padded to the same length; Phase 1.2 chooses.
+    table shift with the string's length. Phase 1.2 chose
+    (2026-11-23) to mask them: each xref entry's offset and the
+    number after `startxref` become `@OFFSET@`. The bytes they point
+    to are still compared, and `make compare` checks polout's own
+    offsets with `qpdf --check` on the PDF as written. (pdfinfo was
+    tried first and quietly repairs a damaged xref; qpdf reported a
+    single offset one byte out.) Case tests can't check offsets, which
+    is why the corpus does.
+  - where lout passes on a filter's messages, prg2lout's name after
+    lout's position (`   66,23: prg2lout 2,1: ...`, in the User's
+    Guide's run).
 
   PDF cases committed for every host run with compression off
   (decision 8); compressed PDF is compared on atla only, against the
   reference built with compression.
 
   Dates printed by `@Date` and `@Moment` are not normalized. Cases
-  avoid them, and the corpus runs the reference and polout in the same
-  minute and treats a date-only difference as a known cause. Phase 1.2
-  measures how often that happens.
+  avoid them. In the corpus only the Expert's Guide prints one, the
+  day's date (`@Moment`, in `pre_mome`: "23 November, 2026"), so only
+  a run crossing midnight differs (measured 2026-11-23).
 - **Unit tests** for modules with logic worth testing alone (lists,
   the symbol table, AFM reading, hyphenation, real formatting):
   `test/<Name>Test.Mod`, printing `ok   - ` and `FAIL - `, as in the
@@ -323,14 +340,18 @@ None assigned yet.
 - **`make compare`** runs on atla only, where the reference is. It
   runs polout and the reference side by side over a corpus too large
   to commit as expected files:
-  - the four manuals in `lout.doc`;
-  - each of them through `-p`, `-PDF` and `-EPS` where that makes
-    sense;
+  - the four manuals, from upstream's source tree's `doc/`, which is
+    pristine (the installed `lout.doc` holds the leftovers of runs:
+    `lout.li`, `.ld` files, `outfile.ps`, PDFs);
+  - each of them through PostScript, `-p` and `-PDF`; not `-EPS`,
+    which is for one page;
   - the examples gathered from the User's Guide.
 
-  `test/corpus.txt` has a line `<dir> <runs> <args>` for each run. Each
-  run happens in a fresh copy, under `build/compare`, where the
-  outputs and diffs are kept.
+  `test/corpus.txt` has a line `<name> <dir> <runs> <args>` for each
+  run. Each run happens in a fresh copy, under `build/compare`, where
+  the outputs and diffs are kept. A run making PDF (`-PDF`, `-Z`) is
+  compared with the compressing reference, `$(REFERENCEZ)`, since
+  polout compresses as it does (decision 8).
 - **Checking pages by eye.** `ps2pdf` and `pdftotext`, or `gs`, render
   both sides when a difference has to be understood.
 - **`make valgrind`** runs the case tests under memcheck with the
@@ -338,22 +359,105 @@ None assigned yet.
 - **The BSD hosts** run `gmake test` at the end of each phase from
   Phase 4 on (AGENTS.md, "Testing on the BSD hosts").
 
+## Upstream bugs
+
+Bugs found in the C, with whether polout keeps or fixes each
+(decision 9), and the test that shows it. Behaviour that is only odd
+is raised with the user before it goes here.
+
+1. **`-M` searches a system database index in the wrong order when
+   the locale differs from the installing run's** (found 2026-11-23,
+   reference 3.41; to fix in Phase 9).
+   - The initializing run sorts each `.li` with `strcoll` in its own
+     locale (z33.c `SortFile`, z39.c `strcollcmp`, with `COLLATE = 1`).
+     Lookups binary-search it with `strcoll` in the locale of the run
+     doing the lookup. Nothing records the locale the index was
+     sorted in.
+   - By default this does no harm: every index is read into memory
+     and sorted again at load (`InMemoryDbIndexes`, z01.c; z33.c
+     `DbLoad`, `SortLines`). Under `-M` the index is searched on
+     disk (`SearchFile`), and entries go missing.
+   - The reference's library was initialized in `en_US.UTF-8`: run
+     again under `en_US.UTF-8` it is reproduced exactly; under `C`
+     or `C.UTF-8` only `data/standard.li` comes out differently.
+     Replaying `SearchFile` with C ordering over the reference's
+     `standard.li` misses 97 of its 657 keys: 40 of `@Word`'s
+     (among them "abstract", "appendix" and "contents"), 1 and some
+     others of each of `@Roman`, `@UCRoman`, `@Alpha`, `@UCAlpha`,
+     `@FnBullets` and `@FnSymbols`, all 24 of `@ShortMeriDiems`, two
+     of `@MeriDiems` and both of `@DateTimeFormat`. The other five
+     indexes lose none. A report with an abstract, run with `-M` under
+     `LC_ALL=C`, gives `unresolved cross reference @Word&&abstract`
+     and `@Roman&&1`; under `en_US.UTF-8` it doesn't.
+   - For the tests: cases run under `LC_ALL=C` (Testing) against the
+     reference's `en_US.UTF-8` library, so a case using `-M` would
+     show the bug on the reference's side. The makefile makes
+     polout's libraries under `LC_ALL=C`.
+2. **PDF written to a pipe is damaged** (found 2026-11-23, reference
+   3.41, both builds; to fix in Phase 11).
+   - The PDF back end takes every xref offset, the `startxref`
+     number and each page stream's `/Length` from `ftell` on its
+     output (z48.c: `PDFObject_WriteObj`, `PDFPage_Begin`,
+     `PDFPage_End`, `PDFFile_WriteXREF`). On a pipe
+     `ftell` fails and gives -1, so `lout -PDF doc | ...` writes
+     `startxref` 4294967295 and wrong offsets and lengths. Readers
+     recover only by rebuilding the xref (`qpdf --check` warns
+     "file is damaged"; pdfinfo says nothing). Written to a file, or
+     with `-o`, the same PDF is sound.
+   - polout counts the bytes it writes instead. The test is a case
+     with `pipe` (Testing), checked by `qpdf --check`; the reference's
+     output for it is damaged, so it is a `differs` case.
+
 ## Phase 1: The repository, the harness and the spikes
 
 ### Phase 1.1: Repository files and the build
 
 - `README.md`, `AGENTS.md`, `PLAN.md` and the research (done
   2026-11-23).
-- `COPYING` (decision 1) and `.gitignore` (`build/`).
+- `COPYING` (decision 1) and `.gitignore` (`build/`) (done
+  2026-11-23). `COPYING` is upstream's file, unchanged.
 - `GNUmakefile` on poroff's model: `make`, `make test`, `make clean`,
   `make install`, `make uninstall`, `POC` from `PATH`, `.NOTPARALLEL`,
-  `POC_LIBRARY_PATH` unexported.
+  `POC_LIBRARY_PATH` unexported (done 2026-11-23).
+  - `tools/mkconfig` writes `LoutConfig` (`LibDir`), one for the build
+    tree (`build/lib/polout`) and one for `$(LIBDIR)`, as poroff's
+    `RoffConfig`.
+  - The library is made as upstream's `install` target makes it: the
+    five parts copied, files 644, an empty `locale`, then the
+    initializing run, `polout -x -s .../include/init`, given the
+    parts with `-I`, `-D`, `-F`, `-C` and `-H` so that it works on
+    a copy staged under `DESTDIR`. The run writes no paths into what
+    it makes (the reference's `.li` hold none, checked 2026-11-23).
+    `make lib` makes the build tree's, which the case tests use.
+  - `make uninstall` removes the programs, the files install copied
+    and the `.li` and `.lp` polout writes, and then only directories
+    left empty, so a `LIBDIR` shared with other files is safe.
+  - Proved 2026-11-23 with poc 0.15.0, in a copy with stub programs
+    (not committed) and the reference `lout` standing in for polout:
+    `make` builds both programs, rebuilding only what changed;
+    `make test` runs a unit test; `make lib` and `make install
+    DESTDIR=...` make a library identical to the reference's
+    re-initialized under `LC_ALL=C`, but for decision 12's 26 lines;
+    `make uninstall` leaves only a file it didn't install.
 - `data/`: upstream's `lout.lib` sources (not the generated `.li` and
   `.lp` files), as decision 4 says, with `prg2lout` changed to
-  `poprg2lout` where the packages run it (decision 12).
+  `poprg2lout` where the packages run it (decision 12) (done
+  2026-11-23).
+  - The parts are upstream's `include`, `data`, `font`, `maps` and
+    `hyph`, the same files the reference's install holds less its
+    `.li` and `.lp` (compared 2026-11-23). `locale` is made empty at
+    install, as upstream's makefile does.
+  - The change is to the 26 command words `"prg2lout -r -l<Lang>"`
+    in the thirteen files, two in each, and nothing else: their
+    comments naming prg2lout, and `include/README`'s, are left as
+    upstream wrote them. `diff -r` against upstream shows those 26
+    lines only.
 - Check that the libraries used (pounix, Ropes, podatetime) are
   installed for `-OC` on atla and the six BSD hosts, and record it
   in AGENTS.md. zlib's version on each host is known (decision 8).
+  (Done 2026-11-23: a program importing `UnixProcesses`, `UnixFiles`,
+  `Ropes`, `Instants` and `Zlib` built under `-OC` and ran on atla
+  and all six hosts, each with poc 0.15.0 (39d2137).)
 - polibz, the zlib binding (decision 13), built and tested on atla
   and the six hosts (done 2026-11-23) and installed in `~/.local/lib/poc` before
   Phase 11 needs it.
@@ -361,17 +465,58 @@ None assigned yet.
 ### Phase 1.2: The reference and the harness
 
 - `REFERENCE` (default `/usr/local/sw/versions/lout/3.41/bin`) in the
-  makefile.
+  makefile (done 2026-11-23).
 - `REFERENCEZ` (default `/usr/local/sw/versions/lout/3.41-zlib/bin`),
-  the compressing reference (decision 8; built 2026-11-23).
+  the compressing reference (decision 8; built 2026-11-23) (done
+  2026-11-23).
 - `tools/runcase`, `tools/runcases`, `tools/mkcase`,
-  `tools/normalize`, `tools/compare`.
+  `tools/normalize`, `tools/compare`, `make case NAME=...`, `make
+  compare` and `test/corpus.txt` (done 2026-11-23). Testing says what
+  they do.
 - Prove the harness with the reference on both sides, and with a fake
-  that differs.
-- Measure the manuals:
-  - how many runs each needs to settle;
-  - whether `@Date` shows in their output;
-  - how long each run takes with the reference.
+  that differs (done 2026-11-23, reference 3.41, in a scratch copy):
+  - Cases made by `mkcase` with the reference (a document, a missing
+    file, two runs settling a cross reference, `-PDF -o`, prg2lout)
+    all pass under `runcases` with the reference standing in for
+    polout and poprg2lout.
+  - A fake changing one word fails its cases with the diff, and one
+    losing the exit status fails on the status; `runcases` exits 1.
+  - `mkcase` refuses a case marked `differs`.
+  - `compare` over the whole corpus, with the compressing reference
+    standing in for polout, finds all 12 runs the same, in 1 min 54 s.
+    A fake whose PDF has one xref offset a byte out is caught by
+    `qpdf --check`, though the normalized bytes are the same.
+- Measure the manuals (done 2026-11-23, reference 3.41, on atla), each
+  in a fresh copy of upstream's `doc/`, under `LC_ALL=C`:
+
+  | Manual | Runs (README) | Settles at | PostScript | `-p` | `-PDF` |
+  |---|---|---|---|---|---|
+  | slides | 2 | 2 | 0.1 s | 0.1 s | 0.1 s |
+  | design | 3 | 3 | 0.2 s | 0.2 s | 0.2 s |
+  | expert | 4 | 5 | 1.3 s | 1.4 s | 1.3 s |
+  | user | 5 | 5 | 23 s | 2.4 s | 20 s |
+
+  - Times are for the whole `-rN` invocation at the settling count.
+    "Settles at" means one run more gave the same normalized output,
+    for each back end. The Expert's Guide's README asks for `-r4`,
+    but one page number (34 to 35) changes on run 5.
+  - Each back end is run with lout's own `-rN`, as the READMEs say,
+    so the corpus's `<runs>` is 1.
+  - The last runs give only the messages the READMEs expect, but for
+    the back ends the READMEs don't cover: in plain text, slides and
+    design say `replacing unknown @Case option PlainText by
+    PostScript` (114 and 1847 times).
+  - The User's Guide does not survive two back ends, on the
+    reference's side too, and polout must do the same. In `-p` it
+    writes only the title pages and preface (4084 bytes, status 0,
+    with `no @ChapterList galley target precedes ...`). In `-PDF`, run
+    5 ends with `fatal error: PDFPage_EvalExpr: __add, __sub, __mul,
+    __div, or a unit keyword was expected` (status 1), after ignoring
+    both EPS files and 430 unknown colours. This is the PostScript
+    the PDF back end can't do, for the "PDF that can do what
+    PostScript does" extension.
+  - Only the Expert's Guide prints a date (Testing).
+  - Found: upstream bug 2 (PDF to a pipe).
 
 ### Phase 1.3: Spikes for the risks
 
@@ -492,8 +637,9 @@ result is written here.
   graphics interpreter, links, `@DocInfo`.
 - **Compression** (decision 8) through `LoutDeflate`, and the option
   that turns it off.
-- The manuals through `-PDF`, also checked with `pdfinfo` and
+- The manuals through `-PDF`, also checked with `qpdf --check` and
   `pdftotext`.
+- Upstream bug 2: PDF written to a pipe, fixed, with its case.
 
 ## Phase 12: Filters and poprg2lout
 

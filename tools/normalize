@@ -1,0 +1,78 @@
+#!/bin/sh
+# normalize [-e] < output > normalized
+#
+# What polout's output and the reference's may differ in and still be
+# the same (PLAN.md, "Testing"), replaced by fixed tokens, line for
+# line, so that line numbers stay as they were. Applied to everything
+# compared: standard output, the files a run leaves, and, with -e,
+# standard error.
+#
+# Everywhere:
+#
+# - the library directory: an absolute path up to ".../lout.lib/" (the
+#   reference's) or ".../lib/polout/" (polout's, built or installed)
+#   becomes "@LIB@/", as in -V's directories and the PostScript comment
+#   "% @PrependGraphic file ...";
+# - the dates: the PostScript "%%CreationDate:" line and the PDF
+#   "/CreationDate (D:...)";
+# - the version strings where the programs write them (decision 6):
+#   "%%Creator:", PDF "/Creator" and "/Producer", become @VERSION@;
+# - a PDF's cross-reference offsets: each entry of the xref table, and
+#   the number after "startxref", become @OFFSET@. The version strings
+#   differ in length, so every object after the /Info dictionary moves;
+#   the offsets follow from the bytes, which are compared, and polout's
+#   own are checked by qpdf --check instead, in make compare.
+#
+# With -e, for standard error only, where the C writes its own name
+# (decision 12): the reference's "lout" and "prg2lout" become "polout"
+# and "poprg2lout" in the few fixed forms that say them, never in the
+# document's own text:
+#
+# - the file banner before messages, "lout file "x":" and "lout:" (z28);
+# - "lout -r beginning run", "usage: lout -%c..." and "lout -%c: units
+#   must be..." (z01), and the usage text's "usage:  lout options files";
+# - prg2lout's message prefix ("prg2lout:", "prg2lout 3,4:",
+#   "prg2lout file 3,4:", "prg2lout internal error") and its usage, at
+#   the start of a line or, where lout passes on a filter's messages,
+#   after lout's position ("   66,23: prg2lout 2,1: ...");
+# - -V's first line, the version string, becomes @VERSION@ for both
+#   programs, and its "This executable compiled:" time @TIME@.
+#
+# Nothing else.
+
+errors=
+if [ "${1-}" = -e ]; then
+  errors=1
+  shift
+fi
+if [ $# -ne 0 ]; then
+  echo "usage: normalize [-e] < output > normalized" >&2
+  exit 2
+fi
+
+# a word before "lout" must not be part of a longer name ("polout")
+b='(^|[^A-Za-z0-9_])'
+if [ -n "$errors" ]; then
+  LC_ALL=C exec sed -E \
+    -e 's|/[^ "():]*/lout\.lib/|@LIB@/|g' \
+    -e 's|/[^ "():]*/lib/polout/|@LIB@/|g' \
+    -e 's|^lout( file "[^"]*")?:$|polout\1:|' \
+    -e "s/${b}lout -r beginning run /\\1polout -r beginning run /" \
+    -e "s/${b}usage: lout -/\\1usage: polout -/" \
+    -e "s/${b}lout -(.): units must be/\\1polout -\\2: units must be/" \
+    -e 's/^usage:  lout options files$/usage:  polout options files/' \
+    -e 's/^prg2lout([ :])/poprg2lout\1/' \
+    -e 's/^( *[0-9]+,[0-9]+: )prg2lout([ :])/\1poprg2lout\2/' \
+    -e 's/^usage: prg2lout /usage: poprg2lout /' \
+    -e '1s/^(Basser Lout|polout|prg2lout|poprg2lout) Version .*/@VERSION@/' \
+    -e 's/^(This executable compiled: +).*/\1@TIME@/'
+fi
+LC_ALL=C exec sed -E \
+  -e 's|/[^ "():]*/lout\.lib/|@LIB@/|g' \
+  -e 's|/[^ "():]*/lib/polout/|@LIB@/|g' \
+  -e 's/^%%CreationDate: .*/%%CreationDate: @DATE@/' \
+  -e 's/^\/CreationDate \(D:[^)]*\)/\/CreationDate (D:@DATE@)/' \
+  -e 's/^%%Creator: .*/%%Creator: @VERSION@/' \
+  -e 's/^\/(Creator|Producer) \(.*\)$/\/\1 (@VERSION@)/' \
+  -e 's/^[0-9]{10} ([0-9]{5} [fn] ?)$/@OFFSET@ \1/' \
+  -e '/^startxref$/{n;s/^[0-9]+$/@OFFSET@/;}'

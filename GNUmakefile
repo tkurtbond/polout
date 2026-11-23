@@ -1,0 +1,190 @@
+# GNUmakefile - polout and poprg2lout, and their tests.
+#
+# A program is built from src/<program>.Mod, a module named as the
+# command (polout, poprg2lout), all lower case; every other module in
+# src/ starts with a capital and the prefix Lout, or Prg for poprg2lout's
+# own (PLAN.md, decision 4). poc finds a program's modules from its
+# imports. `make` builds each as build/bin/<program>, under -OC only
+# (decision 5).
+#
+# `make test` builds each unit test, test/<Name>Test.Mod, runs it and
+# compares its output with test/<Name>Test.expected and its standard
+# error with test/<Name>Test.errors (empty if there is no such file);
+# then it runs the case tests, test/cases/<name>/ (tools/runcases). None
+# of it needs the reference.
+#
+# Two targets need the reference, lout 3.41 built from upstream's
+# sources, in $(REFERENCE), and the same built with PDF compression, in
+# $(REFERENCEZ) (decision 8): `make case NAME=<name>` makes a case's
+# expected files with the reference (tools/mkcase), and `make compare`
+# runs polout and the reference over test/corpus.txt, keeping what each
+# wrote, and the differences, in $(BUILD)/compare (tools/compare).
+#
+# `make install` puts the programs in $(BINDIR) and the library in
+# $(LIBDIR), under $(PREFIX), ~/.local/polout by default (decision 4), or
+# under $(DESTDIR)$(PREFIX) for a package; `make uninstall` removes them.
+# `make clean` removes build/.
+#
+# The library is data/, upstream's lout.lib sources with the packages
+# running poprg2lout (decision 12), installed as upstream's makefile does:
+# include, data, font, maps and hyph copied, locale made empty (decision
+# 10), and then polout's initializing run (-x), which writes the database
+# indexes (.li) and the compiled hyphenation patterns (.lp). The run is
+# told the library's parts with -I, -D, -F, -C and -H, so it works on the
+# copy it is given, staged under DESTDIR or not.
+#
+# polout finds its library in a directory written into it, by the module
+# LoutConfig that tools/mkconfig generates: $(BUILD)/gen's names the build
+# tree's $(BUILD)/lib/polout, for build/bin and the tests;
+# $(BUILD)/install/gen's names $(LIBDIR), and `make install` installs
+# programs built with it, in $(BUILD)/install.
+#
+# The libraries polout uses (pounix, Ropes, podatetime, polibz) are found
+# in $(POCLIBDIR), ~/.local/lib/poc by default, where their own makefiles
+# install them. It does not follow PREFIX.
+
+POC ?= poc
+PREFIX ?= $(HOME)/.local/polout
+POCLIBDIR ?= $(HOME)/.local/lib/poc
+BINDIR ?= $(PREFIX)/bin
+LIBDIR ?= $(PREFIX)/lib/polout
+BUILD := build
+REFERENCE ?= /usr/local/sw/versions/lout/3.41/bin
+REFERENCEZ ?= /usr/local/sw/versions/lout/3.41-zlib/bin
+# -trap-heap-exhausted: a NEW that finds no memory stops the program with
+# "heap exhausted" (trap 11), not a NIL pointer met later.
+# -lto: inlining across modules, as poroff found worth having.
+# -opt 2 on 32-bit x86, where poc's default is 0.
+POCFLAGS ?= -OC -trap-heap-exhausted -lto $(OPTFLAGS)
+MACHINE := $(shell uname -m)
+ifneq ($(filter i386 i486 i586 i686,$(MACHINE)),)
+OPTFLAGS ?= -opt 2
+endif
+
+# An installed library on POC_LIBRARY_PATH would be taken in place of the
+# one in $(POCLIBDIR).
+unexport POC_LIBRARY_PATH
+
+# Every test runs in the C locale, the reference's too, and with neither
+# program's library variable set (PLAN.md, "Testing").
+export LC_ALL := C
+unexport LOUTLIB POLOUTLIB
+
+SRCS := $(wildcard src/*.Mod src/*.c)
+PROGRAMS := $(patsubst src/%.Mod,%,$(wildcard src/[a-z]*.Mod))
+TESTS := $(patsubst test/%.Mod,%,$(wildcard test/*Test.Mod))
+CASES := $(wildcard test/cases/*/args)
+# The library's sources, and what upstream's install makes of them.
+DATA := $(shell find data -type f)
+LIBPARTS := include data font maps hyph
+
+.PHONY: all lib test compare case install uninstall clean FORCE
+.NOTPARALLEL:
+.SECONDEXPANSION:
+
+all: $(PROGRAMS:%=$(BUILD)/bin/%)
+
+# LoutConfig for the build tree and for the installation, each rewritten
+# only when what it says changes, so a program is rebuilt only then
+CONFIG := $(BUILD)/gen/LoutConfig.Mod
+INSTALL_CONFIG := $(BUILD)/install/gen/LoutConfig.Mod
+
+$(CONFIG): FORCE
+	@mkdir -p $(dir $@)
+	@tools/mkconfig $(CURDIR)/$(BUILD)/lib/polout > $@.new
+	@if cmp -s $@.new $@; then rm -f $@.new; else mv $@.new $@; fi
+
+$(INSTALL_CONFIG): FORCE
+	@mkdir -p $(dir $@)
+	@tools/mkconfig $(LIBDIR) > $@.new
+	@if cmp -s $@.new $@; then rm -f $@.new; else mv $@.new $@; fi
+
+# what poc -version says, rewritten only when it changes, so that what is
+# built depends on the compiler
+POC_STAMP := $(BUILD)/poc-version
+
+$(POC_STAMP): FORCE
+	@mkdir -p $(BUILD)
+	@$(POC) -version > $@.new
+	@if cmp -s $@.new $@; then rm -f $@.new; else mv $@.new $@; fi
+
+$(BUILD)/bin/%: src/%.Mod $(SRCS) $(CONFIG) $(POC_STAMP)
+	mkdir -p $(BUILD)/obj $(BUILD)/bin
+	$(POC) $(POCFLAGS) -library-path $(POCLIBDIR) -import-path src \
+	  -import-path $(BUILD)/gen -output-dir $(BUILD)/obj -o $@ $<
+
+$(BUILD)/install/bin/%: src/%.Mod $(SRCS) $(INSTALL_CONFIG) $(POC_STAMP)
+	mkdir -p $(BUILD)/install/obj $(BUILD)/install/bin
+	$(POC) $(POCFLAGS) -library-path $(POCLIBDIR) -import-path src \
+	  -import-path $(BUILD)/install/gen -output-dir $(BUILD)/install/obj \
+	  -o $@ $<
+
+# $(call mklib,<polout>,<dir>) makes the library in <dir> from data/, as
+# upstream's makefile installs lout.lib: the parts copied, files 644 and
+# directories 755, locale empty, then the initializing run, which
+# rewrites any indexes and patterns an earlier install left.
+define mklib
+install -d -m 755 $(2) $(2)/locale $(LIBPARTS:%=$(2)/%)
+for p in $(LIBPARTS); do install -m 644 data/$$p/* $(2)/$$p || exit 1; done
+$(1) -x -s -I $(2)/include -D $(2)/data -F $(2)/font -C $(2)/maps \
+  -H $(2)/hyph $(2)/include/init
+chmod 644 $(2)/data/* $(2)/hyph/*
+endef
+
+# The build tree's library, for the case tests.
+LIB_STAMP := $(BUILD)/lib/polout.stamp
+
+lib: $(LIB_STAMP)
+
+$(LIB_STAMP): $(DATA) $(BUILD)/bin/polout
+	rm -rf $(BUILD)/lib/polout
+	$(call mklib,$(BUILD)/bin/polout,$(BUILD)/lib/polout)
+	touch $@
+
+test: $(TESTS:%=$(BUILD)/test/%.passed) $(if $(CASES),$(BUILD)/cases.passed)
+
+$(BUILD)/test/%.passed: test/%.Mod test/%.expected $$(wildcard test/$$*.errors) \
+  $(SRCS) $(CONFIG) $(POC_STAMP)
+	mkdir -p $(BUILD)/test
+	$(POC) $(POCFLAGS) -library-path $(POCLIBDIR) -import-path src \
+	  -import-path $(BUILD)/gen -import-path test -output-dir $(BUILD)/test \
+	  -o $(BUILD)/test/$* $<
+	cd $(BUILD)/test && ./$* > $*.out 2> $*.err
+	diff -u test/$*.expected $(BUILD)/test/$*.out
+	diff -u $(or $(wildcard test/$*.errors),/dev/null) $(BUILD)/test/$*.err
+	touch $@
+
+$(BUILD)/cases.passed: $(PROGRAMS:%=$(BUILD)/bin/%) $(LIB_STAMP) \
+  $$(shell find test/cases -type f) tools/runcases tools/runcase tools/normalize
+	tools/runcases $(BUILD)/bin $(BUILD)/cases
+	touch $@
+
+compare: $(PROGRAMS:%=$(BUILD)/bin/%) $(LIB_STAMP)
+	tools/compare $(REFERENCE) $(REFERENCEZ) $(BUILD)/bin $(BUILD)/compare \
+	  test/corpus.txt
+
+case:
+	@if [ -z "$(NAME)" ]; then echo "usage: make case NAME=<name>" >&2; exit 2; fi
+	@mkdir -p $(BUILD)/tmp
+	TMPDIR=$(CURDIR)/$(BUILD)/tmp tools/mkcase $(REFERENCE) test/cases/$(NAME)
+
+install: $(PROGRAMS:%=$(BUILD)/install/bin/%)
+	install -d $(DESTDIR)$(BINDIR)
+	for p in $(PROGRAMS); do \
+	  install -m 755 $(BUILD)/install/bin/$$p $(DESTDIR)$(BINDIR)/$$p || exit 1; \
+	done
+	$(call mklib,$(BUILD)/install/bin/polout,$(DESTDIR)$(LIBDIR))
+
+# uninstall removes what install put in the library, with the indexes
+# and patterns polout writes there (.li, .lp), and leaves anything else,
+# and the directories holding it, in case LIBDIR was set to a directory
+# not polout's alone.
+uninstall:
+	for p in $(PROGRAMS); do rm -f $(DESTDIR)$(BINDIR)/$$p; done
+	cd data && for f in $(DATA:data/%=%); do rm -f $(DESTDIR)$(LIBDIR)/$$f; done
+	rm -f $(DESTDIR)$(LIBDIR)/data/*.li $(DESTDIR)$(LIBDIR)/hyph/*.lp
+	-rmdir $(LIBPARTS:%=$(DESTDIR)$(LIBDIR)/%) $(DESTDIR)$(LIBDIR)/locale \
+	  $(DESTDIR)$(LIBDIR) $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(BINDIR) $(DESTDIR)$(PREFIX)
+
+clean:
+	rm -rf $(BUILD)

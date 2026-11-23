@@ -1,0 +1,32 @@
+# The corpus for `make compare` (tools/compare): one run per line,
+#
+#   <name> <dir> <runs> <args...>
+#
+# @DOC@ is upstream's pristine doc/ directory. The manuals are run as
+# their READMEs say, with lout's own -r, so <runs> is 1. Each back end
+# was checked on 2026-11-23 to give the same output with one run more
+# (the reference, 3.41), but for expert, whose README's -r4 leaves a
+# page number to change on the fifth run; it settles at -r5.
+#
+# Known on the reference's side (2026-11-23):
+# - user, -p: only the title pages and preface come out (4084 bytes),
+#   with "no @ChapterList galley target precedes" and the like; status 0.
+# - user, -PDF: run 5 ends in "fatal error: PDFPage_EvalExpr: __add,
+#   __sub, __mul, __div, or a unit keyword was expected", status 1,
+#   after ignoring both EPS files and 430 unknown colours.
+# - expert prints the day's date (@Moment, in pre_mome), so a run that
+#   crosses midnight differs there.
+# -EPS is left out: the manuals are many pages, and EPS is one.
+
+slides-ps     @DOC@/slides  1  -r2 all
+slides-plain  @DOC@/slides  1  -p -r2 all
+slides-pdf    @DOC@/slides  1  -PDF -r2 all
+design-ps     @DOC@/design  1  -r3 all
+design-plain  @DOC@/design  1  -p -r3 all
+design-pdf    @DOC@/design  1  -PDF -r3 all
+expert-ps     @DOC@/expert  1  -r5 all
+expert-plain  @DOC@/expert  1  -p -r5 all
+expert-pdf    @DOC@/expert  1  -PDF -r5 all
+user-ps       @DOC@/user    1  -r5 all
+user-plain    @DOC@/user    1  -p -r5 all
+user-pdf      @DOC@/user    1  -PDF -r5 all

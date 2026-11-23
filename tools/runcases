@@ -1,0 +1,52 @@
+#!/bin/sh
+# runcases BINDIR OUTDIR [CASEDIR]
+#
+# Runs the case tests: each directory CASEDIR/<name> (test/cases by
+# default) holding an args file is run with BINDIR's polout (or
+# poprg2lout) as tools/runcase does, in OUTDIR/<name>, and its
+# normalized results are compared with the expected ones beside it:
+# out and err (empty if missing), status (0 if missing) and files/
+# (none if missing). Prints an "ok   - " or "FAIL - " line for each,
+# with the differences, and exits 1 if any failed.
+
+if [ $# -lt 2 ]; then
+  echo "usage: runcases BINDIR OUTDIR [CASEDIR]" >&2
+  exit 2
+fi
+here=$(cd "$(dirname "$0")" && pwd) || exit 2
+bindir=$1
+outdir=$2
+casedir=${3:-test/cases}
+mkdir -p "$outdir" || exit 2
+empty=$outdir/.empty
+mkdir -p "$empty" || exit 2
+
+failed=0
+total=0
+for args in "$casedir"/*/args; do
+  [ -f "$args" ] || continue
+  case=$(dirname "$args")
+  name=$(basename "$case")
+  out=$outdir/$name
+  total=$((total + 1))
+  "$here/runcase" "$bindir" polout "$case" "$out" || exit 2
+  want=0
+  [ -f "$case/status" ] && want=$(cat "$case/status")
+  got=$(cat "$out/status")
+  files=$empty
+  [ -d "$case/files" ] && files=$case/files
+  {
+    diff -u "$( [ -f "$case/out" ] && echo "$case/out" || echo /dev/null)" "$out/out"
+    diff -u "$( [ -f "$case/err" ] && echo "$case/err" || echo /dev/null)" "$out/err"
+    diff -ru "$files" "$out/files"
+  } > "$out.diff"
+  if [ "$got" = "$want" ] && [ ! -s "$out.diff" ]; then
+    echo "ok   - $name"
+  else
+    echo "FAIL - $name (status $got, expected $want)"
+    cat "$out.diff"
+    failed=$((failed + 1))
+  fi
+done
+echo "$((total - failed)) of $total case tests passed"
+[ $failed -eq 0 ]

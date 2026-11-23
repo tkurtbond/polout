@@ -1,0 +1,101 @@
+#!/bin/sh
+# compare REFDIR REFZDIR BINDIR OUTDIR [CORPUS]
+#
+# Runs the reference (lout, prg2lout in REFDIR) and polout (polout,
+# poprg2lout in BINDIR) over the corpus (test/corpus.txt by default) and
+# compares their normalized results (PLAN.md, "Testing"). Each line of
+# the corpus that is not blank or a comment is
+#
+#   <name> <dir> <runs> <args...>
+#
+# <dir> is a directory of Lout source, copied afresh for each side, in
+# which <args> (the command line after the program's name) is run <runs>
+# times, as tools/runcase runs a case; enough runs that the cross
+# references have settled. A run whose args hold -PDF or -Z makes PDF,
+# which polout compresses (decision 8), so its reference is the one
+# built with compression, in REFZDIR. "@DOC@" at the start of <dir>
+# stands for upstream's doc/ directory ($LOUTDOC, by default the source
+# tree's), whose manuals are pristine: the installed lout.doc holds the
+# leftovers of runs (lout.li, .ld files, outfile.ps).
+#
+# Leaves in OUTDIR/<name> the two runs (ref/, polout/) and, if they
+# differ, <name>.diff, compared as text even where the output holds
+# compressed streams; a PDF polout wrote is also checked by qpdf --check,
+# as written, since normalize hides its offsets, and a complaint about
+# it, where the reference's PDF is sound, goes in <name>.pdfcheck and
+# counts as a difference. Prints "same - " or
+# "DIFF - " for each, and exits 1 if any differed.
+
+if [ $# -lt 4 ] || [ $# -gt 5 ]; then
+  echo "usage: compare REFDIR REFZDIR BINDIR OUTDIR [CORPUS]" >&2
+  exit 2
+fi
+here=$(cd "$(dirname "$0")" && pwd) || exit 2
+refdir=$1
+refzdir=$2
+bindir=$3
+outdir=$4
+corpus=${5:-test/corpus.txt}
+doc=${LOUTDOC:-/usr/local/sw/src/doctools/lout-2023_06_19/doc}
+[ -f "$corpus" ] || { echo "compare: no corpus $corpus" >&2; exit 2; }
+mkdir -p "$outdir" || exit 2
+
+# whether qpdf finds a PDF sound: its objects where the xref table
+# says, startxref right, every stream whole (it exits 3 for a warning)
+reads() {
+  qpdf --check "$1" > /dev/null 2>&1
+}
+
+differed=0
+total=0
+while read -r name dir runs args; do
+  case $name in ''|'#'*) continue ;; esac
+  case $dir in @DOC@*) dir=$doc${dir#@DOC@} ;; esac
+  [ -d "$dir" ] || { echo "compare: $name: no directory $dir" >&2; exit 2; }
+  total=$((total + 1))
+  o=$outdir/$name
+  chmod -R u+w "$o" 2>/dev/null
+  rm -rf "$o" "$o.diff" "$o.pdfcheck"
+  mkdir -p "$o/case" || exit 2
+  cp -R "$dir"/. "$o/case/" || exit 2
+  for f in args runs program locale pipe out err status files differs; do
+    [ -e "$o/case/$f" ] &&
+      { echo "compare: $name: $dir holds $f, a name runcase keeps" >&2; exit 2; }
+  done
+  printf '%s\n' "$args" > "$o/case/args"
+  printf '%s\n' "$runs" > "$o/case/runs"
+  ref=$refdir
+  case " $args " in *' -PDF '*|*' -Z '*) ref=$refzdir ;; esac
+  "$here/runcase" "$ref" ref "$o/case" "$o/ref" < /dev/null || exit 2
+  "$here/runcase" "$bindir" polout "$o/case" "$o/polout" < /dev/null || exit 2
+  {
+    [ "$(cat "$o/ref/status")" = "$(cat "$o/polout/status")" ] ||
+      echo "status: ref $(cat "$o/ref/status"), polout $(cat "$o/polout/status")"
+    diff -u -a "$o/ref/out" "$o/polout/out"
+    diff -u -a "$o/ref/err" "$o/polout/err"
+    diff -ru -a "$o/ref/files" "$o/polout/files"
+  } > "$o.diff"
+  # qpdf --check on each PDF polout wrote, on standard output or in a
+  # file, as written, since normalize hid its offsets; a complaint counts
+  # only if the reference's PDF of the same name is sound (its own may be
+  # cut short by a fatal error)
+  { head -c 5 "$o/polout/out.raw" | grep -q '^%PDF-' && echo out.raw
+    (cd "$o/polout/files" && find . -type f -name '*.pdf' | sed 's|^\./|work/|')
+  } | while IFS= read -r p; do
+    if ! reads "$o/polout/$p" && { [ ! -f "$o/ref/$p" ] || reads "$o/ref/$p"; }; then
+      echo "$p:"; qpdf --check "$o/polout/$p" 2>&1 | grep -v '^checking\|^PDF Version\|^File is not'
+
+    fi
+  done > "$o.pdfcheck"
+  [ -s "$o.pdfcheck" ] && cat "$o.pdfcheck" >> "$o.diff"
+  [ -s "$o.pdfcheck" ] || rm -f "$o.pdfcheck"
+  [ -s "$o.diff" ] || rm -f "$o.diff"
+  if [ -f "$o.diff" ]; then
+    echo "DIFF - $name"
+    differed=$((differed + 1))
+  else
+    echo "same - $name"
+  fi
+done < "$corpus"
+echo "$((total - differed)) of $total corpus runs the same"
+[ $differed -eq 0 ]

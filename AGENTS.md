@@ -33,13 +33,20 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-11-23: the research, PLAN.md, this file and README.md
-exist, and nothing else does. Decisions 1–6 and 8–13 are answered.
-Decision 7 (poprg2lout's scope) is open; it does not hold up Phase 1.
+As of 2026-11-23: Phases 1.1 and 1.2 are done. The research,
+PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
+`GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
+and `data/` (the library sources) exist; no Oberon source does yet.
+The harness was proved with the reference standing in for polout.
+Next is Phase 1.3, the spikes. Decisions 1–6 and
+8–13 are answered. Decision 7 (poprg2lout's scope) is open; it does
+not hold up Phase 1.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all
-seven.
+seven. pounix, Ropes, podatetime and polibz are installed for `-OC`
+on atla and the six hosts: a program importing a module of each
+built and ran on all seven with poc 0.15.0 (39d2137), 2026-11-23.
 
 ## Sibling projects
 
@@ -75,7 +82,7 @@ they already settled:
 | Upstream source (the C being ported) | `/usr/local/sw/src/doctools/lout-2023_06_19` (tarball, no version control; built in place, so it holds `.o` files and `Log.make*`) |
 | The reference build (atla) | `/usr/local/sw/versions/lout/3.41`: `bin/lout`, `bin/prg2lout`, data in `lout.lib/` (`include`, `data`, `font`, `maps`, `hyph`, `locale`), `lout.man/`, `lout.doc/`. Not on `PATH`; `/usr/bin/lout` is Fedora's, a different build |
 | The compressing reference (atla) | `/usr/local/sw/versions/lout/3.41-zlib/bin`: `lout` and `prg2lout` built with `PDF_COMPRESSION = 1` and linked with the system's `libz.so.1` (zlib-ng-compat), using 3.41's `lout.lib` (PLAN.md, decision 8) |
-| Lout's manuals | `lout.doc/` above: `design/lout-design.pdf` (the design paper), `expert/lout-expert.pdf` (the language), `user/lout-user.pdf` (the packages), `slides/lout-slides.pdf`, each with its Lout source and `outfile.ps` |
+| Lout's manuals | `lout.doc/` above: `design/lout-design.pdf` (the design paper), `expert/lout-expert.pdf` (the language), `user/lout-user.pdf` (the packages), `slides/lout-slides.pdf`, each with its Lout source and `outfile.ps`. The installed sources hold the leftovers of runs (`lout.li`, `.ld` files); the corpus uses the upstream tree's pristine `doc/` instead |
 | poc | `/usr/bin/poc` (0.15.0 on atla, 2026-11-23); `~/Repos/Oberon/Peaseblossom/doc/users-guide.md`, `reference-guide.md` |
 | Oberon-2 report | `~/Reference/Computer/Languages/Oberon/Oberon2.pdf` |
 
@@ -95,19 +102,35 @@ own version where these say theirs (decision 6). Checked 2026-11-23.
 
 ## Build
 
-Not yet written. It will be a `GNUmakefile` on poroff's and podoc's
-model: `make` builds `polout` and `poprg2lout` into `build/bin`, one
-lowercase main module each (`src/polout.Mod`, `src/poprg2lout.Mod`), with
-poc finding the other modules from their imports; `make test`,
-`make compare` (atla only), `make case`, `make clean`, `make install`,
-`make uninstall`, `make valgrind`. `POC` comes from `PATH`, output goes
-under `build/`, the makefile has `.NOTPARALLEL` and leaves
-`POC_LIBRARY_PATH` unexported, and libraries come from `POCLIBDIR`
-(`~/.local/lib/poc`). Programs are built with `-lto`, and with
-`-opt 2` on 32-bit x86, where poc's default is 0. The size model is
-`-OC` (decision 5). PDF compression links zlib through polibz
-(decisions 8 and 13): on atla zlib-ng's compatible library
-(`zlib-ng-compat-devel`), on the BSDs their base system's.
+A `GNUmakefile` on poroff's and podoc's model (its first comment
+says the rest): `make` builds each `src/<program>.Mod` (`polout`,
+`poprg2lout`, lower case; the other modules `Lout...` and `Prg...`)
+into `build/bin`, with poc finding the other modules from their
+imports. Also `make test`, `make lib` (the build tree's library, for
+the cases), `make clean`, `make install`, `make uninstall`, and,
+needing the reference (`REFERENCE`, `REFERENCEZ`), `make compare` and
+`make case NAME=...`; `make valgrind` comes later.
+`POC` comes from `PATH`, output goes under `build/`, the makefile has
+`.NOTPARALLEL`, leaves `POC_LIBRARY_PATH` unexported, runs everything
+with `LC_ALL=C` and without `LOUTLIB` or `POLOUTLIB`, and takes
+libraries from `POCLIBDIR` (`~/.local/lib/poc`). Programs are built
+with `-OC` (decision 5), `-trap-heap-exhausted` and `-lto`, and with
+`-opt 2` on 32-bit x86, where poc's default is 0.
+
+Where polout finds its library is compiled in, in `LoutConfig`,
+which `tools/mkconfig` writes: one for the build tree
+(`build/lib/polout`), one for `$(LIBDIR)` (`$(PREFIX)/lib/polout`),
+and `make install` installs programs built with the second. The
+library is `data/` installed as upstream's makefile installs
+`lout.lib`, ending with the initializing run (`polout -x`).
+
+PDF compression links zlib through polibz (decisions 8 and 13): on
+atla zlib-ng's compatible library (`zlib-ng-compat-devel`), on the
+BSDs their base system's.
+
+`data/` is upstream's library sources and must stay so, but for the
+26 `"poprg2lout -r -l..."` command words of decision 12: never edit
+it otherwise, and never write generated files (`.li`, `.lp`) into it.
 
 ## Test
 
@@ -121,11 +144,17 @@ PLAN.md, "Testing", has the details. In short:
 - `make case NAME=...` makes a case's expected files with the
   reference (`tools/mkcase`).
 - `make compare` runs polout and the reference over `test/corpus.txt`
-  (lout's own manuals, the packages' examples), each run repeated
-  until the cross references settle, and keeps outputs and diffs in
-  `build/compare`.
-- `tools/normalize` changes only the dates, times and paths that
-  differ between runs or builds.
+  (lout's own manuals in PostScript, plain text and PDF, later the
+  packages' examples), each with enough runs that the cross
+  references settle, and keeps outputs and diffs in `build/compare`
+  (`tools/compare`). PDF is compared with the compressing reference,
+  and polout's PDF is checked with `qpdf --check`. The whole corpus
+  takes about 2 minutes, most of it the User's Guide.
+- `tools/normalize` changes only the dates, times, paths, version
+  strings, PDF offsets and the program's name in messages, which
+  differ between runs, builds or programs.
+- Never run lout or polout in a case's own directory: what a run
+  leaves there becomes an input of the case.
 
 A difference from the reference is a bug until the user agrees it is
 deliberate, and then it is listed in `docs/user/differences.md` with
@@ -135,7 +164,7 @@ its test.
 
 **atla** (this machine, Fedora 44, x86-64) is the main development and
 test machine: poc, valgrind, the reference build, ghostscript (`gs`,
-`ps2pdf`) and poppler-utils (`pdftotext`, `pdfinfo`).
+`ps2pdf`), poppler-utils (`pdftotext`, `pdfinfo`) and qpdf (12.3.2).
 
 ### Testing on the BSD hosts
 

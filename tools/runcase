@@ -1,0 +1,100 @@
+#!/bin/sh
+# runcase BINDIR SIDE CASE OUTDIR
+#
+# Runs one case (PLAN.md, "Testing") as SIDE, "ref" (the reference:
+# lout, prg2lout) or "polout" (polout, poprg2lout), with BINDIR first on
+# PATH so the program is run by its bare name. CASE is a directory
+# holding the case's input files and:
+#
+#   args     the command line after the program's name, split into words
+#            by the shell (no quoting);
+#   runs     optional, the number of runs (default 1);
+#   program  optional, "prg2lout" to run that program (default "lout");
+#   locale   optional, LC_ALL for the runs (default C);
+#   pipe     optional, empty: standard output goes through a pipe, not
+#            straight to a file, so it can't be seeked (PLAN.md,
+#            upstream bug 2);
+#
+# and the expected results, which runcase leaves alone: out, err,
+# status, files/ and differs. Every other file in CASE is copied into
+# OUTDIR/work, made afresh, and the runs happen there, with standard
+# input from /dev/null and LOUTLIB and POLOUTLIB unset.
+#
+# Writes into OUTDIR the last run's standard output (out), standard
+# error (err) and exit status (status), normalized (tools/normalize),
+# and in OUTDIR/files every file the runs left in work that is new or
+# changed (lout.li, the .ld files, an -o file), normalized. The output
+# as written is kept too, in out.raw and err.raw, and the files in
+# work, for a reader that needs what normalize hides. Used by
+# mkcase, runcases and compare, so every side runs a case the same way.
+
+if [ $# -ne 4 ]; then
+  echo "usage: runcase BINDIR SIDE CASE OUTDIR" >&2
+  exit 2
+fi
+here=$(cd "$(dirname "$0")" && pwd) || exit 2
+abs() { case $1 in /*) echo "$1" ;; *) echo "$(pwd)/$1" ;; esac; }
+bindir=$(abs "$1")
+side=$2
+case=$(abs "$3")
+outdir=$(abs "$4")
+
+[ -f "$case/args" ] || { echo "runcase: no $case/args" >&2; exit 2; }
+program=lout
+[ -f "$case/program" ] && program=$(cat "$case/program")
+case $program in lout|prg2lout) ;; *)
+  echo "runcase: $case/program: not lout or prg2lout: $program" >&2; exit 2 ;;
+esac
+case $side in
+  ref) ;;
+  polout) program=po$program ;;
+  *) echo "runcase: SIDE must be ref or polout: $side" >&2; exit 2 ;;
+esac
+[ -x "$bindir/$program" ] || { echo "runcase: no $bindir/$program" >&2; exit 2; }
+runs=1
+[ -f "$case/runs" ] && runs=$(cat "$case/runs")
+locale=C
+[ -f "$case/locale" ] && locale=$(cat "$case/locale")
+args=$(cat "$case/args")
+
+# a fresh copy of the inputs, and their checksums, to tell what the
+# runs wrote
+chmod -R u+w "$outdir" 2>/dev/null
+rm -rf "$outdir"
+mkdir -p "$outdir/work" "$outdir/files" || exit 2
+(cd "$case" && for f in * .[!.]*; do
+   case $f in
+     args|runs|program|locale|pipe|out|err|status|files|differs|'*'|'.[!.]*') ;;
+     *) cp -R "$f" "$outdir/work/" || exit 2 ;;
+   esac
+ done) || exit 2
+(cd "$outdir/work" && find . -type f -exec cksum {} + | sort) > "$outdir/inputs"
+
+unset LOUTLIB POLOUTLIB
+i=0
+while [ $i -lt "$runs" ]; do
+  i=$((i + 1))
+  # $args is split into words on purpose
+  # shellcheck disable=SC2086
+  if [ -f "$case/pipe" ]; then
+    (cd "$outdir/work" &&
+     { PATH=$bindir:$PATH LC_ALL=$locale "$program" $args < /dev/null \
+         2> "$outdir/err.raw"
+       echo $? > "$outdir/status"; } | cat > "$outdir/out.raw")
+  else
+    (cd "$outdir/work" &&
+     PATH=$bindir:$PATH LC_ALL=$locale "$program" $args < /dev/null \
+       > "$outdir/out.raw" 2> "$outdir/err.raw"
+     echo $? > "$outdir/status")
+  fi
+done
+"$here/normalize" < "$outdir/out.raw" > "$outdir/out" || exit 2
+"$here/normalize" -e < "$outdir/err.raw" > "$outdir/err" || exit 2
+
+(cd "$outdir/work" && find . -type f -exec cksum {} + | sort) > "$outdir/after"
+comm -13 "$outdir/inputs" "$outdir/after" | sed 's|^[0-9]* [0-9]* \./||' |
+while IFS= read -r f; do
+  mkdir -p "$outdir/files/$(dirname "$f")" &&
+  "$here/normalize" < "$outdir/work/$f" > "$outdir/files/$f" || exit 2
+done
+rm -f "$outdir/inputs" "$outdir/after"
