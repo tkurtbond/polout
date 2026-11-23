@@ -1,0 +1,26 @@
+ok   - Open for writing
+ok   - Tell while writing
+ok   - Close
+ok   - Get
+ok   - Unget
+ok   - Read
+ok   - Get of 0X and 0FFX
+ok   - Tell while reading
+ok   - Read at the end
+ok   - eof
+ok   - Seek from start
+ok   - Seek from end
+ok   - Seek from here
+ok   - no error
+ok   - Open of a missing file
+ok   - ModTime
+ok   - ModTime of a missing file
+ok   - Rename
+ok   - Remove
+ok   - standard files
+ok   - SetLocale
+ok   - Collate
+ok   - CollateLines, second field
+ok   - CollateLines, third field
+ok   - CollateLines, empty field
+ok   - CollateLines, equal

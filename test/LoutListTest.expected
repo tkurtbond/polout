@@ -1,0 +1,43 @@
+ok   - New is alone
+ok   - Link puts children last
+ok   - Child and Parent
+ok   - CountChild
+ok   - UpDim
+ok   - Link to a link goes before it
+ok   - DeleteLink
+ok   - DisposeChild
+ok   - DisposeChild keeps a child with a parent
+ok   - DisposeChild disposes an orphan
+ok   - MoveLink, from
+ok   - MoveLink, to
+ok   - TransferLinks, from
+ok   - TransferLinks, to
+ok   - MergeNode
+ok   - MergeNode disposes
+ok   - DeleteNode
+ok   - DisposeObject
+ok   - FirstDefinite
+ok   - NextDefiniteWithGap
+ok   - NextDefinite
+ok   - NextDefinite at the end
+ok   - LastDefinite and PrevDefinite
+ok   - MakeWord
+ok   - MakeWordTwo
+ok   - MakeWordThree
+ok   - CopyObject
+ok   - CopyObject copies, keeping the position
+ok   - CopyObject at a position
+ok   - EqualManifested of a copy
+ok   - CopyObject of ENV
+ok   - InsertObject into a word
+ok   - InsertObject puts it first
+ok   - InsertObject takes the first paragraph
+ok   - Meld
+ok   - Meld, nothing in common
+ok   - EqualManifested
+ok   - EqualManifested, more children
+ok   - EqualManifested of WORD and QWORD
+ok   - EqualManifested of gaps
+ok   - Image of ACAT
+ok   - Image of CLOSURE
+ok   - Image out of range

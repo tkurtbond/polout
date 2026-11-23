@@ -15,3 +15,21 @@ difference not listed here is a bug (PLAN.md, decision 2).
   words are the only difference between polout's library sources
   (`data/`) and upstream's. Test: to come with poprg2lout (PLAN.md,
   Phase 12).
+
+## Messages
+
+- **Messages name polout.** A file banner says `polout file "..."`
+  where lout's says `lout file "..."`, and so do the program's other
+  messages (PLAN.md, decision 6). `tools/normalize` makes them the
+  same for comparing.
+- **Long lines keep their positions** (PLAN.md, upstream bug 4).
+  lout keeps a line number in 20 bits and a column in 12, so a
+  message about line 1,048,576 or later, or column 4,096 or later,
+  gives a wrong position (line 1,048,576 shows no position at all).
+  polout gives the true one. Test: `LoutDiagTest`; a case to come
+  with Phase 3.
+- **Long text doesn't overrun** (PLAN.md, upstream bug 3). Where lout
+  writes a message, a quoted word or an index line's fields into a
+  512-byte buffer, a longer one overruns it, with no telling what
+  follows. polout writes all of it. Test: `LoutStringsTest`; cases to
+  come.

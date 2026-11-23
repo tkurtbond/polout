@@ -1,0 +1,10 @@
+ok   - FileLine
+ok   - FileLine of none
+ok   - FileLine with no line
+ok   - FileLine past the C's bit fields
+ok   - AltFilePos
+ok   - AltFilePos with no line
+ok   - AltFilePos of none
+ok   - nothing seen
+ok   - seen
+ok   - messages written

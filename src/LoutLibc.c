@@ -1,0 +1,149 @@
+/* LoutLibc.c -- the C part of module LoutLibc (polout): what neither
+   poc's runtime nor the po* libraries give polout (PLAN.md, "Design").
+
+   - C's stdio, so that polout's files behave as lout's do: the same
+     buffering, getc and ungetc, fseek and ftell on files and their
+     failure on pipes (PLAN.md, upstream bug 2), standard input as a
+     file, and every stream flushed by exit(), which a fatal error
+     relies on, as lout's does (z28.c).
+   - stat's modification time, which z03.c compares for a database's
+     index and its data.
+   - setlocale and strcoll, and z39.c's strcollcmp, which the database
+     indexes are sorted with.
+
+   A FILE * crosses as an address (SYSTEM.ADDRESS), text as the address
+   of a string ending in 0X. Labelled LoutLibc.-<name>.
+
+   New code for polout, under the GNU General Public License, version 3
+   or later (COPYING). strcollcmp is translated from Basser Lout 3.41's
+   z39.c, COPYRIGHT (C) 1991, 2023 Jeffrey H. Kingston, under the same
+   licence. */
+
+#include <locale.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+
+#define NAME(n) __asm__("LoutLibc.-" n)
+
+typedef int64_t length;
+
+intptr_t loutlibc_stdin(void) NAME("stdin");
+intptr_t loutlibc_stdout(void) NAME("stdout");
+intptr_t loutlibc_stderr(void) NAME("stderr");
+intptr_t loutlibc_fopen(const char *name, const char *mode) NAME("fopen");
+int32_t loutlibc_fclose(intptr_t f) NAME("fclose");
+int32_t loutlibc_fflush(intptr_t f) NAME("fflush");
+int32_t loutlibc_getc(intptr_t f) NAME("getc");
+int32_t loutlibc_ungetc(int32_t c, intptr_t f) NAME("ungetc");
+int32_t loutlibc_putc(int32_t c, intptr_t f) NAME("putc");
+length loutlibc_fread(char *buf, length pos, length len, intptr_t f) NAME("fread");
+length loutlibc_fwrite(const char *buf, length pos, length len, intptr_t f) NAME("fwrite");
+int32_t loutlibc_fseek(intptr_t f, int64_t offset, int32_t whence) NAME("fseek");
+int64_t loutlibc_ftell(intptr_t f) NAME("ftell");
+int32_t loutlibc_ferror(intptr_t f) NAME("ferror");
+int32_t loutlibc_remove(const char *name) NAME("remove");
+int32_t loutlibc_rename(const char *from, const char *to) NAME("rename");
+int32_t loutlibc_mtime(const char *name, int64_t *t) NAME("mtime");
+int32_t loutlibc_setlocale(void) NAME("setlocale");
+int32_t loutlibc_strcoll(const char *a, const char *b) NAME("strcoll");
+int32_t loutlibc_strcollcmp(const char *a, const char *b) NAME("strcollcmp");
+
+intptr_t loutlibc_stdin(void) { return (intptr_t)stdin; }
+intptr_t loutlibc_stdout(void) { return (intptr_t)stdout; }
+intptr_t loutlibc_stderr(void) { return (intptr_t)stderr; }
+
+/* NULL (0) if it can't be opened */
+intptr_t loutlibc_fopen(const char *name, const char *mode)
+{
+	return (intptr_t)fopen(name, mode);
+}
+
+int32_t loutlibc_fclose(intptr_t f) { return fclose((FILE *)f); }
+int32_t loutlibc_fflush(intptr_t f) { return fflush((FILE *)f); }
+
+/* the byte, 0..255, or -1 (EOF) */
+int32_t loutlibc_getc(intptr_t f) { return getc((FILE *)f); }
+int32_t loutlibc_ungetc(int32_t c, intptr_t f) { return ungetc(c, (FILE *)f); }
+int32_t loutlibc_putc(int32_t c, intptr_t f) { return putc(c, (FILE *)f); }
+
+length loutlibc_fread(char *buf, length pos, length len, intptr_t f)
+{
+	return (length)fread(buf + pos, 1, (size_t)len, (FILE *)f);
+}
+
+length loutlibc_fwrite(const char *buf, length pos, length len, intptr_t f)
+{
+	return (length)fwrite(buf + pos, 1, (size_t)len, (FILE *)f);
+}
+
+/* whence: 0, 1, 2 as SEEK_SET, SEEK_CUR, SEEK_END */
+int32_t loutlibc_fseek(intptr_t f, int64_t offset, int32_t whence)
+{
+	int w = whence == 0 ? SEEK_SET : whence == 1 ? SEEK_CUR : SEEK_END;
+	return fseek((FILE *)f, (long)offset, w);
+}
+
+int64_t loutlibc_ftell(intptr_t f) { return (int64_t)ftell((FILE *)f); }
+int32_t loutlibc_ferror(intptr_t f) { return ferror((FILE *)f) != 0; }
+
+int32_t loutlibc_remove(const char *name) { return remove(name); }
+int32_t loutlibc_rename(const char *from, const char *to) { return rename(from, to); }
+
+/* 0 and the time of the last change to the file's data in *t, or -1 */
+int32_t loutlibc_mtime(const char *name, int64_t *t)
+{
+	struct stat st;
+
+	if (stat(name, &st) != 0)
+		return -1;
+	*t = (int64_t)st.st_mtime;
+	return 0;
+}
+
+/* z01.c, with USELOC: setlocale(LC_ALL, ""); 0 if it failed */
+int32_t loutlibc_setlocale(void) { return setlocale(LC_ALL, "") != NULL; }
+
+int32_t loutlibc_strcoll(const char *a, const char *b) { return strcoll(a, b); }
+
+/* z39.c's strcollcmp: a and b split by sscanf into three fields at tabs,
+   compared field by field with strcoll, then whole with strcmp. The
+   fields keep sscanf's meaning exactly: "%[^\t]" matches at least one
+   byte, so an empty field ends the scan and leaves the fields after it
+   empty, and the "\t" between fields skips any white space, tabs and
+   spaces alike. The C's fields were MAX_BUFF (512) bytes, which a long
+   line overran (PLAN.md, upstream bugs); here each has room for the
+   whole line. */
+int32_t loutlibc_strcollcmp(const char *a, const char *b)
+{
+	size_t na = strlen(a) + 1, nb = strlen(b) + 1;
+	char *a1 = malloc(3 * na), *b1 = malloc(3 * nb);
+	char *a2, *a3, *b2, *b3;
+	int order;
+
+	if (a1 == NULL || b1 == NULL) {
+		fputs("polout: out of memory comparing index lines\n", stderr);
+		exit(1);
+	}
+	a2 = a1 + na; a3 = a2 + na;
+	b2 = b1 + nb; b3 = b2 + nb;
+	a1[0] = a2[0] = a3[0] = '\0';
+	sscanf(a, "%[^\t]\t%[^\t]\t%[^\t]", a1, a2, a3);
+	b1[0] = b2[0] = b3[0] = '\0';
+	sscanf(b, "%[^\t]\t%[^\t]\t%[^\t]", b1, b2, b3);
+	order = strcoll(a1, b1);
+	if (order == 0) {
+		order = strcoll(a2, b2);
+		if (order == 0) {
+			order = strcoll(a3, b3);
+			if (order == 0)
+				order = strcmp(a, b);
+		}
+	}
+	free(a1);
+	free(b1);
+	return order;
+}

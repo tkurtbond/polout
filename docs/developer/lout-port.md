@@ -467,7 +467,8 @@ Byte-identical index files need:
   measures it on the corpus's `.li` files.
 
 poc's `Files` riders give the seeking (`Set` and `Pos`), so seeking
-needs nothing new.
+needs nothing new. (Superseded on 2026-11-23: polout's files go through C's
+  stdio; PLAN.md, "Design".)
 
 ### Floating point
 
@@ -513,7 +514,8 @@ polout imports `RealDigits`: PLAN.md, decision 14.)
   `/bin/sh -c` through pounix's `UnixProcesses` (`system()`'s own
   semantics), and keeps the same file names and the same warnings.
 - **File operations** (remove, rename, `stat` for index ages) come
-  from pounix's `UnixFiles`.
+  from pounix's `UnixFiles`. (Superseded on 2026-11-23: polout's files go through C's
+  stdio; PLAN.md, "Design".)
 - **Time.** The time for `@Moment`, `@Date` and the `%%CreationDate:`
   line comes from `time`/`localtime` (z35), through podatetime or a C
   part.

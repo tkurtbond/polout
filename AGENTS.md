@@ -36,10 +36,11 @@ Raise it with the user, then record the decision there.
 As of 2026-11-23: Phase 1 is done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
-and `data/` (the library sources) exist; no Oberon source does yet.
+and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
 The harness was proved with the reference standing in for polout.
 The spikes' results (reals, sorting, the node graph, hooks, filters)
-are in PLAN.md's Phase 1.3. Next is Phase 2, the foundations. Decisions 1–14 are
+are in PLAN.md's Phase 1.3. Phase 2, the foundations, is under way:
+PLAN.md's Phase 2 says what is written and tested. Decisions 1–14 are
 answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
@@ -216,8 +217,14 @@ expected outputs.
 
 ## Halt codes
 
-None assigned yet. The runtime uses 10 to 20 and the po* libraries 61
+The runtime uses 10 to 20 and the po* libraries 61
 to 99, so polout's start at 100.
 
 | Code | Module | Meaning |
 |---|---|---|
+| 100 | LoutLibc | text given to C with no 0X |
+| 101 | LoutDiag | a message's argument missing, of the wrong type or left over, or a directive it does not know |
+| 102 | LoutDiag | `Begin` while a message is being built, or an argument or `End` without `Begin` |
+| 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
+| 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
+| 105 | LoutList | the object graph is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |

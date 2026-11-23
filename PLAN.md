@@ -245,18 +245,47 @@ why.
   replaces the C's record of function pointers. The direct `PS_` calls
   from the core go through it too.
 - **Style, gaps and constraints are value records** copied by `:=`.
-- **Diagnostics** are built in pieces (`LoutDiag.Begin(set, num,
-  kind, pos)`, `Str`, `Int`, `End`), keeping the C's set and number
-  for each message. A fatal error ends the run with status 1 and
-  never halts.
+- **Diagnostics** are built in pieces, keeping the C's set, number
+  and message text, printf directives and all:
+  `LoutDiag.Begin(set, num, fmt, kind, pos)`, then the arguments in
+  order (`S`, `I`, `C`, `R`), then `End`, which substitutes them
+  (`%s`, `%d`, `%u`, `%o`, `%c`, `%%` with a width, and `%.<n>f`, the
+  only directives the C's 607 messages use) and writes or holds the
+  message as z28's `Error` does. `Error(set, num, fmt, kind, pos)` is
+  `Begin` and `End`. Each message's text can then be checked against
+  the C's by eye or by script (2026-11-23).
+  - A fatal error ends the run with status 1 through the runtime's
+    exit (`Platform.Exit`, C's `exit`) and never halts.
+  - What a message says of a file (`FullFileName`,
+    `EchoFileSource`) and the usage text are procedure variables in
+    `LoutDiag`, set by `LoutFiles` and the command line, since z28
+    is below z03 in the layers.
+- **Files go through C's stdio** (decided 2026-11-23, replacing the
+  research's poc `Files` riders and pounix `UnixFiles`): `LoutLibc`
+  (with its C part) wraps `fopen`, `getc`, `ungetc`, `fread`,
+  `fwrite`, `fseek`, `ftell`, `remove`, `rename` and `stat`'s
+  modification time, and `LoutIO` gives polout its `File`. Only
+  stdio gives everything at once:
+  - `getc` and `ungetc`, which z02, z33, z36 and z45 read with;
+  - seeking and telling (z02, z33), and their failure on a pipe;
+  - standard input as a file (`lout -`), which `Files` can't open;
+  - every file flushed at exit, which a fatal error relies on: lout
+    exits with its outputs part written, and what they hold then is
+    part of what the cases compare;
+  - the same buffering, so that a filter's output that is not
+    redirected lands where lout's would (Phase 1.3, filters).
+  pounix's `UnixProcesses` still runs filters and `gunzip`.
 - **Words** are `POINTER TO ARRAY OF CHAR`. The C's fixed limits are
   kept only where a message shows them.
 - **Floating point** is computed with `REAL` wherever the C uses
   `float`, and formatted as Phase 1.3 decides.
 - **One C part** (`LoutLibc.c`) for what neither poc's runtime nor
-  the libraries provide. Candidates are `snprintf` for reals,
-  `strcoll`, `qsort` (if needed for its order) and `sscanf("%f")`.
-  zlib comes through its own binding (decision 13).
+  the libraries provide: stdio (above), `stat`, `setlocale`,
+  `strcoll` and z39's `strcollcmp`, kept in C for `sscanf`'s exact
+  splitting of the fields. Later, perhaps, `sscanf("%f")`. Reals are
+  formatted with `RealDigits` (decision 14), in
+  `LoutStrings.Fixed`, the one module importing it. zlib comes
+  through its own binding (decision 13).
 - **Room for what comes after the port.** The port keeps upstream's
   behaviour, but these choices keep Phase 14 open (the research,
   "Beyond the port"):
@@ -282,7 +311,14 @@ Programmer errors halt with codes from 100 (the runtime uses 10–20 and
 the po* libraries 61–99). They are assigned as modules are written,
 and listed here and in AGENTS.md. Bad input never halts.
 
-None assigned yet.
+| Code | Module | Meaning |
+|---|---|---|
+| 100 | LoutLibc | text given to C with no 0X |
+| 101 | LoutDiag | a message's argument missing, of the wrong type or left over, or a directive it does not know |
+| 102 | LoutDiag | `Begin` while a message is being built, or an argument or `End` without `Begin` |
+| 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
+| 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
+| 105 | LoutList | the object graph is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
 
 ## Testing
 
@@ -419,6 +455,27 @@ is raised with the user before it goes here.
    - polout counts the bytes it writes instead. The test is a case
      with `pipe` (Testing), checked by `qpdf --check`; the reference's
      output for it is damaged, so it is a `differs` case.
+3. **Fixed buffers overrun** (found 2026-11-23, reading the C;
+   fixed in Phase 2). Each writes into `MAX_BUFF` (512) bytes with
+   no check, so a long enough word, file name or message runs past
+   it:
+   - z28.c `Error`: the message, with `vsprintf`, and a held message,
+     with `sprintf`;
+   - z39.c `strcollcmp`: each of the three fields of an index line,
+     with `sscanf`;
+   - z39.c `StringQuotedWord`: a word as quoted Lout source, four
+     bytes for each byte written as an octal escape.
+   polout's text grows as needed (`LoutStrings.Buffer`; in the C
+   part, fields as long as the line). Tests: `LoutStringsTest`
+   ("QuotedWord past 512 bytes"); the others need a case once
+   polout reads Lout.
+4. **A position's line and column wrap** (found 2026-11-23, reading
+   externs.h; fixed in Phase 2). `FILE_POS` keeps the line in 20 bits
+   and the column in 12, so line 1,048,576 is reported as line 0 (and
+   so not at all), and column 4,096 as 0. polout's are `LONGINT`s.
+   Test: `LoutDiagTest` ("FileLine past the C's bit fields"); a case
+   with a line longer than 4,095 bytes and an error past its column
+   4,095 is to come with Phase 3.
 
 ## Phase 1: The repository, the harness and the spikes [done]
 
@@ -715,6 +772,71 @@ result is written here.
       filters all redirect it.
 
 ## Phase 2: Foundations
+
+State, 2026-11-23 (poc 0.15.0, atla): `LoutLibc` (and `LoutLibc.c`),
+`LoutIO`, `LoutStrings`, `LoutDiag`, `LoutKeywords`, `LoutNodes` and
+`LoutList` written; `make test` passes their unit tests
+(`LoutIOTest`, `LoutStringsTest`, `LoutDiagTest`, `LoutListTest`).
+`LoutStrings.Fixed` gives glibc's `%.2f` for the values tried,
+negative zero included. Fatal messages are left for the cases, since
+they end the run. Still to do: z03 and z01.
+
+The node graph, as written:
+
+- **`LoutKeywords`** holds externs.h's 171 `KW_` strings, in its
+  order. **`LoutNodes`** holds the 170 kinds, the gap, constraint and
+  style records, the node records, the kind predicates, `Image` (z26's
+  names, typos and all: `hspannner`), and the gap and constraint
+  procedures. **`LoutList`** holds the list macros as procedures,
+  `New`/`Dispose`, the definite-child walks and z07.
+- **The records follow MemInit's layouts** (z31.c): `Node` has the
+  kind and the two lists; `Link`, `CrossRef` and `ExtGalley` extend
+  it; `Item` (what every object has: its position and the os2x flags)
+  extends it and is extended by `GapObj` (the C's `GAP_OBJ` layout,
+  also `TSPACE` and `TJUXTA`), `Symbol` and `Sized`; `Sized` (sizes,
+  and what files and fonts keep) by `Word` and `Object`; `Object` by
+  `Head`. The C's closure layout and its object layout are one record,
+  `Object`. `INCLUDE`, `SYS_INCLUDE` and `CROSS_LIT`, which MemInit
+  doesn't list, get `Object`.
+- **Aliases get their own fields.** Where the C reuses one field
+  under several names with different meanings (`spanner_count` and
+  `spanner_sized`, `incg_type` and `filter_use_begin`, `shift_type`
+  in `save_style`, `word_save_mark` over `fpos`, and the others in
+  `LoutNodes`'s first comment), polout has a field for each, so no
+  value is read as another's. A narrow C field that wraps (`spanner_fixed`
+  in 6 bits, `spanner_sized` in 16, `uses_count` in 8) does not wrap
+  in polout.
+- **`New` gives a typed record and zeroed fields**; the C's free
+  lists give whatever the record last held. Free lists are not kept
+  (Phase 1.3); `Dispose` only marks the node `disposed`, as the C's
+  debugging build does. `NewGapObj` and `NewObject` are `New` typed,
+  since poc doesn't allow a type guard on a call's result.
+- **`CopyObject` takes a flag for `no_fpos`**: the C compares the
+  pointer with `no_fpos`, not the value, so a copied position equal
+  to it is still used. Copying an `ENV` sets the `ENV`'s own position,
+  as in the C.
+- **The C's `assert`s halt** (code 105). They are compiled out of
+  the reference, which carries on.
+
+Open items from the node graph:
+
+- **`word is too long`** (fatal 1.1, z31 `GetMem`) comes at a length
+  that depends on the C's record sizes (2,040 bytes on x86-64, under
+  `MAX_WORD`, 2,048). `NewWord` doesn't check it; settle it when z02
+  and z08, which make long words, are ported.
+- **`is_cat_op`** (externs.h) is `(x)<=TJUXTA` where `(x)==TJUXTA`
+  is surely meant, so its one use (z06 `Parse`, before a galley
+  transfer) skips any token below 110 on the stack, not only the
+  concatenation operators. Raise it with the user when z06 is ported;
+  fixing it may change which galleys are transferred.
+- **`save_style` and the constraint share storage in the C**, and
+  `shift_type` and `shift_gap` live inside `save_style`; z08 sets
+  them for `HSHIFT` and `VSHIFT` and z16 reads them. Check, when z08
+  and z16 are ported, that nothing writes a `save_style` to these
+  nodes and expects the shift values to change with it.
+- **What an `Item` costs** in memory, with every field of every
+  layout above it, is to be measured in Phase 7.
+
 
 - **Diagnostics** (`LoutDiag`, from z28): the message builder, the
   two formats (`-a`), file banners, error blocks, `-e`, and fatal exit

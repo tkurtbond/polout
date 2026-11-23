@@ -1,0 +1,33 @@
+ok   - Length of empty
+ok   - Length
+ok   - Equal ignores the array's size
+ok   - BeginsWith
+ok   - BeginsWithWord
+ok   - EndsWith
+ok   - Contains
+ok   - Clear
+ok   - Append and Char
+ok   - grows
+ok   - Truncate
+ok   - Result is a copy
+ok   - Int
+ok   - FiveInt
+ok   - QuotedWord
+ok   - QuotedWord, empty
+ok   - QuotedWord, octal
+ok   - QuotedWord past 512 bytes
+ok   - Fixed: 0.00
+ok   - Fixed: -0.00
+ok   - Fixed: 0.01
+ok   - Fixed: 0.00
+ok   - Fixed: 0.01
+ok   - Fixed: 2
+ok   - Fixed: 4
+ok   - Fixed: -1.2
+ok   - Fixed: 123456.789
+ok   - Fixed: 100000000000000000000.00
+ok   - Fixed: 100000002004087734272.00
+ok   - Fixed: 0.00
+ok   - Fixed: -0.00
+ok   - Fixed: 10.00
+ok   - Fixed: 0.5000

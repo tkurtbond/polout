@@ -1,0 +1,115 @@
+MODULE LoutIO;
+(* LoutIO: polout's files, read and written as lout's are, through C's
+   stdio (LoutLibc), for the reasons LoutLibc.c gives: the same
+   buffering, getc and ungetc, seeking and its failure on a pipe,
+   standard input as a file, and every file flushed at exit, as a fatal
+   error needs (z28.c exits with lout's output files part written, and
+   what they hold then is part of what the tests compare).
+
+   A File is NIL where the C's FILE * is NULL. The C's "r" and "w" modes
+   are its READ_FILE and WRITE_FILE (externs.h); on the hosts text and
+   binary are the same.
+
+   New code for polout, under the GNU General Public License, version 3
+   or later (COPYING). *)
+
+IMPORT LoutLibc;
+
+CONST
+  eof* = -1;  (* what Get gives at the end *)
+  (* Seek's whence *)
+  fromStart* = LoutLibc.fromStart; fromHere* = LoutLibc.fromHere;
+  fromEnd* = LoutLibc.fromEnd;
+
+TYPE
+  File* = POINTER TO FileDesc;
+  FileDesc = RECORD
+    s: LoutLibc.Stream
+  END;
+
+VAR
+  stdin-, stdout-, stderr-: File;
+
+PROCEDURE Wrap(s: LoutLibc.Stream): File;
+  VAR f: File;
+BEGIN
+  NEW(f); f.s := s; RETURN f
+END Wrap;
+
+(* fopen(name, mode), mode "r" or "w" (or "a"): the file, or NIL *)
+PROCEDURE Open*(name, mode: ARRAY OF CHAR): File;
+  VAR s: LoutLibc.Stream;
+BEGIN
+  s := LoutLibc.Open(name, mode);
+  IF s = 0 THEN RETURN NIL END;
+  RETURN Wrap(s)
+END Open;
+
+(* Closes f, which can't then be used; FALSE if writing what was left
+   failed *)
+PROCEDURE Close*(f: File): BOOLEAN;
+  VAR ok: BOOLEAN;
+BEGIN
+  ok := LoutLibc.Close(f.s); f.s := 0; RETURN ok
+END Close;
+
+PROCEDURE Flush*(f: File);
+BEGIN LoutLibc.Flush(f.s)
+END Flush;
+
+(* The next byte, 0..255, or eof *)
+PROCEDURE Get*(f: File): INTEGER;
+BEGIN RETURN LoutLibc.Get(f.s)
+END Get;
+
+(* Gives c, a byte Get gave, back, to be got again *)
+PROCEDURE Unget*(f: File; c: INTEGER);
+BEGIN LoutLibc.Unget(c, f.s)
+END Unget;
+
+(* Up to len bytes into buf[pos..]: how many, fewer only at the end *)
+PROCEDURE Read*(f: File; VAR buf: ARRAY OF CHAR; pos, len: LONGINT): LONGINT;
+BEGIN RETURN LoutLibc.Read(buf, pos, len, f.s)
+END Read;
+
+PROCEDURE Char*(f: File; c: CHAR);
+BEGIN LoutLibc.Put(c, f.s)
+END Char;
+
+(* s up to its 0X, or the whole of it if it has none *)
+PROCEDURE String*(f: File; s: ARRAY OF CHAR);
+  VAR n, w: LONGINT;
+BEGIN
+  n := 0; WHILE (n < LEN(s)) & (s[n] # 0X) DO INC(n) END;
+  w := LoutLibc.Write(s, 0, n, f.s)
+END String;
+
+(* len bytes of buf from buf[pos], 0X or not *)
+PROCEDURE Bytes*(f: File; VAR buf: ARRAY OF CHAR; pos, len: LONGINT);
+  VAR w: LONGINT;
+BEGIN w := LoutLibc.Write(buf, pos, len, f.s)
+END Bytes;
+
+PROCEDURE Ln*(f: File);
+BEGIN LoutLibc.Put(0AX, f.s)
+END Ln;
+
+(* fseek: TRUE if it worked *)
+PROCEDURE Seek*(f: File; offset: LONGINT; whence: INTEGER): BOOLEAN;
+BEGIN RETURN LoutLibc.Seek(f.s, offset, whence)
+END Seek;
+
+(* ftell: -1 where it fails, as on a pipe *)
+PROCEDURE Tell*(f: File): LONGINT;
+BEGIN RETURN LoutLibc.Tell(f.s)
+END Tell;
+
+PROCEDURE Error*(f: File): BOOLEAN;
+BEGIN RETURN LoutLibc.Error(f.s)
+END Error;
+
+BEGIN
+  stdin := Wrap(LoutLibc.Stdin());
+  stdout := Wrap(LoutLibc.Stdout());
+  stderr := Wrap(LoutLibc.Stderr())
+END LoutIO.

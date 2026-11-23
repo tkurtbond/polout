@@ -28,7 +28,9 @@
 # and "poprg2lout" in the few fixed forms that say them, never in the
 # document's own text:
 #
-# - the file banner before messages, "lout file "x":" and "lout:" (z28);
+# - the file banner before messages, "lout:", "lout file "x":",
+#   "lout filter file "x":", each perhaps with "(from "y" line 3, ...)"
+#   after the name (z28, z03's EchoFileSource);
 # - "lout -r beginning run", "usage: lout -%c..." and "lout -%c: units
 #   must be..." (z01), and the usage text's "usage:  lout options files";
 # - prg2lout's message prefix ("prg2lout:", "prg2lout 3,4:",
@@ -56,7 +58,7 @@ if [ -n "$errors" ]; then
   LC_ALL=C exec sed -E \
     -e 's|/[^ "():]*/lout\.lib/|@LIB@/|g' \
     -e 's|/[^ "():]*/lib/polout/|@LIB@/|g' \
-    -e 's|^lout( file "[^"]*")?:$|polout\1:|' \
+    -e 's|^lout( (filter )?file ".*)?:$|polout\1:|' \
     -e "s/${b}lout -r beginning run /\\1polout -r beginning run /" \
     -e "s/${b}usage: lout -/\\1usage: polout -/" \
     -e "s/${b}lout -(.): units must be/\\1polout -\\2: units must be/" \

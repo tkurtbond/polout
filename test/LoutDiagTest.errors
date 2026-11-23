@@ -1,0 +1,17 @@
+polout file "doc.lt":
+    12,3: a plain warning
+    12,3: word and -5, @, 4294967295%
+polout file "other":
+     7,1: [    ab] [ 7] [10] [2.67] [-0.0]
+polout:
+        : no file, no banner change
+polout file "doc.lt":
+    12,3: back to doc
+    12,3: in a printing block
+polout file "other":
+     7,1: held one
+polout file "doc.lt":
+    12,3: held two
+doc.lt:12:3: alternative
+: alternative, no position
+other:7:1: alternative, held
