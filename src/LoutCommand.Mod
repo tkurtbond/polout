@@ -228,39 +228,26 @@ BEGIN
   RETURN s
 END StripSuffix;
 
+(* The back end's name, as @BackEnd gives it *)
+PROCEDURE BackEndName*(): LS.String;
+BEGIN
+  CASE backEnd OF
+  | plain: RETURN LS.New("PlainText")
+  | postScript: RETURN LS.New("PostScript")
+  | pdf: RETURN LS.New("PDF")
+  END
+END BackEndName;
+
 PROCEDURE IsSpace(c: CHAR): BOOLEAN;
 BEGIN RETURN (c = " ") OR (c >= 9X) & (c <= 0DX)
 END IsSpace;
-
-(* sscanf's %d and %ld at s[at]: white space, a sign and decimal digits;
-   FALSE if there are no digits, and v the largest or smallest LONGINT
-   if they are too many for it, as strtol's *)
-PROCEDURE ScanLong(s: ARRAY OF CHAR; at: LONGINT; VAR v: LONGINT): BOOLEAN;
-  CONST max = MAX(LONGINT);
-  VAR neg, over: BOOLEAN; d, start: LONGINT;
-BEGIN
-  WHILE IsSpace(s[at]) DO INC(at) END;
-  neg := s[at] = "-";
-  IF (s[at] = "-") OR (s[at] = "+") THEN INC(at) END;
-  start := at; v := 0; over := FALSE;
-  WHILE (s[at] >= "0") & (s[at] <= "9") DO
-    d := ORD(s[at]) - ORD("0");
-    IF ~over & (v <= (max - d) DIV 10) THEN v := 10 * v + d ELSE over := TRUE END;
-    INC(at)
-  END;
-  IF over THEN
-    IF neg THEN v := MIN(LONGINT) ELSE v := max END
-  ELSIF neg THEN v := -v
-  END;
-  RETURN at > start
-END ScanLong;
 
 (* -m: the C watched a memory location with it in its debugging build,
    and says which, as polout does *)
 PROCEDURE MemCheck(a: ARRAY OF CHAR);
   VAR v: LONGINT; b: LS.Buffer; f: LoutIO.File;
 BEGIN
-  IF ~ScanLong(a, 2, v) THEN v := 0 END;
+  IF ~LoutLibc.ScanLong(a, 2, v) THEN v := 0 END;
   LS.Clear(b); LS.Append(b, "checking memory location "); LS.Int(b, v);
   f := LoutIO.stderr; Line(f, b.s^)
 END MemCheck;
@@ -269,7 +256,7 @@ END MemCheck;
 PROCEDURE Runs(a: ARRAY OF CHAR);
   VAR v: LONGINT;
 BEGIN
-  IF ~ScanLong(a, 2, v) THEN Usage(32, "usage: -r<integer>") END;
+  IF ~LoutLibc.ScanLong(a, 2, v) THEN Usage(32, "usage: -r<integer>") END;
   IF (v <= 0) OR (v > maxRuns) THEN Usage(33, "invalid value of -r") END;
   (* the C's assert: -r given twice, with different numbers *)
   IF (runs # 0) & (runs # v) THEN

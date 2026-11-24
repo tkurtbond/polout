@@ -62,6 +62,8 @@ int64_t loutlibc_cstrlen(intptr_t s) NAME("cstrlen");
 void loutlibc_cstrcpy(char *buf, intptr_t s) NAME("cstrcpy");
 int32_t loutlibc_plainlengths(const char *s, int32_t *w, int32_t *h,
 	char *u1, char *u2) NAME("plainlengths");
+int32_t loutlibc_scanfloat(const char *s, length pos, float *f)
+	NAME("scanfloat");
 
 intptr_t loutlibc_stdin(void) { return (intptr_t)stdin; }
 intptr_t loutlibc_stdout(void) { return (intptr_t)stdout; }
@@ -213,4 +215,11 @@ int32_t loutlibc_plainlengths(const char *s, int32_t *w, int32_t *h,
 	if (!scale(len1, c1, w) || !scale(len2, c2, h))
 		return -1;
 	return 4;
+}
+
+/* sscanf(s + pos, "%f", f), as z17 and others read a number: 1 if a
+   number was read, into *f */
+int32_t loutlibc_scanfloat(const char *s, length pos, float *f)
+{
+	return sscanf(s + pos, "%f", f) == 1;
 }

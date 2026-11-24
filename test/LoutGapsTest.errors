@@ -1,0 +1,22 @@
+polout file "gaps.lt":
+    11,1: ignoring initial - character in width
+    12,1: width is empty (replacing with 5c)
+    13,1: ignoring initial + character in width
+    13,1: width is empty (replacing with 5c)
+    14,1: width missing from c (replacing with 5c)
+    15,1: ignoring initial + character in width
+    15,1: width missing from x2 (replacing with 5c)
+    16,1: unit missing from width 2 (5c substituted)
+    17,1: extra character(s) at end of width 2cc (5c substituted)
+    18,1: 'w' unit not allowed in width (5c substituted)
+    19,1: 'r' unit not allowed in width (5c substituted)
+    20,1: unknown unit in width 2q (5c substituted)
+    22,1: width is not a simple word (replacing with 5c)
+    30,1: 2.0r too large (1.0r substituted)
+    40,1: replacing self-contradictory gap 1chu by breakable version
+    41,1: unknown gap mode in 1cq
+    42,1: invalid width or gap 1cxz
+    43,1: width missing from x
+    43,1: /, | and & must be enclosed in double quotes
+    44,1: units letter missing from +2
+    45,1: gap is not a simple word

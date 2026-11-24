@@ -620,6 +620,90 @@ is raised with the user before it goes here.
     word being looked at, so `else` among other words in a `@Yield`'s
     left parameter is never taken as such. Test: a case once polout
     writes output (`@Case` is Phase 4's).
+18. **An angle in degrees can loop for ever** (found 2026-11-23,
+    reading z17.c; fixed in Phase 4). `GetGap` brings a `d` gap into
+    -180..180 by taking or adding 360, in `float`, until it is
+    there. Above 2^26 the subtraction rounds, above about 2^32 it no
+    longer changes the number, and a string of digits too long for a
+    `float` is infinite: the reference never ends. polout reduces
+    such an angle exactly first (by 360 times powers of two, each
+    subtraction exact) and takes an infinite one as 0; below 2^26 it
+    does what the C does. Test: `LoutGapsTest`.
+19. **A length too large for an `int`** (found 2026-11-23, reading
+    z17.c; fixed in Phase 4). The C converts `float` lengths to `int`
+    with no check (`res = num * CM`), which is undefined past the
+    `int`'s range; on x86 it gives the most negative `int`, so
+    `99999999999c` is a large negative width. polout saturates
+    (`LoutLibc.Int`), and a NaN is 0. Test: `LoutGapsTest`.
+20. **`OptimizeParameterList` skips the first closure of a
+    paragraph parameter** (found 2026-11-23, reading z41.c; fixed in
+    Phase 4). Looking through an `ACAT` parameter's children it takes
+    `Child(t, Down(tlink))`, the child of the next link, where it
+    means `Child(t, tlink)`: so the first child is never looked at,
+    and at the last link `t` is the `ACAT`'s own parent link, not a
+    closure, which does nothing. polout looks at each child, so a
+    closure first in a paragraph is evaluated in its environment
+    before it is written, as the others are, and the database entry
+    can be shorter than the reference's. Test: a case comparing a
+    `.ld` file (Phase 9), listed then in `docs/user/differences.md`.
+21. **The line after `@Verbatim @Begin` is not counted** (found
+    2026-11-23, reading z41.c; fixed in Phase 4). `WriteObject`
+    writes a newline after `@Begin` and does not add it to the line
+    count, so for every `@Verbatim` written to a database, the line
+    numbers recorded for the entries after it in that file are one
+    too few, and messages about them name the wrong line. polout
+    counts it. Test: `LoutObjectIOTest` (each entry read back begins
+    on the line `AppendToFile` gave).
+22. **`@IncludeGraphic` with a bad parameter leaves the expansion
+    deeper** (found 2026-11-23, reading z08.c; fixed in Phase 4).
+    After warning 8.37, `Manifest` returns without taking one from
+    its count of nested expansions, so each such `@IncludeGraphic`
+    brings the fatal error 8.40 ("maximum depth of symbol expansion")
+    one nearer. polout returns through the same end as the other
+    cases. Test: a case once polout writes output.
+23. **`@Next` loops for ever on an index** (found 2026-11-23, reading
+    z32.c; fixed in Phase 4). Looking back through a concatenation
+    for a number, `Next` skips an index (a cross reference's or a
+    galley's left behind by `Manifest`) with `continue`, before
+    moving to the previous child, so it looks at the same index for
+    ever. polout moves on. Test: a case once polout writes output.
+24. **`@Next` loses `@Strut`** (found 2026-11-23, reading z32.c;
+    fixed in Phase 4). The new word copies each of the old word's
+    style fields but `word_strut`, which `MakeWord` leaves off, so a
+    strutted number is no longer strutted once incremented. polout
+    copies it. Test: a case once polout writes output.
+25. **`@Next` overflows** (found 2026-11-23, reading z32.c, and
+    shown with reference 3.41; fixed in Phase 4). The number is read
+    with `sscanf`'s `%d` and written with one more: `@Next
+    99999999999` gives `1215752192`, and `@Next 2147483647` gives
+    `-2147483648`. The new word is written into a buffer of 512
+    before its length is checked. polout increments the digits as a
+    string, so any number of them is right (with `%d`'s leading
+    zeros dropped, `0099` giving `100`), and checks the length
+    (fatal 32.1) as the C does, without the overrun. Test:
+    `LoutManifestTest`.
+26. **`@Plus` and `@Minus` overflow** (found 2026-11-23, reading
+    z08.c; fixed in Phase 4). Each operand is read with `%d` and the
+    `int` result is undefined past the `int`'s range. polout reads
+    each as `%d` would (`LoutLibc.ScanLong`), gives `???` if either
+    is not a number or is outside an `int`'s range, which is what
+    the C gives for one that is not a number, and otherwise computes
+    the result exactly: `2147483647 @Plus 1` is `2147483648`. Test:
+    `LoutManifestTest`.
+27. **Warnings 8.11 and 8.12 print an object as a word** (found
+    2026-11-23, reading z08.c; fixed in Phase 4). When an `@Case`
+    tag is not a word, the C prints `string(tag)` anyway, which is
+    whatever that object's memory holds. polout prints `???`. Test:
+    `LoutManifestTest` (component 7).
+28. **`@SetContext` keeps a pointer to its caller's style** (found
+    2026-11-23, reading z08.c; fixed in Phase 4). The context it
+    makes points at the `STYLE` that `Manifest` was given, often a
+    local variable of the caller's, and the context outlives it in
+    the styles saved in objects (`save_style`), which `@GetContext`
+    may follow later. polout keeps a copy of that style, which is
+    what the pointer held while it was good. Test:
+    `LoutManifestTest` (components 15 and 16, which agree with the
+    reference).
 
 ## Phase 1: The repository, the harness and the spikes [done]
 
@@ -1097,7 +1181,64 @@ jherek, cymoril), 2026-11-23, poc 0.15.0.
 - Case tests: syntax errors and their messages, which polout can
   match before it can lay anything out.
 
-## Phase 4: Objects, closures and manifest
+## Phase 4: Objects, closures and manifest [done]
+
+Begun and done 2026-11-23. Done so far, each with `make test` passing (poc
+0.15.0, 2026-11-23):
+
+- `LoutGaps` (z17: `GetGap`, `MinGap`, `ExtraGap`, `ActualGap`,
+  `EchoLength`), with `LoutGapsTest`; bugs 18 and 19.
+- `LoutStyle` (z11: `@Space`, `@Break`, `@YUnit`, `@ZUnit`) and
+  `LoutColour` (z42 and z52, one table type for both), with
+  `LoutStyleTest`.
+- `LoutEnv`'s `ClosureExpand`, `ParameterCheck` and z47's
+  environment cache; the parser now calls `LoutEnv` directly.
+- `LoutObjectIO` (z41), with `LoutObjectIOTest`: eleven components
+  of a small document are written to a database, printed, read back
+  from where they were written and written again, the same. The
+  closures it writes were checked by hand against the reference's
+  cross reference database for the same source (2026-11-23); the
+  reference writes `???` for verbatim and `@Case` values (z10), so
+  those were checked against z41.c. Bugs 20 and 21. `@Filter`'s part
+  (z40 `FilterWrite`) is a hook, `LoutHooks.FilterWrite`, until
+  Phase 12.
+- The unit tests now run with standard input from `/dev/null`: a
+  test that parses, as `LoutObjectIOTest` does, would otherwise read
+  the terminal after its file, since `LoutCommand.Parse` takes `-`
+  as the source when none is named.
+- z25 and z26's debugging output are not ported (the C's `DEBUG_ON`
+  code); `EchoLength` is the part of z26 messages need.
+
+- `LoutManifest` (z08, and z32's `Next`), with `LoutManifestTest`:
+  29 components of a small document, each manifested in the C's
+  initial style and printed, covering the closures, `@Case`,
+  `@Next`, `@Plus`, `@Minus`, `@Underline`, words joined in a
+  paragraph, the threads of marks in `/` and `|`, `@Open`,
+  `@SetContext` and `@GetContext`, `@Common`, `@Rump`, `@Meld`,
+  `@Insert`, `@OneOf`, `@Rotate`, `@HShift`, `@Scale`,
+  `@Verbatim`, `@Tagged` and the `@Curr...` symbols, with their
+  warnings. The words of each were checked against the reference's
+  plain text for the same objects (2026-11-23, reference 3.41); an
+  independent reading of the port against z08.c and z32.c found one
+  difference (`@GetContext`'s copy took the wrong positions), now
+  fixed. Bugs 22 to 28. Fonts, languages, small capitals, `@Filter`,
+  cross references, `@Target` galleys and `@Enclose` are hooks in
+  `LoutHooks` until their phases. `LoutLibc.ScanLong` (sscanf's
+  `%d`) and `LoutCommand.BackEndName` moved there so that
+  `LoutManifest` shares them.
+- In-place kind changes, checked against the node types
+  (`LoutList.New`): `Manifest` turns `UNDERLINE` into `ACAT` (both
+  `Object`), `WORD` into `QWORD` (both `Word`) and `LINK_DEST` into
+  `LINK_DEST_NULL` (both `Object`), so each keeps its record type,
+  and the free lists, which go by record type, are not upset.
+- `@Underline`, and `@Meld`, `@Common` and `@Rump` when a parameter
+  is not a paragraph, set `padjust` off in the style `Manifest` was
+  given, not in a copy, so the objects manifested after them in the
+  same `|` or `/` concatenation lose an `@PAdjust` around it. Raised
+  with the user, who chose on 2026-11-24 to keep lout's behaviour and
+  document it in HUH.md, which now lists such odd behaviour kept.
+
+Still to do: nothing.
 
 - **Closures** (z09), **style** (z11), **gaps** (z17), **colour**
   (z42), **textures** (z52), **environments** (z47) and **object

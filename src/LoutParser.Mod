@@ -120,15 +120,6 @@ BEGIN
   RETURN (k >= N.acat) & (k <= N.vcat) OR (k = N.tspace) OR (k = N.tjuxta)
 END IsCatOp;
 
-PROCEDURE BackEndName(): LS.String;
-BEGIN
-  CASE C.backEnd OF
-  | C.plain: RETURN LS.New("PlainText")
-  | C.postScript: RETURN LS.New("PostScript")
-  | C.pdf: RETURN LS.New("PDF")
-  END
-END BackEndName;
-
 (* The name of x's actual, for messages *)
 PROCEDURE ActualName(x: Node): LS.String;
 BEGIN RETURN S.SymName(T.Actual(x))
@@ -140,7 +131,7 @@ END ActualName;
 PROCEDURE IsChoice(z: Node): BOOLEAN;
   VAR s, b: LS.String;
 BEGIN
-  s := Text(z); b := BackEndName();
+  s := Text(z); b := C.BackEndName();
   RETURN LS.Equal(s^, b^) OR LS.Equal(s^, "else")
 END IsChoice;
 
@@ -884,7 +875,7 @@ BEGIN
         env := E.SetEnv(tmp, NIL);
         ShiftObj(env, prevObj);
         t := Lex.GetToken(); Pos(t, p);
-        H.EnvReadInsert(p.file, offset, env)
+        E.EnvReadInsert(p.file, offset, env)
     | N.envb:
         (* only in cross reference databases *)
         offset := Lex.NextTokenPos() - LS.Length(K.envb) - LS.Length(K.lbr) - 1;
@@ -897,7 +888,7 @@ BEGIN
         env := E.SetEnv(res, env);
         ShiftObj(env, prevObj);
         t := Lex.GetToken(); Pos(t, p);
-        H.EnvReadInsert(p.file, offset, env)
+        E.EnvReadInsert(p.file, offset, env)
     | N.envc:
         (* only in cross reference databases *)
         L.Dispose(t); t := Lex.GetToken();
@@ -911,7 +902,7 @@ BEGIN
           LoutDiag.Error(6, 37, "error in cross reference database",
             LoutDiag.fatal, p)
         END;
-        IF ~H.EnvReadRetrieve(p.file, offset, env) THEN
+        IF ~E.EnvReadRetrieve(p.file, offset, env) THEN
           Lex.Push(p.file, offset, F.databaseFile, lnum, TRUE);
           L.Dispose(t); t := Lex.GetToken();
           env := Parse(t, encl, FALSE, FALSE);

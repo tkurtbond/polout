@@ -70,3 +70,22 @@ difference not listed here is a bug (PLAN.md, decision 2).
 - **`else` among the words of a `@Yield`'s choice is taken as such**
   (PLAN.md, upstream bug 17). Test: to come once polout writes
   output.
+
+## Objects
+
+- **`@Next` does not overflow** (PLAN.md, upstream bug 25). lout
+  reads the number as an `int`, so `@Next 99999999999` gives
+  `1215752192` and `@Next 2147483647` gives `-2147483648`; polout
+  increments the digits, giving `100000000000` and `2147483648`.
+  Test: `LoutManifestTest`.
+- **`@Next` keeps `@Strut`** (PLAN.md, upstream bug 24). lout's new
+  word loses the strut of the word it replaces; polout's keeps it.
+  Test: to come once polout writes output.
+- **`@Plus` and `@Minus` do not overflow** (PLAN.md, upstream bug
+  26). lout's result past an `int`'s range is undefined; polout's is
+  exact (`2147483647 @Plus 1` is `2147483648`), and an operand
+  outside an `int`'s range gives `???`, as one that is not a number
+  does in both. Test: `LoutManifestTest`.
+- **Warnings 8.11 and 8.12 print `???` for a tag that is not a word**
+  (PLAN.md, upstream bug 27), where lout prints whatever the memory
+  holds. Test: `LoutManifestTest`.

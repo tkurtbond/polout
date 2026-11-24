@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-11-23: Phases 1, 2 and 3 are done. The research,
+As of 2026-11-24: Phases 1 to 4 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -45,8 +45,10 @@ down to z01's command line, with 25 case tests made with the
 reference. Phase 3, reading Lout, is done (2026-11-23): polout
 parses its input, the library and three of the four manuals, and
 passes 50 case tests, 25 of them its syntax errors. Phase 4,
-objects, closures and manifest, is next. Decisions 1–16 are
-answered.
+objects, closures and manifest, is done (2026-11-23): gaps, styles,
+colours, environments, database files and manifest (z08), each with
+unit tests, passing on atla and the six BSD hosts; upstream bugs 22
+to 28 are fixed. Phase 5 is next. Decisions 1–16 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all
@@ -214,7 +216,8 @@ expected outputs.
   (decision 9), without asking first. Each fix that shows in output
   is recorded in PLAN.md and `docs/user/differences.md`, with a test.
   Behaviour that is only odd, where it is not clear upstream is
-  wrong, is raised with the user one case at a time.
+  wrong, is raised with the user one case at a time; what the user
+  chooses to keep is documented in [HUH.md](HUH.md).
 - **Comments explain why.**
 - **Record decisions and findings in PLAN.md as they happen**,
   including the upstream bugs found and whether polout reproduces each.

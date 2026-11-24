@@ -157,7 +157,7 @@ $(BUILD)/test/%.passed: test/%.Mod test/%.expected $$(wildcard test/$$*.errors) 
 	$(POC) $(POCFLAGS) -library-path $(POCLIBDIR) -import-path src \
 	  -import-path $(BUILD)/gen -import-path test -output-dir $(BUILD)/test \
 	  -o $(BUILD)/test/$* $<
-	cd $(BUILD)/test && ./$* > $*.out 2> $*.err
+	cd $(BUILD)/test && ./$* < /dev/null > $*.out 2> $*.err
 	diff -u test/$*.expected $(BUILD)/test/$*.out
 	diff -u $(or $(wildcard test/$*.errors),/dev/null) $(BUILD)/test/$*.err
 	touch $@

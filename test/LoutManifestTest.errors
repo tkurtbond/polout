@@ -1,0 +1,13 @@
+polout file "in.lt":
+    16,6: replacing unknown @Case option q by a
+    18,7: replacing unknown @Case option ??? by a
+   20,14: @Case deleted (right parameter is malformed)
+    32,8: invalid left parameter of @Open
+    32,6: invalid left parameter of @Open
+   37,35: no value for context variable `none', using the empty string
+   45,28: no current language at this point, using none
+   45,38: no current font at this point, using none
+    49,6: @OneOf ignored: no choices in right parameter
+   51,20: replacing invalid left parameter of @Rotate by 0d
+   51,33: replacing invalid left parameter of @HShift by +0i
+    57,6: left parameter of @Tagged is not a cross reference

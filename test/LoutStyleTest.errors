@@ -1,0 +1,21 @@
+polout file "style.lt":
+     3,1: replacing invalid scale factor x by 1.0
+     4,1: replacing undersized scale factor 0.005 by 1.0
+     5,1: replacing oversized scale factor 101 by 1.0
+     6,1: replacing invalid scale factor by 1.0
+    13,1: spacing +1r is not compatible with current spacing
+    14,1: unknown option to @Space symbol (loose)
+    16,1: invalid left parameter of @Space
+    23,1: line spacing +1r is not compatible with current spacing
+    37,1: width missing after setoutdent in @Break
+    40,1: scale factor missing after blanklinescale in @Break
+    42,1: width missing after setoutdent in @Break
+    43,1: found unknown option to @Break symbol (blanklinescale)
+    44,1: found unknown option to @Break symbol (loose)
+    45,1: invalid left parameter of @Break
+    48,1: invalid left parameter of @Break
+    51,1: this unit not allowed with @YUnit symbol
+    52,1: this unit not allowed with @ZUnit symbol
+    59,1: @SetColour ignored (illegal left parameter)
+    61,1: @SetTexture ignored (illegal left parameter)
+    63,1: @SetTexture ignored (illegal left parameter)

@@ -1,0 +1,40 @@
+ok   - every component written
+{@A {hello world}}
+
+{@A {"quoted\"word" and  {x
+| y} ""}}
+
+{@A {a
+/ b
+// c
+^/ d
+//{1.5vx} e}}
+
+{@A {@B
+  \a{one two}
+  \b{three}
+four}}
+
+{@A {left @C right}}
+
+{@A {@OneCol {x @Font {Times Base 12p}} y  z
+  on a new line}}
+
+{@A @Verbatim @Begin
+line one
+line two
+@End @Verbatim}
+
+{@A {{1c} @Wide x @E
+  \a{2} @Null @D}}
+
+{@F { body text }}
+
+{@A @Verbatim @Begin
+one line @End @Verbatim}
+
+{@A {x @Case {x @Yield 1 else @Yield 2}}}
+
+ok   - each read back from where it was written
+ok   - written again the same
+ok   - line counts the same

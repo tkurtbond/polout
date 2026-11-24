@@ -524,6 +524,12 @@ PROCEDURE IsType*(k: INTEGER): BOOLEAN;
 BEGIN RETURN (k >= link) & (k < disposed)
 END IsType;
 
+(* fpos(x): where object or token x came from *)
+PROCEDURE GetPos*(x: Node; VAR p: LoutDiag.Pos);
+  VAR i: Item;
+BEGIN i := x(Item); p := i.pos
+END GetPos;
+
 PROCEDURE IsWord*(k: INTEGER): BOOLEAN;
 BEGIN RETURN (k = word) OR (k = qword)
 END IsWord;

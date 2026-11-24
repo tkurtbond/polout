@@ -53,6 +53,8 @@ PROCEDURE ["C", "LoutLibc.-cstrlen"] CStrLen(s: SYSTEM.ADDRESS): LONGINT;
 PROCEDURE ["C", "LoutLibc.-cstrcpy"] CStrCpy(VAR buf: ARRAY OF CHAR; s: SYSTEM.ADDRESS);
 PROCEDURE ["C", "LoutLibc.-plainlengths"] CPlainLengths(s: ARRAY OF CHAR;
   VAR w, h: SYSTEM.INT32; VAR u1, u2: CHAR): SYSTEM.INT32;
+PROCEDURE ["C", "LoutLibc.-scanfloat"] CScanFloat(s: ARRAY OF CHAR;
+  pos: LONGINT; VAR f: REAL): SYSTEM.INT32;
 
 PROCEDURE Check(VAR s: ARRAY OF CHAR);
   VAR i: LONGINT;
@@ -231,5 +233,51 @@ BEGIN
   w := x; h := y;
   RETURN n
 END PlainLengths;
+
+(* sscanf(s + pos, "%f", &r) = 1: whether a number begins at s[pos],
+   read as the C reads it, into r *)
+PROCEDURE ScanReal*(s: ARRAY OF CHAR; pos: LONGINT; VAR r: REAL): BOOLEAN;
+BEGIN
+  Check(s); ASSERT((pos >= 0) & (pos < LEN(s)), NoTerminator);
+  RETURN CScanFloat(s, pos, r) = 1
+END ScanReal;
+
+(* sscanf's %d and %ld at s[at]: white space, a sign and decimal digits;
+   FALSE if there are no digits, and v the largest or smallest LONGINT
+   if they are too many for it, as strtol's *)
+PROCEDURE ScanLong*(s: ARRAY OF CHAR; at: LONGINT; VAR v: LONGINT): BOOLEAN;
+  CONST max = MAX(LONGINT);
+  VAR neg, over: BOOLEAN; d, start: LONGINT;
+BEGIN
+  WHILE (s[at] = " ") OR (s[at] >= 9X) & (s[at] <= 0DX) DO INC(at) END;
+  neg := s[at] = "-";
+  IF (s[at] = "-") OR (s[at] = "+") THEN INC(at) END;
+  start := at; v := 0; over := FALSE;
+  WHILE (s[at] >= "0") & (s[at] <= "9") DO
+    d := ORD(s[at]) - ORD("0");
+    IF ~over & (v <= (max - d) DIV 10) THEN v := 10 * v + d ELSE over := TRUE END;
+    INC(at)
+  END;
+  IF over THEN
+    IF neg THEN v := MIN(LONGINT) ELSE v := max END
+  ELSIF neg THEN v := -v
+  END;
+  RETURN at > start
+END ScanLong;
+
+(* Int(r): the C's conversion of a float to int, which truncates. A
+   value outside the int's range, or a NaN, is undefined in the C (on
+   x86 it gives MIN(INTEGER)); here it saturates, and a NaN is 0. *)
+PROCEDURE Int*(r: LONGREAL): INTEGER;
+  VAR i: INTEGER;
+BEGIN
+  IF r # r THEN i := 0
+  ELSIF r >= 2147483648.0D0 THEN i := MAX(INTEGER)
+  ELSIF r <= -2147483649.0D0 THEN i := MIN(INTEGER)
+  ELSIF r >= 0 THEN i := SHORT(ENTIER(r))
+  ELSE i := -SHORT(ENTIER(-r))
+  END;
+  RETURN i
+END Int;
 
 END LoutLibc.

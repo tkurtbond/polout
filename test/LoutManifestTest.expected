@@ -1,0 +1,30 @@
+ 1: acat{hello <120> world}
+ 2: acat{10 <120> acat{a100b} <120> acat{x1} <120> acat{100} <120> abc <360> acat{1x200} <120> acat{100000000000}}
+ 3: acat{7 <120> -7 <120> ??? <120> 2147483648 <360> -2147483649 <120> ???}
+ 4: acat{2}
+ 5: acat{3}
+ 6: acat{1}
+ 7: acat{1}
+ 8: acat{}
+ 9: acat{acat{acat_{u_ <120> v_}} <120> w}
+10: acat{"ab" <120> acat{"cde"} <240> f}
+11: vcat{split{col_thr/3 acat{a}} <0^> split{col_thr/3 acat{b}} <0> split{col_thr/3 acat{c}}}
+12: hcat{split{acat{a} row_thr/3} <0> split{acat{b} row_thr/3} <0^> split{acat{c} row_thr/3}}
+13: acat{a}
+14: acat{y}
+15: acat{v}
+16: acat{acat{w} <120> acat{v} <120> acat{}}
+17: acat{a <120> b}
+18: acat{d}
+19: acat{a <120> b <120> c}
+20: acat{acat{0p} <120> acat{0p} <120> acat{none} <120> acat{none}}
+21: acat{ins <0> a <120> b}
+22: hcat{split{acat{x} row_thr/2} <0> split{acat{y} row_thr/2}}
+23: acat{@Rotate{acat{x}} <120> @Rotate{acat{y}} <120> @HShift{acat{z}} <120> @Wide{acat{w}}}
+24: @Scale{acat{x}}
+25: acat{one  two}
+26: acat{}
+27: @R
+28: @HContract{vcat{split{col_thr/2 acat{a}} <0^> split{col_thr/2 acat{b}}}}
+29: acat{a <240> b <0> c}
+ok   - every component manifested

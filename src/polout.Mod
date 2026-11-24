@@ -23,7 +23,8 @@ MODULE polout;
 
 IMPORT LoutLibc, LoutDiag, N := LoutNodes, F := LoutFiles,
   S := LoutSymbols, T := LoutTokens, Lex := LoutLex, C := LoutCommand,
-  H := LoutHooks, Predef := LoutPredef, P := LoutParser;
+  H := LoutHooks, Predef := LoutPredef, P := LoutParser,
+  E := LoutEnv, Col := LoutColour;
 
 (* One run: what the C's run does, as far as polout does it yet: the
    command line, the predefined symbols, and the input read, its
@@ -36,7 +37,9 @@ BEGIN
   Lex.Init;
   F.Init;
   C.Parse(runNum);
+  Col.Init(C.useTexture);
   Predef.Init;
+  E.Init;
   S.PushScope(S.startSym, FALSE, FALSE);
   Lex.Push(F.FirstFile(F.sourceFile), 0, F.sourceFile, 1, FALSE);
   P.InitParser(C.crossDbName^);

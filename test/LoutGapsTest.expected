@@ -1,0 +1,77 @@
+ok   - centimetres, truncated
+ok   - a fraction of a centimetre
+ok   - inches
+ok   - points
+ok   - ems
+ok   - font sizes
+ok   - space widths
+ok   - vspaces
+ok   - y units
+ok   - z units
+ok   - a sign is warned of and ignored
+ok   - an empty width is 5c
+ok   - a sign alone is 5c
+ok   - no number is 5c
+ok   - no number after a sign is 5c
+ok   - no unit is 5c
+ok   - more after the unit is 5c
+ok   - w is not a width's unit
+ok   - r is not a width's unit
+ok   - an unknown unit is 5c
+ok   - too large saturates
+ok   - not a word is 5c
+ok   - empty is 0ie
+ok   - a width alone
+ok   - an increment, mark mode
+ok   - a decrement, hyphenation mode
+ok   - w, overstrike
+ok   - b, kerning
+ok   - r, tabulation
+ok   - over 1r is 1r
+ok   - font sizes, edge
+ok   - degrees
+ok   - negative degrees are absolute
+ok   - 540 is 180
+ok   - -540 is -180
+ok   - a large angle is reduced exactly
+ok   - an infinite angle is 0
+ok   - unbreakable
+ok   - unbreakable after a mode
+ok   - hyphenation is not unbreakable
+ok   - an unknown mode keeps the width
+ok   - more after the gap is warned of
+ok   - no width is 0ie
+ok   - no unit is 0ie
+ok   - not a word is 0ie
+ok   - MinGap, edge
+ok   - ExtraGap, edge
+ok   - ActualGap, edge
+ok   - MinGap is at most the most
+ok   - ActualGap is at most the most
+ok   - MinGap, mark, the gap
+ok   - MinGap, mark, fractional
+ok   - ExtraGap, mark, fractional
+ok   - ActualGap, mark, fractional
+ok   - MinGap, mark, whole
+ok   - ExtraGap, mark, whole
+ok   - MinGap, overstrike
+ok   - ExtraGap, overstrike
+ok   - MinGap, kerning
+ok   - ExtraGap, kerning, forward
+ok   - ExtraGap, kerning, back
+ok   - MinGap, tabulation
+ok   - ActualGap, tabulation
+ok   - ActualGap, tabulation past the tab
+ok   - MinGap, w
+ok   - MinGap, w, truncating as C does
+ok   - ActualGap, w
+ok   - MinGap, b
+ok   - ActualGap, b
+ok   - ActualGap, over 1b
+ok   - ActualGap, r
+ok   - ActualGap, r, no room
+ok   - 1.000c
+ok   - 2.499c
+ok   - 0.000c
+ok   - -0.501c
+ok   - INF

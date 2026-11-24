@@ -29,7 +29,7 @@ MODULE LoutHooks;
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
    GNU General Public License for more details (COPYING). *)
 
-IMPORT LoutDiag, N := LoutNodes;
+IMPORT LoutDiag, LoutIO, LS := LoutStrings, N := LoutNodes;
 
 CONST
   notYet = 106;  (* halt: a later phase's operation not yet ported *)
@@ -57,17 +57,65 @@ VAR
   CrossExpand*: PROCEDURE (x, env: Node; VAR style: N.Style;
     VAR crs, resEnv: Node): Node;
 
-  (* z10: the environments of a cross reference database *)
-  EnvReadInsert*: PROCEDURE (file: INTEGER; offset: LONGINT; env: Node);
-  EnvReadRetrieve*: PROCEDURE (file: INTEGER; offset: LONGINT;
-    VAR env: Node): BOOLEAN;
+  (* z10: CrossAddTag(x), CrossMake(sym, val, ctype) *)
+  CrossAddTag*: PROCEDURE (x: Node);
+  CrossMake*: PROCEDURE (sym, val: Node; ctype: INTEGER): Node;
 
   (* z40: FilterCreate(use_begin, act, xfpos) *)
   FilterCreate*: PROCEDURE (useBegin: BOOLEAN; act: Node;
     pos: LoutDiag.Pos): Node;
 
+  (* z40: FilterWrite(x, fp, linecount), filtered object x written to
+     database file fp, adding the lines written to linecount *)
+  FilterWrite*: PROCEDURE (x: Node; fp: LoutIO.File; VAR linecount: INTEGER);
+
   (* z41: LanguageDefine(names, inside) *)
   LanguageDefine*: PROCEDURE (names, inside: Node);
+
+  (* z37: FontSize(fnum, x), the size of font fnum, x the object
+     whose position a message about it gives *)
+  FontSize*: PROCEDURE (fnum: INTEGER; x: Node): INTEGER;
+
+  (* z37: FontChange(style, x), @Font's change to style;
+     FontMapping(fnum, pos), the character mapping of font fnum;
+     FontFamilyAndFace, FontFamily and FontFace(fnum), its names *)
+  FontChange*: PROCEDURE (VAR style: N.Style; x: Node);
+  FontMapping*: PROCEDURE (fnum: INTEGER; pos: LoutDiag.Pos): INTEGER;
+  FontFamilyAndFace*, FontFamily*, FontFace*:
+    PROCEDURE (fnum: INTEGER): LS.String;
+
+  (* z38: MapCharEncoding(s, map), the code of the character named s in
+     mapping map, 0X if none; MapSmallCaps(x, style), word x in small
+     capitals *)
+  MapCharEncoding*: PROCEDURE (s: ARRAY OF CHAR; map: INTEGER): CHAR;
+  MapSmallCaps*: PROCEDURE (x: Node; VAR style: N.Style): Node;
+
+  (* z41: LanguageChange(style, x), @Language's change to style;
+     LanguageString(lnum), language lnum's name;
+     LanguageWordEndsSentence(wd, lc_prec), whether word wd ends a
+     sentence; LanguageSentenceEnds[ch], the C's array, whether ch may
+     end one *)
+  LanguageChange*: PROCEDURE (VAR style: N.Style; x: Node);
+  LanguageString*: PROCEDURE (lnum: INTEGER): LS.String;
+  LanguageWordEndsSentence*: PROCEDURE (wd: Node; lcPrec: BOOLEAN): BOOLEAN;
+  LanguageSentenceEnds*: PROCEDURE (ch: CHAR): BOOLEAN;
+
+  (* z40: FilterSetFileNames(x), FilterExecute(x, command, env) *)
+  FilterSetFileNames*: PROCEDURE (x: Node);
+  FilterExecute*: PROCEDURE (x: Node; command: ARRAY OF CHAR; env: Node): Node;
+
+  (* z22: SetTarget(hd), ClearHeaders(hd); z44: BuildEnclose(hd) *)
+  SetTarget*, ClearHeaders*: PROCEDURE (hd: Node);
+  BuildEnclose*: PROCEDURE (hd: Node): Node;
+
+  (* the back end's PrintLength(buff, length, length_dim), appending to
+     b; PostScript's, which PDF's is too, until the back ends set it *)
+  PrintLength*: PROCEDURE (VAR b: LS.Buffer; length, dim: INTEGER);
+
+  (* BackEnd->fractional_spacing_avail: whether the back end can place
+     things at fractions of its units (PostScript and PDF can, plain
+     text cannot) *)
+  fractionalSpacing*: BOOLEAN;
 
   (* z49: PS_IncGRepeated(x) *)
   IncGRepeated*: PROCEDURE (x: Node);
@@ -98,22 +146,76 @@ PROCEDURE NoCrossExpand(x, env: Node; VAR style: N.Style;
 BEGIN HALT(notYet)
 END NoCrossExpand;
 
-PROCEDURE NoEnvReadInsert(file: INTEGER; offset: LONGINT; env: Node);
+PROCEDURE NoCrossAddTag(x: Node);
 BEGIN HALT(notYet)
-END NoEnvReadInsert;
+END NoCrossAddTag;
 
-PROCEDURE NoEnvReadRetrieve(file: INTEGER; offset: LONGINT;
-                            VAR env: Node): BOOLEAN;
+PROCEDURE NoCrossMake(sym, val: Node; ctype: INTEGER): Node;
 BEGIN HALT(notYet)
-END NoEnvReadRetrieve;
+END NoCrossMake;
 
 PROCEDURE NoFilterCreate(useBegin: BOOLEAN; act: Node;
                          pos: LoutDiag.Pos): Node;
 BEGIN HALT(notYet)
 END NoFilterCreate;
 
+PROCEDURE NoFilterWrite(x: Node; fp: LoutIO.File; VAR linecount: INTEGER);
+BEGIN HALT(notYet)
+END NoFilterWrite;
+
+PROCEDURE NoFontSize(fnum: INTEGER; x: Node): INTEGER;
+BEGIN HALT(notYet)
+END NoFontSize;
+
+(* PS_PrintLength and PDF_PrintLength: centimetres, from float *)
+PROCEDURE Centimetres(VAR b: LS.Buffer; length, dim: INTEGER);
+  VAR r: REAL;
+BEGIN r := length; r := r / N.cm; LS.Fixed(b, r, 3); LS.Char(b, "c")
+END Centimetres;
+
 PROCEDURE NoLanguageDefine(names, inside: Node);
 END NoLanguageDefine;
+
+PROCEDURE NoStyleChange(VAR style: N.Style; x: Node);
+BEGIN HALT(notYet)
+END NoStyleChange;
+
+PROCEDURE NoFontMapping(fnum: INTEGER; pos: LoutDiag.Pos): INTEGER;
+BEGIN HALT(notYet)
+END NoFontMapping;
+
+PROCEDURE NoName(n: INTEGER): LS.String;
+BEGIN HALT(notYet)
+END NoName;
+
+PROCEDURE NoMapCharEncoding(s: ARRAY OF CHAR; map: INTEGER): CHAR;
+BEGIN HALT(notYet)
+END NoMapCharEncoding;
+
+PROCEDURE NoMapSmallCaps(x: Node; VAR style: N.Style): Node;
+BEGIN HALT(notYet)
+END NoMapSmallCaps;
+
+PROCEDURE NoWordEndsSentence(wd: Node; lcPrec: BOOLEAN): BOOLEAN;
+BEGIN HALT(notYet)
+END NoWordEndsSentence;
+
+(* with no languages, no character ends a sentence *)
+PROCEDURE NoSentenceEnds(ch: CHAR): BOOLEAN;
+BEGIN RETURN FALSE
+END NoSentenceEnds;
+
+PROCEDURE NoNode(x: Node);
+BEGIN HALT(notYet)
+END NoNode;
+
+PROCEDURE NoFilterExecute(x: Node; command: ARRAY OF CHAR; env: Node): Node;
+BEGIN HALT(notYet)
+END NoFilterExecute;
+
+PROCEDURE NoBuildEnclose(hd: Node): Node;
+BEGIN HALT(notYet)
+END NoBuildEnclose;
 
 BEGIN
   TransferInit := Nothing; TransferComponent := Nothing;
@@ -123,8 +225,19 @@ BEGIN
   TransferBegin := Same;
   DbCreate := NoDb; DbLoad := NoDbLoad;
   CrossExpand := NoCrossExpand;
-  EnvReadInsert := NoEnvReadInsert; EnvReadRetrieve := NoEnvReadRetrieve;
-  FilterCreate := NoFilterCreate;
+  CrossAddTag := NoCrossAddTag; CrossMake := NoCrossMake;
+  FilterCreate := NoFilterCreate; FilterWrite := NoFilterWrite;
   LanguageDefine := NoLanguageDefine;
-  IncGRepeated := Nothing
+  IncGRepeated := Nothing;
+  FontSize := NoFontSize;
+  FontChange := NoStyleChange; FontMapping := NoFontMapping;
+  FontFamilyAndFace := NoName; FontFamily := NoName; FontFace := NoName;
+  MapCharEncoding := NoMapCharEncoding; MapSmallCaps := NoMapSmallCaps;
+  LanguageChange := NoStyleChange; LanguageString := NoName;
+  LanguageWordEndsSentence := NoWordEndsSentence;
+  LanguageSentenceEnds := NoSentenceEnds;
+  FilterSetFileNames := NoNode; FilterExecute := NoFilterExecute;
+  SetTarget := NoNode; ClearHeaders := NoNode; BuildEnclose := NoBuildEnclose;
+  PrintLength := Centimetres;
+  fractionalSpacing := TRUE
 END LoutHooks.

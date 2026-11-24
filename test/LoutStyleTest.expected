@@ -1,0 +1,46 @@
+ok   - a scale factor
+ok   - 100 is a scale factor
+ok   - not a number is 1
+ok   - too small is 1
+ok   - too large is 1
+ok   - not a word is 1
+ok   - @Space tex
+ok   - @Space an increment
+ok   - @Space a decrement is at least 0
+ok   - @Space a paragraph
+ok   - @Space incompatible units
+ok   - @Space unknown option
+ok   - @Space empty
+ok   - @Space not a word
+ok   - @Break hyphen
+ok   - @Break a paragraph
+ok   - @Break a line gap
+ok   - @Break incompatible units
+ok   - @Break setoutdent
+ok   - @Break setoutdent an increment
+ok   - @Break blanklinescale
+ok   - @Break blanklinescale, truncated
+ok   - @Break setoutdent missing
+ok   - @Break blanklinescale missing
+ok   - @Break setoutdent alone
+ok   - @Break blanklinescale alone
+ok   - @Break unknown option
+ok   - @Break not a word in a paragraph
+ok   - @Break not a word
+ok   - @YUnit
+ok   - @ZUnit an increment
+ok   - @YUnit not fixed
+ok   - @ZUnit not fixed
+ok   - @SetColour
+ok   - @SetUnderlineColour
+ok   - @SetColour a colour seen before
+ok   - @SetColour nochange
+ok   - @SetColour empty sets the underline colour
+ok   - @SetColour not a word
+ok   - ColourCommand
+ok   - the colour's word knows its number
+ok   - texture 1 is solid
+ok   - @SetTexture
+ok   - @SetTexture not a word
+ok   - @SetTexture ignored with -t
+ok   - a run begins with no colours
