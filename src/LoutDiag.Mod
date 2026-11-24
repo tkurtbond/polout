@@ -111,6 +111,7 @@ VAR
   PrintUsage*: PROCEDURE (f: LoutIO.File);
 
   out: LoutIO.File;      (* fp: where messages go; NIL until first used *)
+  named: BOOLEAN;        (* -e has been given *)
   seen: BOOLEAN;         (* error_seen *)
   printBlock: ARRAY maxBlocks OF BOOLEAN;
   startBlock: ARRAY maxBlocks OF INTEGER;
@@ -379,18 +380,30 @@ PROCEDURE CheckErrorBlocks*;
 BEGIN ASSERT(blockTop = 0, OpenBlocks)
 END CheckErrorBlocks;
 
-(* ErrorSetFile: -e name. Its own errors are written to standard error. *)
-PROCEDURE SetFile*(name: ARRAY OF CHAR);
-  PROCEDURE Fail(num: INTEGER; fmt: ARRAY OF CHAR);
-  BEGIN
-    out := LoutIO.stderr;
-    Begin(28, num, fmt, fatal, none)
-  END Fail;
+(* ErrorInit, which each run begins with: no error seen, no error block
+   open, no file's banner written. Unlike the C's, it leaves the -e file
+   open, so that every run's messages go to it: the C forgot the file at
+   each run, and with -r and -e opened it again over itself, and lost
+   the last run's messages (PLAN.md, upstream bug 8). *)
+PROCEDURE Init*;
 BEGIN
-  IF out # NIL THEN Fail(1, "-e argument appears twice in command line"); End
+  ASSERT(~building, NotBuilding);
+  seen := FALSE; blockTop := 0; heldTop := 0; bannerFile := -1
+END Init;
+
+(* ErrorSetFile: -e name, given once in a run of polout, however many
+   runs -r asks for. A second -e is reported in the first's file, a file
+   that can't be opened on standard error, as in the C. *)
+PROCEDURE SetFile*(name: ARRAY OF CHAR);
+BEGIN
+  IF named THEN
+    Error(28, 1, "-e argument appears twice in command line", fatal, none)
   ELSE
+    named := TRUE;
     out := LoutIO.Open(name, "w");
-    IF out = NIL THEN Fail(2, "cannot open error file %s"); S(name); End END
+    IF out = NIL THEN
+      Begin(28, 2, "cannot open error file %s", fatal, none); S(name); End
+    END
   END
 END SetFile;
 
@@ -398,6 +411,6 @@ BEGIN
   none.file := noFile; none.line := 0; none.col := 0;
   altFormat := FALSE;
   FileName := NumberName; FileSource := NoSource; PrintUsage := NIL;
-  out := NIL; seen := FALSE; blockTop := 0; heldTop := 0; bannerFile := -1;
+  out := NIL; named := FALSE; seen := FALSE; blockTop := 0; heldTop := 0; bannerFile := -1;
   building := FALSE
 END LoutDiag.

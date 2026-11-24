@@ -58,7 +58,7 @@ while read -r name dir runs args; do
   rm -rf "$o" "$o.diff" "$o.pdfcheck"
   mkdir -p "$o/case" || exit 2
   cp -R "$dir"/. "$o/case/" || exit 2
-  for f in args runs program locale pipe out err status files differs; do
+  for f in args runs program locale pipe compressed out err status files differs; do
     [ -e "$o/case/$f" ] &&
       { echo "compare: $name: $dir holds $f, a name runcase keeps" >&2; exit 2; }
   done

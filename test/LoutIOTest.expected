@@ -18,7 +18,7 @@ ok   - ModTime of a missing file
 ok   - Rename
 ok   - Remove
 ok   - standard files
-ok   - SetLocale
+ok   - SetCollate
 ok   - Collate
 ok   - CollateLines, second field
 ok   - CollateLines, third field

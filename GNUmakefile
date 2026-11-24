@@ -16,7 +16,8 @@
 # Two targets need the reference, lout 3.41 built from upstream's
 # sources, in $(REFERENCE), and the same built with PDF compression, in
 # $(REFERENCEZ) (decision 8): `make case NAME=<name>` makes a case's
-# expected files with the reference (tools/mkcase), and `make compare`
+# expected files with the reference (tools/mkcase), the compressing one
+# if the case has a file "compressed", and `make compare`
 # runs polout and the reference over test/corpus.txt, keeping what each
 # wrote, and the differences, in $(BUILD)/compare (tools/compare).
 #
@@ -84,21 +85,6 @@ LIBPARTS := include data font maps hyph
 
 all: $(PROGRAMS:%=$(BUILD)/bin/%)
 
-# LoutConfig for the build tree and for the installation, each rewritten
-# only when what it says changes, so a program is rebuilt only then
-CONFIG := $(BUILD)/gen/LoutConfig.Mod
-INSTALL_CONFIG := $(BUILD)/install/gen/LoutConfig.Mod
-
-$(CONFIG): FORCE
-	@mkdir -p $(dir $@)
-	@tools/mkconfig $(CURDIR)/$(BUILD)/lib/polout > $@.new
-	@if cmp -s $@.new $@; then rm -f $@.new; else mv $@.new $@; fi
-
-$(INSTALL_CONFIG): FORCE
-	@mkdir -p $(dir $@)
-	@tools/mkconfig $(LIBDIR) > $@.new
-	@if cmp -s $@.new $@; then rm -f $@.new; else mv $@.new $@; fi
-
 # what poc -version says, rewritten only when it changes, so that what is
 # built depends on the compiler
 POC_STAMP := $(BUILD)/poc-version
@@ -106,6 +92,28 @@ POC_STAMP := $(BUILD)/poc-version
 $(POC_STAMP): FORCE
 	@mkdir -p $(BUILD)
 	@$(POC) -version > $@.new
+	@if cmp -s $@.new $@; then rm -f $@.new; else mv $@.new $@; fi
+
+# LoutConfig for the build tree and for the installation, each rewritten
+# only when what it says changes, so a program is rebuilt only then. The
+# time it gives for -V's "This executable compiled:" is renewed when a
+# source or the compiler changes, which is when the C's would be.
+CONFIG := $(BUILD)/gen/LoutConfig.Mod
+INSTALL_CONFIG := $(BUILD)/install/gen/LoutConfig.Mod
+COMPILED := $(BUILD)/compiled
+
+$(COMPILED): $(SRCS) $(POC_STAMP)
+	@mkdir -p $(BUILD)
+	@date '+%H:%M:%S %b %e %Y' > $@
+
+$(CONFIG): $(COMPILED) FORCE
+	@mkdir -p $(dir $@)
+	@tools/mkconfig $(CURDIR)/$(BUILD)/lib/polout "$$(cat $(COMPILED))" > $@.new
+	@if cmp -s $@.new $@; then rm -f $@.new; else mv $@.new $@; fi
+
+$(INSTALL_CONFIG): $(COMPILED) FORCE
+	@mkdir -p $(dir $@)
+	@tools/mkconfig $(LIBDIR) "$$(cat $(COMPILED))" > $@.new
 	@if cmp -s $@.new $@; then rm -f $@.new; else mv $@.new $@; fi
 
 $(BUILD)/bin/%: src/%.Mod $(SRCS) $(CONFIG) $(POC_STAMP)
@@ -166,7 +174,9 @@ compare: $(PROGRAMS:%=$(BUILD)/bin/%) $(LIB_STAMP)
 case:
 	@if [ -z "$(NAME)" ]; then echo "usage: make case NAME=<name>" >&2; exit 2; fi
 	@mkdir -p $(BUILD)/tmp
-	TMPDIR=$(CURDIR)/$(BUILD)/tmp tools/mkcase $(REFERENCE) test/cases/$(NAME)
+	TMPDIR=$(CURDIR)/$(BUILD)/tmp tools/mkcase \
+	  $(if $(wildcard test/cases/$(NAME)/compressed),$(REFERENCEZ),$(REFERENCE)) \
+	  test/cases/$(NAME)
 
 install: $(PROGRAMS:%=$(BUILD)/install/bin/%)
 	install -d $(DESTDIR)$(BINDIR)

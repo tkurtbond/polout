@@ -33,3 +33,11 @@ difference not listed here is a bug (PLAN.md, decision 2).
   512-byte buffer, a longer one overruns it, with no telling what
   follows. polout writes all of it. Test: `LoutStringsTest`; cases to
   come.
+- **`-e` with `-r` keeps every run's messages** (PLAN.md, upstream
+  bug 8). lout opens the `-e` file again on each run, over itself,
+  and loses the last run's messages; polout opens it once, so it
+  holds what lout writes to standard error without `-e`. Test: the
+  case `runs-error-file`.
+- **`-m` with no number says 0** (PLAN.md, upstream bug 10), where
+  lout says whatever its stack held. Test: none, since lout's number
+  differs from run to run.

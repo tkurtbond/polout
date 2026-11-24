@@ -1,0 +1,17 @@
+@VERSION@
+Basser Lout written by:      Jeffrey H. Kingston (jeff@it.usyd.edu.au)
+Free source available from:  ftp://ftp.it.usyd.edu.au/jeff/lout
+This executable compiled:    @TIME@
+System include directory:    @LIB@/include
+System database directory:   @LIB@/data
+Database index files created afresh automatically: yes
+Safe execution (disabling system()) is default: no
+strcoll() used for sorting by default: yes
+PDF compression on: yes
+Debugging (-d, -dd, -ddd flags) available: no
+
+polout comes with ABSOLUTELY NO WARRANTY.
+This is free software, and you are welcome to
+redistribute it under certain conditions.  For
+details on both points, consult the GNU General
+Public License (distributed with this software).

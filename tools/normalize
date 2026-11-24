@@ -38,7 +38,9 @@
 #   the start of a line or, where lout passes on a filter's messages,
 #   after lout's position ("   66,23: prg2lout 2,1: ...");
 # - -V's first line, the version string, becomes @VERSION@ for both
-#   programs, and its "This executable compiled:" time @TIME@.
+#   programs, and its "This executable compiled:" time @TIME@; its
+#   closing notice's "Basser Lout comes with" becomes "polout comes
+#   with" (decision 6).
 #
 # Nothing else.
 
@@ -67,7 +69,8 @@ if [ -n "$errors" ]; then
     -e 's/^( *[0-9]+,[0-9]+: )prg2lout([ :])/\1poprg2lout\2/' \
     -e 's/^usage: prg2lout /usage: poprg2lout /' \
     -e '1s/^(Basser Lout|polout|prg2lout|poprg2lout) Version .*/@VERSION@/' \
-    -e 's/^(This executable compiled: +).*/\1@TIME@/'
+    -e 's/^(This executable compiled: +).*/\1@TIME@/' \
+    -e 's/^Basser Lout comes with ABSOLUTELY NO WARRANTY\.$/polout comes with ABSOLUTELY NO WARRANTY./'
 fi
 LC_ALL=C exec sed -E \
   -e 's|/[^ "():]*/lout\.lib/|@LIB@/|g' \

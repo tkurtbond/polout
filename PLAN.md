@@ -85,12 +85,21 @@ record the answer here with its date.
    `/Creator` and `/Producer`, `-V`, and poprg2lout's `-V`. The
    reference writes "Basser Lout Version 3.40 (June 2013)" and
    "prg2lout Version 2.5 (November 2006)" there. polout's string
-   keeps upstream's form and credits it, for example "polout Version
-   0.1.0 (Basser Lout 3.41)"; the exact text is settled with the
-   user in Phase 2, when `-V` is written. `tools/normalize` replaces
+   keeps upstream's form and credits it. `tools/normalize` replaces
    both programs' version strings in these fixed places with one
    token, so comparisons hold. The version numbers start at 0.1.0 and
    are kept in one module each.
+   - The text (decided 2026-11-23, the user taking Claude's wording):
+     "polout Version 0.1.0 (Basser Lout 3.41)" and "poprg2lout
+     Version 0.1.0 (prg2lout 2.5)", the same string in each place.
+   - polout's `-V` prints the time it was compiled, as lout's does
+     ("This executable compiled:    15:26:58 Nov 23 2026", C's
+     `__TIME__` and `__DATE__`, the day padded with a space).
+     `tools/mkconfig` writes the time into `LoutConfig`.
+   - The rest of `-V` keeps lout's lines, with its credits to
+     Kingston and its values (directories, the defaults, PDF
+     compression, debugging), but for the closing notice, which
+     names polout where lout's names Basser Lout.
 7. **poprg2lout** (decided 2026-11-23): **all of it**, every
    language prg2lout knows and all of its options, compared with
    `prg2lout` stand-alone and through the packages. It is ported after
@@ -199,6 +208,19 @@ record the answer here with its date.
     - polout's own negative-zero handling goes around it (Phase 1.3).
     - One module of polout calls it, so a change in poc touches one
       place.
+15. **`is_cat_op`** (decided 2026-11-23): it is a bug, and is
+    fixed. externs.h's `(x)<=TJUXTA` should be `(x)==TJUXTA`. When
+    z06 is ported, the fix is checked against the corpus: any
+    difference in output is traced to its cause, to make sure nothing
+    worked only because of the bug, and recorded under "Upstream
+    bugs" and in `docs/user/differences.md`, with a test.
+16. **Free lists** (decided 2026-11-23): **used if they speed
+    polout up**. Phase 7 measures the corpus with the collector alone
+    and with free lists by layout in `LoutList.New` and `Dispose`
+    (Phase 1.3's spike halved the time); if they are faster, they
+    are kept. The hazard they bring back (a node used after its
+    `Dispose`) is then guarded by a debugging switch that turns them
+    off, so a difference between the two shows such a use.
 
 ## Design
 
@@ -333,11 +355,15 @@ and listed here and in AGENTS.md. Bad input never halts.
   - optionally `locale`, the `LC_ALL` of the runs (default `C`);
   - optionally `pipe`, empty, to send standard output through a pipe
     rather than straight to a file (upstream bug 2);
+  - optionally `compressed`, empty, to make the expected files with
+    the compressing reference (`make case`), as `-V`'s case is, since
+    it says whether PDF compression is on (decision 8);
   - the expected `out`, `err` and `status` of the last run (left out
     when empty or 0);
   - `files/`, the files the runs leave that are compared (`lout.li`,
     `*.ld`, `*.li`, an `-o` file): every file new or changed after the
-    runs, normalized.
+    runs, normalized; an `-e` file (the first `-e`'s) is normalized as
+    standard error is.
 
   `tools/runcase` copies the case's inputs to `build/cases/<name>`,
   runs it there with standard input from `/dev/null`, and normalizes
@@ -356,7 +382,8 @@ and listed here and in AGENTS.md. Bad input never halts.
 - **Normalizing** (`tools/normalize`), applied to everything compared:
   - the `%%CreationDate:` line and the PDF `/CreationDate`;
   - the library directory in paths;
-  - `-V`'s compile time;
+  - `-V`'s compile time, and its closing notice's "Basser Lout"
+    (decision 6);
   - the program's name where the C writes it literally (decision 12),
     in the reference's messages and usage;
   - the version strings, in `-V`, `%%Creator:`, `/Creator` and
@@ -464,7 +491,9 @@ is raised with the user before it goes here.
    - z39.c `strcollcmp`: each of the three fields of an index line,
      with `sscanf`;
    - z39.c `StringQuotedWord`: a word as quoted Lout source, four
-     bytes for each byte written as an octal escape.
+     bytes for each byte written as an octal escape;
+   - z01.c `run`: a `--name{value}` option's name and value, with
+     `sscanf`, and each word of the value.
    polout's text grows as needed (`LoutStrings.Buffer`; in the C
    part, fields as long as the line). Tests: `LoutStringsTest`
    ("QuotedWord past 512 bytes"); the others need a case once
@@ -476,6 +505,59 @@ is raised with the user before it goes here.
    Test: `LoutDiagTest` ("FileLine past the C's bit fields"); a case
    with a line longer than 4,095 bytes and an error past its column
    4,095 is to come with Phase 3.
+5. **A source file found with ".lt" is reopened without it** (found
+   2026-11-23, reading z03.c; fixed in Phase 2, no output changes).
+   `OpenFile` keeps the name a file was found by, without the ".lt"
+   `SearchPath` added, and opens that name the next time. No file
+   opened with the ".lt" check (z02's source and include files) is
+   opened twice, since each `@Include` defines a new file, so lout
+   never shows it. polout reopens by `FullFileName`. Test:
+   `LoutFilesTest` ("is reopened with .lt").
+6. **`@IncludeGraphic` of a compressed file runs an unquoted shell
+   command** (found 2026-11-23, reading z03.c; to fix in Phase 7).
+   `OpenIncGraphicFile` writes `gunzip -c %s > lout.eps` with the
+   file's full name into a 512-byte buffer, with `sprintf`, and gives
+   it to `system`: a name with a space or a shell character breaks
+   it or runs what it says, and a long one overruns the buffer.
+   polout will run `gunzip -c` itself (pounix, `UnixProcesses`), with
+   the name as one argument and its output to `lout.eps`; warning
+   3.17 under `-S` still shows the command as lout writes it. Test: a
+   case with a compressed EPS file whose name has a space.
+7. **"-" alone defines standard input twice** (found 2026-11-23,
+   reading z01.c; fixed in Phase 2, no output changes). `run` doesn't
+   count `-` as a source file, so after the command line it defines
+   standard input again as if no file had been named; z02 reads the
+   first, closes it, and reads the second, which is the same closed
+   `stdin`. glibc gives end of file, so `lout -` and `lout < x` gave
+   the same output (checked with the reference, 2026-11-23). polout
+   counts `-`. Test: none shows it; `stdin-twice` covers the message
+   for two.
+8. **`-r` with `-e` loses the last run's messages** (found
+   2026-11-23, reference 3.41; fixed in Phase 2). Each run's
+   `ErrorInit` forgets the `-e` file and the command line opens it
+   again with `"w"`, over itself, while the first opening is still
+   open; with `-r3 -e errs` the file holds run 2's banner and message
+   and nothing of run 3. polout opens the `-e` file once, on the
+   first run (`LoutDiag.SetFile`, `LoutDiag.Init`), so it holds what
+   lout writes to standard error without `-e`. Test: the case
+   `runs-error-file` (`differs`), with `runs` showing the reference's
+   standard error.
+9. **`-r` cuts ".lt" again on each run** (found 2026-11-23, reading
+   z01.c; fixed in Phase 2). `run` cuts the suffix off a source
+   file's name in `argv` itself, and every run reads `argv` again, so
+   with `-r3` a file named `a.lt.lt` is `a.lt` on the first run and
+   `a` on the second. polout reads the arguments once and cuts a copy.
+   Test: a case with such a file once polout reads Lout (Phase 3).
+10. **Numbers on the command line** (found 2026-11-23, reading z01.c;
+    fixed in Phase 2). `-m` with no number prints an uninitialized
+    `long` (the reference printed 140395203448272); polout prints 0.
+    `-r` with a number past an `int`'s range is undefined in `sscanf`;
+    polout gives 1.33, as the reference happened to for
+    `-r99999999999`. A `-p` or `-P` length whose product with its unit
+    is past an `int` is converted from `float` with undefined result;
+    polout gives the usage message 1.19. Test: `memory-check` is
+    `-m12`, which both print the same; the others print only what an
+    `int` past its range happens to give, and have no case.
 
 ## Phase 1: The repository, the harness and the spikes [done]
 
@@ -707,8 +789,7 @@ result is written here.
     is harmless. The plan is to start with the collector alone, keep
     `New` and `Dispose` in `LoutList` so that free lists can be added
     there without touching the algorithms, and decide when the
-    corpus runs (Phase 7). To be raised with the user then, with the
-    corpus's times.
+    corpus runs (Phase 7): decision 16.
 - **Hooks and module size.** A skeleton of the layers with
   `LoutHooks`, to show poc's handling of one large galley module
   (about 6,000 lines from z18–z22).
@@ -771,15 +852,72 @@ result is written here.
       that depends on how much lout has buffered. The library's
       filters all redirect it.
 
-## Phase 2: Foundations
+## Phase 2: Foundations [done]
 
 State, 2026-11-23 (poc 0.15.0, atla): `LoutLibc` (and `LoutLibc.c`),
 `LoutIO`, `LoutStrings`, `LoutDiag`, `LoutKeywords`, `LoutNodes` and
-`LoutList` written; `make test` passes their unit tests
-(`LoutIOTest`, `LoutStringsTest`, `LoutDiagTest`, `LoutListTest`).
-`LoutStrings.Fixed` gives glibc's `%.2f` for the values tried,
-negative zero included. Fatal messages are left for the cases, since
-they end the run. Still to do: z03 and z01.
+`LoutList`, `LoutFiles`, `LoutCommand` and `polout` written; `make
+test` passes their unit tests (`LoutIOTest`, `LoutStringsTest`,
+`LoutDiagTest`, `LoutListTest`, `LoutFilesTest`) and 25 case tests
+of the command line, made with the reference (`-V` with the
+compressing one). The same `gmake test` passed on the six BSD hosts
+(alerik, rackhir, artos, yishana, jherek, cymoril), 2026-11-23, poc
+0.15.0. `LoutStrings.Fixed` gives glibc's `%.2f` for the
+values tried, negative zero included. Fatal messages are left for the
+cases, since they end the run.
+
+The command line, as written (`LoutCommand` and `polout`, from z01):
+
+- **Every flag of z01 is read, with its messages**, and the usage
+  text and `-V` match the reference's, normalized. Each run reads the
+  command line again, as the C's does, from the arguments read once
+  (`LoutLibc.GetArg`, since `Args.Get` cuts an argument short).
+  Checked against the reference (2026-11-23) for every message of set
+  1 that the command line gives, alone and with others; what is left
+  differs only where later phases are needed (opening the source
+  files, the back ends' `Plain_PrintInitialize`) and for upstream bug
+  10.
+- **The locale is set in two parts**, as in the C: `LC_MESSAGES`
+  once (warning 1.6) and `LC_COLLATE` on each run unless `-l`
+  (warning 1.30). `LoutLibc.SetLocale` (which set `LC_ALL`) is gone.
+  The C's message catalogue isn't opened: the library's `locale`
+  directory is empty.
+- **`-V`'s compile time** is the time `make` last found a source or
+  the compiler changed: `$(BUILD)/compiled`, written with `date '+%H:%M:%S
+  %b %e %Y'`, which `tools/mkconfig` puts in `LoutConfig.Compiled`.
+- **The C's `assert` on `-r` given twice** (`-r2 -r3`) gives its
+  internal error 1.2, as the reference does, rather than halting:
+  the input is bad, not polout.
+- **`-e`'s file is opened once** (upstream bug 8), and `-` is counted
+  as a source file (upstream bug 7); upstream bugs 9 and 10 are fixed
+  too.
+- **A run does nothing yet past the command line**: polout opens no
+  source file, so the initializing run `make lib` makes is empty.
+
+Files, as written (`LoutFiles`, from z03):
+
+- **A file is a `Word`** holding its name as defined, as in the C,
+  with its number, type, path and the rest in `Sized`'s fields
+  (`usedSuffix` is now a `BOOLEAN`), and its full name, once found,
+  as its child. The table is an array by number and a hash table of
+  names, whose order doesn't show; of two files with one name, the
+  first defined is found, as in the C (z02's 3.27 rule on including
+  a file twice depends on `FileNum`; it is ported with z02).
+- **The C's limits that show in messages are kept**: 3.2 (65,535
+  files), 3.5 and 3.6 (names of 2,048 and 512 bytes), 3.9 and 3.10
+  (a position too long to print in 512), 3.15 (a path name of 512).
+- **`EchoFilePos` is `FilePos(b, pos)`**, written into a buffer
+  before `LoutDiag.Begin`, since it may give a fatal message and
+  messages don't nest; `PosOfFile` takes a `VAR` result, since poc's
+  procedures can't return records. `LoutFiles` sets
+  `LoutDiag.FileName` and `FileSource`. The banner of a nested
+  include was checked against the reference (2026-11-23).
+- **An index older than its database is removed** by modification
+  time, as the reference's `USE_STAT` build does; `LoutFilesTest`
+  can't make one file newer than another within a second, so this
+  waits for the database cases of Phase 9.
+- **`OpenIncGraphicFile`** is left for Phase 7 (upstream bug 6).
+- Upstream bug 5 is fixed.
 
 The node graph, as written:
 
@@ -827,8 +965,8 @@ Open items from the node graph:
 - **`is_cat_op`** (externs.h) is `(x)<=TJUXTA` where `(x)==TJUXTA`
   is surely meant, so its one use (z06 `Parse`, before a galley
   transfer) skips any token below 110 on the stack, not only the
-  concatenation operators. Raise it with the user when z06 is ported;
-  fixing it may change which galleys are transferred.
+  concatenation operators. Decision 15: fixed when z06 is ported, and
+  checked against the corpus.
 - **`save_style` and the constraint share storage in the C**, and
   `shift_type` and `shift_gap` live inside `save_style`; z08 sets
   them for `HSHIFT` and `VSHIFT` and z16 reads them. Check, when z08
@@ -847,10 +985,11 @@ Open items from the node graph:
   z07 and z31): kinds, layouts, list operations, `MakeWord`,
   `CopyObject`, `DisposeObject`.
 - **Files and positions** (z03): file numbers, search paths, file
-  positions, the `@Include` rules (including the 3.27 rule on
-  including a file twice).
+  positions (done 2026-11-23). The `@Include` rules (including the
+  3.27 rule on including a file twice) are z02's, in Phase 3.
 - **Command line** (z01's parsing only): every option, with the C's
-  messages and usage text. `-V` and `-u` match the reference's output.
+  messages and usage text. `-V` and `-u` match the reference's output
+  (done 2026-11-23).
 
 ## Phase 3: Reading Lout
 

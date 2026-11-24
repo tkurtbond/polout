@@ -1,7 +1,8 @@
 MODULE LoutLibc;
-(* LoutLibc: the C library's stdio, stat, setlocale and strcoll, which
-   neither poc's runtime nor the po* libraries give as lout uses them
-   (PLAN.md, "Design"); its part in C, LoutLibc.c, says why each is
+(* LoutLibc: the C library's stdio, stat, setlocale, strcoll and
+   getenv, the command line's arguments, and sscanf of -p's lengths,
+   which neither poc's runtime nor the po* libraries give as lout uses
+   them (PLAN.md, "Design"); its part in C, LoutLibc.c, says why each is
    needed. Only LoutIO uses the stdio procedures; the others use
    LoutIO's files.
 
@@ -13,7 +14,7 @@ MODULE LoutLibc;
    New code for polout, under the GNU General Public License, version 3
    or later (COPYING). *)
 
-IMPORT SYSTEM;
+IMPORT SYSTEM, Args;
 
 CONST
   NoTerminator = 100;
@@ -43,9 +44,15 @@ PROCEDURE ["C", "LoutLibc.-ferror"] CFError(f: SYSTEM.ADDRESS): SYSTEM.INT32;
 PROCEDURE ["C", "LoutLibc.-remove"] CRemove(name: ARRAY OF CHAR): SYSTEM.INT32;
 PROCEDURE ["C", "LoutLibc.-rename"] CRename(from, to: ARRAY OF CHAR): SYSTEM.INT32;
 PROCEDURE ["C", "LoutLibc.-mtime"] CMTime(name: ARRAY OF CHAR; VAR t: LONGINT): SYSTEM.INT32;
-PROCEDURE ["C", "LoutLibc.-setlocale"] CSetLocale(): SYSTEM.INT32;
+PROCEDURE ["C", "LoutLibc.-setmessages"] CSetMessages(): SYSTEM.INT32;
+PROCEDURE ["C", "LoutLibc.-setcollate"] CSetCollate(): SYSTEM.INT32;
 PROCEDURE ["C", "LoutLibc.-strcoll"] CStrColl(a, b: ARRAY OF CHAR): SYSTEM.INT32;
 PROCEDURE ["C", "LoutLibc.-strcollcmp"] CStrCollCmp(a, b: ARRAY OF CHAR): SYSTEM.INT32;
+PROCEDURE ["C", "LoutLibc.-getenv"] CGetEnv(name: ARRAY OF CHAR): SYSTEM.ADDRESS;
+PROCEDURE ["C", "LoutLibc.-cstrlen"] CStrLen(s: SYSTEM.ADDRESS): LONGINT;
+PROCEDURE ["C", "LoutLibc.-cstrcpy"] CStrCpy(VAR buf: ARRAY OF CHAR; s: SYSTEM.ADDRESS);
+PROCEDURE ["C", "LoutLibc.-plainlengths"] CPlainLengths(s: ARRAY OF CHAR;
+  VAR w, h: SYSTEM.INT32; VAR u1, u2: CHAR): SYSTEM.INT32;
 
 PROCEDURE Check(VAR s: ARRAY OF CHAR);
   VAR i: LONGINT;
@@ -139,12 +146,18 @@ BEGIN
   RETURN r = 0
 END ModTime;
 
-(* setlocale(LC_ALL, ""), as lout does at start with USELOC *)
-PROCEDURE SetLocale*(): BOOLEAN;
-BEGIN RETURN CSetLocale() # 0
-END SetLocale;
+(* setlocale(LC_MESSAGES, ""), as lout's main does with LOCALE_ON *)
+PROCEDURE SetMessages*(): BOOLEAN;
+BEGIN RETURN CSetMessages() # 0
+END SetMessages;
 
-(* strcoll(a, b) in the locale SetLocale set *)
+(* setlocale(LC_COLLATE, ""), as each of lout's runs does when it
+   collates by the locale (-L, the default) *)
+PROCEDURE SetCollate*(): BOOLEAN;
+BEGIN RETURN CSetCollate() # 0
+END SetCollate;
+
+(* strcoll(a, b) in the locale SetCollate set *)
 PROCEDURE Collate*(a, b: ARRAY OF CHAR): INTEGER;
 BEGIN Check(a); Check(b); RETURN CStrColl(a, b)
 END Collate;
@@ -155,5 +168,68 @@ END Collate;
 PROCEDURE CollateLines*(a, b: ARRAY OF CHAR): INTEGER;
 BEGIN Check(a); Check(b); RETURN CStrCollCmp(a, b)
 END CollateLines;
+
+(* A C string at address a, whose length is n, copied into s *)
+PROCEDURE Copy(a: SYSTEM.ADDRESS; n: LONGINT; VAR s: ARRAY OF CHAR);
+BEGIN
+  ASSERT(LEN(s) > n, NoTerminator);
+  CStrCpy(s, a)
+END Copy;
+
+PROCEDURE ArgAddress(n: INTEGER): SYSTEM.ADDRESS;
+  VAR a: SYSTEM.ADDRESS;
+BEGIN
+  ASSERT((n >= 0) & (n < Args.argc));
+  SYSTEM.GET(Args.argv + n * SIZE(SYSTEM.ADDRESS), a);
+  RETURN a
+END ArgAddress;
+
+(* The number of arguments, the program's name, number 0, included *)
+PROCEDURE ArgCount*(): INTEGER;
+BEGIN RETURN Args.argc
+END ArgCount;
+
+(* The length of argument n, 0 <= n < ArgCount() *)
+PROCEDURE ArgLength*(n: INTEGER): LONGINT;
+BEGIN RETURN CStrLen(ArgAddress(n))
+END ArgLength;
+
+(* Argument n, in s, which has room for ArgLength(n) + 1 *)
+PROCEDURE GetArg*(n: INTEGER; VAR s: ARRAY OF CHAR);
+  VAR a: SYSTEM.ADDRESS;
+BEGIN a := ArgAddress(n); Copy(a, CStrLen(a), s)
+END GetArg;
+
+(* The length of environment variable name's value, -1 if it isn't set *)
+PROCEDURE EnvLength*(name: ARRAY OF CHAR): LONGINT;
+  VAR a: SYSTEM.ADDRESS;
+BEGIN
+  Check(name); a := CGetEnv(name);
+  IF a = 0 THEN RETURN -1 ELSE RETURN CStrLen(a) END
+END EnvLength;
+
+(* Environment variable name's value, in s, which has room for
+   EnvLength(name) + 1; "" if it isn't set *)
+PROCEDURE GetEnv*(name: ARRAY OF CHAR; VAR s: ARRAY OF CHAR);
+  VAR a: SYSTEM.ADDRESS;
+BEGIN
+  Check(name); a := CGetEnv(name);
+  IF a = 0 THEN s[0] := 0X ELSE Copy(a, CStrLen(a), s) END
+END GetEnv;
+
+(* z01.c's sscanf(s, "%f%c%f%c") of -p's and -P's lengths: the number
+   of fields read, with the two units' letters in u1 and u2 when it is
+   4, and the lengths times the units' sizes in w and h for each unit
+   that is c, i, p or m. -1, with u1 and u2 set, when a length times its
+   unit is too large for an int. *)
+PROCEDURE PlainLengths*(s: ARRAY OF CHAR; VAR w, h: INTEGER;
+  VAR u1, u2: CHAR): INTEGER;
+  VAR n, x, y: SYSTEM.INT32;
+BEGIN
+  Check(s); x := w; y := h; u1 := 0X; u2 := 0X;
+  n := CPlainLengths(s, x, y, u1, u2);
+  w := x; h := y;
+  RETURN n
+END PlainLengths;
 
 END LoutLibc.

@@ -443,7 +443,8 @@ TYPE
     (* os34: a file definition *)
     lineCount*: INTEGER;  (* unsigned *)
     fileNumber*: INTEGER; (* 16 bits *)
-    typeOfFile*, usedSuffix*: INTEGER;
+    typeOfFile*: INTEGER;
+    usedSuffix*: BOOLEAN;
     updated*: BOOLEAN;
     path*: INTEGER;
     (* a filter's symbol *)

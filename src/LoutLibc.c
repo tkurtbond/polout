@@ -10,6 +10,11 @@
      index and its data.
    - setlocale and strcoll, and z39.c's strcollcmp, which the database
      indexes are sorted with.
+   - getenv, and the length and bytes of a C string (an argument or an
+     environment variable), so that neither is cut short to fit a
+     buffer, as poc's Args would.
+   - z01.c's sscanf of -p's lengths, with C's float, so that the sizes
+     are what lout's are.
 
    A FILE * crosses as an address (SYSTEM.ADDRESS), text as the address
    of a string ending in 0X. Labelled LoutLibc.-<name>.
@@ -48,9 +53,15 @@ int32_t loutlibc_ferror(intptr_t f) NAME("ferror");
 int32_t loutlibc_remove(const char *name) NAME("remove");
 int32_t loutlibc_rename(const char *from, const char *to) NAME("rename");
 int32_t loutlibc_mtime(const char *name, int64_t *t) NAME("mtime");
-int32_t loutlibc_setlocale(void) NAME("setlocale");
+int32_t loutlibc_setmessages(void) NAME("setmessages");
+int32_t loutlibc_setcollate(void) NAME("setcollate");
 int32_t loutlibc_strcoll(const char *a, const char *b) NAME("strcoll");
 int32_t loutlibc_strcollcmp(const char *a, const char *b) NAME("strcollcmp");
+intptr_t loutlibc_getenv(const char *name) NAME("getenv");
+int64_t loutlibc_cstrlen(intptr_t s) NAME("cstrlen");
+void loutlibc_cstrcpy(char *buf, intptr_t s) NAME("cstrcpy");
+int32_t loutlibc_plainlengths(const char *s, int32_t *w, int32_t *h,
+	char *u1, char *u2) NAME("plainlengths");
 
 intptr_t loutlibc_stdin(void) { return (intptr_t)stdin; }
 intptr_t loutlibc_stdout(void) { return (intptr_t)stdout; }
@@ -104,8 +115,12 @@ int32_t loutlibc_mtime(const char *name, int64_t *t)
 	return 0;
 }
 
-/* z01.c, with USELOC: setlocale(LC_ALL, ""); 0 if it failed */
-int32_t loutlibc_setlocale(void) { return setlocale(LC_ALL, "") != NULL; }
+/* z01.c's main, with LOCALE_ON: setlocale(LC_MESSAGES, ""); and its
+   run, with UseCollate: setlocale(LC_COLLATE, ""). Only these: the
+   numbers polout writes keep C's decimal point, whatever LC_ALL says.
+   0 if it failed */
+int32_t loutlibc_setmessages(void) { return setlocale(LC_MESSAGES, "") != NULL; }
+int32_t loutlibc_setcollate(void) { return setlocale(LC_COLLATE, "") != NULL; }
 
 int32_t loutlibc_strcoll(const char *a, const char *b) { return strcoll(a, b); }
 
@@ -146,4 +161,56 @@ int32_t loutlibc_strcollcmp(const char *a, const char *b)
 	free(a1);
 	free(b1);
 	return order;
+}
+
+/* getenv(name), 0 if it isn't set */
+intptr_t loutlibc_getenv(const char *name) { return (intptr_t)getenv(name); }
+
+int64_t loutlibc_cstrlen(intptr_t s) { return (int64_t)strlen((const char *)s); }
+
+/* buf has room for the string and its 0 */
+void loutlibc_cstrcpy(char *buf, intptr_t s) { strcpy(buf, (const char *)s); }
+
+/* z01.c's -p and -P: sscanf(s, "%f%c%f%c") and the number of fields it
+   read, the units' letters in *u1 and *u2, and, for each length whose
+   unit is c, i, p or m, the length times CM, IN, PT or EM, made an int
+   as the C's assignment makes it, in *w and *h. A product an int can't
+   hold (or NaN), which the C's conversion leaves undefined, makes the
+   result -1. */
+#define CM 567
+#define IN 1440
+#define PT 20
+#define EM 120
+
+static int scale(float len, char unit, int32_t *out)
+{
+	volatile float v;
+
+	switch (unit) {
+	case 'c': v = len * CM; break;
+	case 'i': v = len * IN; break;
+	case 'p': v = len * PT; break;
+	case 'm': v = len * EM; break;
+	default: return 1;
+	}
+	if (!(v > -2147483648.0f && v < 2147483648.0f))
+		return 0;
+	*out = (int32_t)v;
+	return 1;
+}
+
+int32_t loutlibc_plainlengths(const char *s, int32_t *w, int32_t *h,
+	char *u1, char *u2)
+{
+	float len1, len2;
+	char c1, c2;
+	int n = sscanf(s, "%f%c%f%c", &len1, &c1, &len2, &c2);
+
+	if (n != 4)
+		return n < 0 ? 0 : n;
+	*u1 = c1;
+	*u2 = c2;
+	if (!scale(len1, c1, w) || !scale(len2, c2, h))
+		return -1;
+	return 4;
 }

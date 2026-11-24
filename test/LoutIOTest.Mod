@@ -65,7 +65,7 @@ END Line;
 PROCEDURE Collation;
   VAR a, b: ARRAY 64 OF CHAR;
 BEGIN
-  Report(LoutLibc.SetLocale(), "SetLocale");
+  Report(LoutLibc.SetCollate(), "SetCollate");
   Report((LoutLibc.Collate("a", "b") < 0) & (LoutLibc.Collate("b", "a") > 0)
     & (LoutLibc.Collate("a", "a") = 0), "Collate");
   Line(a, "x", "b", "1"); Line(b, "x", "c", "0");

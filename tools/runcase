@@ -14,6 +14,9 @@
 #   pipe     optional, empty: standard output goes through a pipe, not
 #            straight to a file, so it can't be seeked (PLAN.md,
 #            upstream bug 2);
+#   compressed  optional, empty: the case's expected results are made
+#            with the compressing reference (make case), as for -V,
+#            which says whether PDF compression is on (decision 8);
 #
 # and the expected results, which runcase leaves alone: out, err,
 # status, files/ and differs. Every other file in CASE is copied into
@@ -23,7 +26,8 @@
 # Writes into OUTDIR the last run's standard output (out), standard
 # error (err) and exit status (status), normalized (tools/normalize),
 # and in OUTDIR/files every file the runs left in work that is new or
-# changed (lout.li, the .ld files, an -o file), normalized. The output
+# changed (lout.li, the .ld files, an -o file), normalized (an -e file
+# as standard error is). The output
 # as written is kept too, in out.raw and err.raw, and the files in
 # work, for a reader that needs what normalize hides. Used by
 # mkcase, runcases and compare, so every side runs a case the same way.
@@ -64,7 +68,7 @@ rm -rf "$outdir"
 mkdir -p "$outdir/work" "$outdir/files" || exit 2
 (cd "$case" && for f in * .[!.]*; do
    case $f in
-     args|runs|program|locale|pipe|out|err|status|files|differs|'*'|'.[!.]*') ;;
+     args|runs|program|locale|pipe|compressed|out|err|status|files|differs|'*'|'.[!.]*') ;;
      *) cp -R "$f" "$outdir/work/" || exit 2 ;;
    esac
  done) || exit 2
@@ -91,10 +95,24 @@ done
 "$here/normalize" < "$outdir/out.raw" > "$outdir/out" || exit 2
 "$here/normalize" -e < "$outdir/err.raw" > "$outdir/err" || exit 2
 
+# the -e file, which holds what would have gone to standard error, is
+# normalized as that is; it is the first -e's, as a second is an error
+errfile=
+prev=
+for w in $args; do
+  if [ -z "$errfile" ]; then
+    case $prev in -e) errfile=$w ;; esac
+    case $w in -e?*) errfile=${w#-e} ;; esac
+  fi
+  prev=$w
+done
+
 (cd "$outdir/work" && find . -type f -exec cksum {} + | sort) > "$outdir/after"
 comm -13 "$outdir/inputs" "$outdir/after" | sed 's|^[0-9]* [0-9]* \./||' |
 while IFS= read -r f; do
+  e=
+  [ "$f" = "$errfile" ] && e=-e
   mkdir -p "$outdir/files/$(dirname "$f")" &&
-  "$here/normalize" < "$outdir/work/$f" > "$outdir/files/$f" || exit 2
+  "$here/normalize" $e < "$outdir/work/$f" > "$outdir/files/$f" || exit 2
 done
 rm -f "$outdir/inputs" "$outdir/after"

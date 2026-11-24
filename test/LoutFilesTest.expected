@@ -1,0 +1,40 @@
+ok   - the first file is number 1
+ok   - numbers follow in order
+ok   - FileNum finds a file
+ok   - FileNum joins name and suffix
+ok   - FileNum of no file
+ok   - FileNum finds the first of two files with one name
+ok   - FileName before opening is as defined
+ok   - FileType
+ok   - the source files, in order
+ok   - the include files, in order
+ok   - no font files
+ok   - PosOfFile
+ok   - FilePos follows the includes
+ok   - FilePos with no line
+ok   - FilePos of no file
+ok   - FileSource follows the includes
+ok   - FileSource of a command-line file
+ok   - a source file found with .lt
+ok   - FullFileName adds .lt
+ok   - FileName doesn't
+ok   - FileSource names the files it came from as defined
+ok   - found in the second directory
+ok   - FileName is then the full name
+ok   - FilePos keeps the defined name
+ok   - AltFilePos uses the full name
+ok   - opened again by its full name
+ok   - a file on no directory of its path
+ok   - an include file found with .lt
+ok   - is reopened with .lt (upstream bug 5)
+ok   - its FullFileName
+ok   - an absolute name isn't looked for on the path
+ok   - - is standard input
+ok   - no index beside its database is not found
+ok   - an index with no database is found
+ok   - a source file's database is defined
+ok   - and found the second time
+ok   - a database file's position leads to its source's database
+ok   - not yet updated
+ok   - SetUpdated
+all passed

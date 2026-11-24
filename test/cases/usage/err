@@ -1,0 +1,37 @@
+
+usage:  polout options files
+
+  -a              alternative error format:  file:line:col ...
+  -c file         use file.li instead of lout.li for crossrefs
+  -C directory    add directory to LCM file search path
+  -d<various>     debug the Lout run (if enabled in binary)
+  -D directory    add directory to database file search path
+  -e file         error messages to file instead of stderr
+  -EPS            EPS (Encapsulated PostScript) output
+  -F directory    add directory to font metrics file search path
+  -h file         use hyphenation file
+  -H directory    add directory to hyphenation file search path
+  -i file         like @SysInclude { file }; not recommended
+  -I directory    add directory to include file search path
+  -k              suppress all kerning
+  -l              ASCII collation order when sorting indexes etc.
+  -L              locale collation order when sorting indexes etc.
+  -m<addr>        monitor address during Lout run (for debugging)
+  -M              save memory (don't read in database indexes)
+  -o file         output to file instead of stdout
+  -p              plain text output instead of PostScript
+  -P              like -p but with form-feed char between pages
+  -PDF or -Z      PDF (Adobe Portable Document Format) output
+  -r<integer>     run Lout <integer> times; print on last run only
+  -s              suppress access to cross reference database
+  -S              safe execution (disable calls to system(3))
+  -t              ignore texture changes, always use solid colour
+  -u              print this usage message on stderr and exit
+  -U              unsafe execution (allow calls to system(3))
+  -V              print version and configuration information
+  -w              print total number of words in output
+  -x              initializing run, not for ordinary use
+  -Z              PDF (Adobe Portable Document Format) output
+  --option{value} set option e.g. --'@InitialFont{Times Base 10p}'
+  -               a file name denoting standard input
+

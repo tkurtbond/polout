@@ -1,0 +1,4 @@
+polout file "lf_sub" (from "lf_inc" line 5, from "lf_a" line 3):
+     7,8: a warning in lf_sub
+polout file "lf_a.lt":
+     2,1: a warning in lf_a
