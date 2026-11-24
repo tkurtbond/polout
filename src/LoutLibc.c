@@ -15,6 +15,8 @@
      buffer, as poc's Args would.
    - z01.c's sscanf of -p's lengths, with C's float, so that the sizes
      are what lout's are.
+   - a real rounded to a float's precision, through memory, which on
+     32-bit x86 a real kept in an x87 register has more of (Float).
 
    A FILE * crosses as an address (SYSTEM.ADDRESS), text as the address
    of a string ending in 0X. Labelled LoutLibc.-<name>.
@@ -64,6 +66,9 @@ int32_t loutlibc_plainlengths(const char *s, int32_t *w, int32_t *h,
 	char *u1, char *u2) NAME("plainlengths");
 int32_t loutlibc_scanfloat(const char *s, length pos, float *f)
 	NAME("scanfloat");
+int32_t loutlibc_scanfloatn(const char *s, length pos, float *f)
+	NAME("scanfloatn");
+float loutlibc_float(float x) NAME("float");
 
 intptr_t loutlibc_stdin(void) { return (intptr_t)stdin; }
 intptr_t loutlibc_stdout(void) { return (intptr_t)stdout; }
@@ -222,4 +227,25 @@ int32_t loutlibc_plainlengths(const char *s, int32_t *w, int32_t *h,
 int32_t loutlibc_scanfloat(const char *s, length pos, float *f)
 {
 	return sscanf(s + pos, "%f", f) == 1;
+}
+
+/* sscanf(s + pos, "%f%n", f, &n), as z37 reads the AFM files' numbers
+   one after another: n, how many characters were read, or 0 if no
+   number was */
+int32_t loutlibc_scanfloatn(const char *s, length pos, float *f)
+{
+	int n = 0;
+
+	if (sscanf(s + pos, "%f%n", f, &n) != 1)
+		return 0;
+	return n;
+}
+
+/* x stored as a float and read back. A volatile store cannot be left
+   out, inlined or not, so the result has a float's precision even on
+   32-bit x86, whose x87 registers hold reals with more. */
+float loutlibc_float(float x)
+{
+	volatile float v = x;
+	return v;
 }

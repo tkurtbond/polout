@@ -252,7 +252,7 @@ BEGIN
             ELSE
               link := L.NextDown(L.NextDown(link));
               y := L.Child(link);
-              style.blanklinescale := LoutLibc.Int(GetScaleFactor(y) * N.sf)
+              style.blanklinescale := LoutLibc.FloatInt(GetScaleFactor(y) * N.sf)
             END
           ELSE ChangeBreak(style, y)
           END

@@ -83,7 +83,7 @@ BEGIN
   | unitZu: f := num * style.zunit
   ELSE found := FALSE; f := 0
   END;
-  RETURN LoutLibc.Int(f)
+  RETURN LoutLibc.FloatInt(f)
 END Fixed;
 
 (* GetWidth(x, style): the width in word x, a number and a unit. The C
@@ -210,16 +210,16 @@ BEGIN
         width := Fixed(num, c, x, style, found);
         IF found THEN gap.units := N.fixedUnit
         ELSIF c = unitWd THEN
-          width := LoutLibc.Int(num * N.fr); gap.units := N.nextUnit
+          width := LoutLibc.FloatInt(num * N.fr); gap.units := N.nextUnit
         ELSIF c = unitBd THEN
-          width := LoutLibc.Int(num * N.fr); gap.units := N.frameUnit
+          width := LoutLibc.FloatInt(num * N.fr); gap.units := N.frameUnit
         ELSIF c = unitRl THEN
-          width := LoutLibc.Int(num * N.fr); gap.units := N.availUnit
+          width := LoutLibc.FloatInt(num * N.fr); gap.units := N.availUnit
         ELSIF c = unitDg THEN
           IF inc = N.gapDec THEN num := -num END;
           inc := N.gapAbs;
           num := Degrees(num);
-          width := LoutLibc.Int(num * N.dg); gap.units := N.degUnit
+          width := LoutLibc.FloatInt(num * N.dg); gap.units := N.degUnit
         ELSE
           LoutDiag.Begin(17, 4, "units letter missing from %s",
             LoutDiag.warn, p);

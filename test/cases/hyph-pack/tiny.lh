@@ -1,0 +1,9 @@
+Lout hyphenation information
+% escapes, exceptions, a length limit and patterns
+Classes: .' aA bB cC dD eE fF \"a\"A
+Exceptions: ab-cd-ef % a comment
+fe-ed
+LengthLimit: 3
+Patterns:
+.a1b b2c 1d e1f
+\"a1b a1b2c3d4e

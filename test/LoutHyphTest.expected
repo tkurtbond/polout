@@ -1,0 +1,36 @@
+ok   - Times Base 12p
+ok   - five languages
+ok   - a language's first name
+ok   - its hyphenation file
+ok   - - is no hyphenation file
+ok   - the last characters of sentence endings
+ok   - @Language by a second name
+ok   - @Language by a first name
+ok   - an empty @Language changes nothing
+ok   - bad @Languages change nothing
+ok   - dog. ends a sentence
+ok   - DR. does only if a capital may come before
+ok   - dog?) ends a sentence
+ok   - dog, does not
+ok   - dog. in another language with .
+ok   - dog? not, in one without ?
+ok   - English words
+ok   - punctuation around a word
+ok   - short words, and a capital
+ok   - no breaks inside ligatures
+ok   - ligatures after punctuation
+ok   - a word with a hyphen
+ok   - &0ch stops breaks either side
+ok   - each fragment measured
+ok   - no hyphenation file
+ok   - a placeholder
+ok   - no patterns
+ok   - Tiny's exception
+ok   - Tiny's patterns
+ok   - an escape
+ok   - the length limit
+ok   - a character in no class
+ok   - English from its packed file
+ok   - Tiny from its packed file
+ok   - a missing file
+ok   - a bad length limit

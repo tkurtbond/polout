@@ -1,0 +1,2 @@
+polout file "in.lout":
+    64,9: fatal error: too many languages (the most is 63)

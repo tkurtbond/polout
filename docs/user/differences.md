@@ -89,3 +89,56 @@ difference not listed here is a bug (PLAN.md, decision 2).
 - **Warnings 8.11 and 8.12 print `???` for a tag that is not a word**
   (PLAN.md, upstream bug 27), where lout prints whatever the memory
   holds. Test: `LoutManifestTest`.
+
+## Fonts and character mappings
+
+- **An LCM file's codes go to 255** (PLAN.md, upstream bug 29).
+  lout takes a code of 256, which its error 38.9 gives as the
+  largest, and writes it past the end of its tables; polout gives
+  error 38.9 for it, saying the largest is 255. Test: to come once
+  fonts are found through databases (PLAN.md, Phase 9).
+- **A map with no `;` in an LCM file ends its line** (PLAN.md,
+  upstream bug 30), where lout reads it again for ever; and a line
+  with a code but no name has no name, where lout takes the line
+  before's. Test: `LoutFontsTest`.
+- **Kerning tables have no fixed size** (PLAN.md, upstream bug 31).
+  lout writes past its tables when `StartKernPairs` gives fewer pairs
+  than follow (or 0), and gives the wrong kern once a font has more
+  than 255 different kern sizes; polout's are right. Test:
+  `LoutFontsTest`.
+- **Ligature lists do not overflow** (PLAN.md, upstream bug 32),
+  where lout writes past its table on a line of many empty `L ;`
+  clauses. Test: `LoutFontsTest`.
+- **Characters a font lacks measure 0** (PLAN.md, upstream bug 33),
+  where lout's sizes for them are whatever its memory held. Test:
+  `LoutFontsTest`.
+- **`@Mapping { - }` gives a font no characters** (PLAN.md, upstream
+  bug 34), where lout crashes; such a font is not recoded. Test:
+  `LoutFontsTest`.
+- **A bad font size with no current font is error 37.48** (PLAN.md,
+  upstream bug 35), where lout gives warning 37.47 and takes the size
+  of a font that does not exist. Test: to come once polout writes
+  output.
+
+## Languages and hyphenation
+
+- **Packed hyphenation files keep every pattern** (PLAN.md, upstream
+  bug 36). lout loses from each `.lp` file it makes the last pattern
+  or exception of its `.lh` file. polout's `.lp` files keep it, and
+  differ from lout's in a byte at the start of the strings and in
+  every string offset, so the two programs' `.lp` files are not
+  interchangeable. Tests: the case `hyph-pack`, `LoutHyphTest`.
+- **The 64th language is fatal error 43.8** (PLAN.md, upstream bug
+  37), where lout writes past its tables. Test: the case
+  `langdef-too-many`.
+- **A hyphenation file with no patterns hyphenates nothing**
+  (PLAN.md, upstream bug 38), where lout reads past its trie. Test:
+  `LoutHyphTest`.
+- **No break inside a ligature after punctuation** (PLAN.md,
+  upstream bug 39). lout, in a word after `k` punctuation characters,
+  allows a break inside a ligature and stops the break `k` places
+  on: `(benef-icent)`, where polout gives `(benefi-cent)`. Test:
+  `LoutHyphTest`.
+- **A packed hyphenation file that is cut short or broken is error
+  36.17**, where lout reads on. Test: a case once polout breaks
+  paragraphs, which is when a packed file is read (PLAN.md, Phase 6).

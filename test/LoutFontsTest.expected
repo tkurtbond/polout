@@ -1,0 +1,71 @@
+ok   - Times Base 12p is font 2
+ok   - font 1 is the AFM's size
+ok   - font 2 is 12p
+ok   - its family and face
+ok   - font 1's name
+ok   - font 2's name is font 1's
+ok   - the space gap is the space's width
+ok   - half x-heights 225, and 54 scaled
+ok   - 50p is font 1 again
+ok   - AV kerned
+ok   - VA kerned
+ok   - fi a ligature
+ok   - fi without ligatures
+ok   - ffi is f fi
+ok   - a ligature after a letter
+ok   - the empty word
+ok   - 12p is font 2 again
+ok   - AV at 12p
+ok   - -3p is font 3, 9p
+ok   - +3p is font 2
+ok   - Slope 12p is font 5
+ok   - Slope's family
+ok   - Slope's face
+ok   - Base is font 2
+ok   - failed changes change no font
+ok   - options
+ok   - options undone
+ok   - a missing glyph is a space
+# onecol (acat ("H" font 2, gap, vshift 17 ("ELLO" font 6)))
+ok   - small capitals replace the word
+# "HELLO" font 2
+# onecol (acat (vshift 17 ("HI" font 6), gap, " " font 2, gap, vshift 17 ("THERE" font 6)))
+ok   - small capitals are 0.7f
+ok   - TimesCE Base is font 7
+ok   - Aogonek is a composite
+ok   - its first piece
+ok   - its second piece
+ok   - and no more
+ok   - A is not a composite
+ok   - an extra character
+ok   - kerning of the unaccented characters
+ok   - Test Base is font 8
+ok   - Bogus is 200
+ok   - a map with no ; ends the line
+ok   - and the next line is read
+ok   - a code with no name
+ok   - q's upper case
+ok   - the 300th kern size
+ok   - the first kern size
+ok   - no kern
+ok   - empty ligature lists
+ok   - a character not in the font
+ok   - Test Plain is font 9
+ok   - with no mapping
+ok   - a word in no mapping
+ok   - fonts are needed
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+/Times-Italicfnt2 vec2 /Times-Italic LoutRecode
+/fnt2 { /Times-Italicfnt2 LoutFont } def
+/Times-Romanfnt3 vec3 /Times-Roman LoutRecode
+/fnt3 { /Times-Romanfnt3 LoutFont } def
+/Testfnt4 vec4 /Test LoutRecode
+/fnt4 { /Testfnt4 LoutFont } def
+/fnt5 { /Test LoutFont } def
+
+%%DocumentNeededResources: font Times-Roman
+%%+ font Times-Italic
+%%+ font Times-Roman
+%%+ font Test
+%%+ font Test

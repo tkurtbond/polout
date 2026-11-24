@@ -1,0 +1,7 @@
+polout file "fonts.ld":
+    40,1: @Language ignored (unknown language Klingon)
+    41,1: @Language ignored (illegal left parameter)
+polout:
+        : cannot open hyphenation file missing.lh
+polout file "fonts.ld":
+   126,1: bad LengthLimit in hyphenation file bad.lh (line 3)

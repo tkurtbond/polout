@@ -1,0 +1,1855 @@
+MODULE LoutFonts;
+(* LoutFonts: fonts. @FontDef entries are read from the font databases
+   as fonts are asked for, and their AFM files (and extra AFM files,
+   which add characters and composites) are read for metrics,
+   ligatures, composite characters and kerning. Every size of every
+   face used has its own font number. Words are measured here, and set
+   in small capitals.
+
+   Each sized font is a Font, an abstract type: its metrics, ligatures,
+   kerning and composite characters are got through its methods, so
+   that OpenType and TrueType fonts may be added beside AfmFont, the
+   AFM font (PLAN.md, Design). A font number is an index into a table
+   of them; 0 is no font.
+
+   The tree of families, faces and sizes is the C's, made of words
+   (z37.c's comment draws it): fontRoot's children are the families,
+   a family's are its faces, and a face's are its PostScript name, its
+   AFM file name (whose child is the extra AFM file name, if any), and
+   then its sizes, each a word naming the font in PostScript, holding
+   its number, size, half x-height, bounding box and space width.
+
+   Translated to Oberon-2 for polout from Basser Lout 3.41's z37.c
+   (FontInit, ReadCharMetrics, ReadCompositeMetrics, FontRead,
+   FontChange, FontKernLength, FontWordSize, FontSize, FontHalfXHeight,
+   FontMapping, FontName, FontFamily, FontFace, FontFamilyAndFace,
+   FontPrintAll, FontPrintPageSetup, FontPrintPageResources,
+   FontAdvanceCurrentPage, FontPageUsed, FontNeeded, FontGlyphHeight,
+   FontGlyphWidth) and z38.c (DoWord, DoVShift, DoAddGap,
+   MapSmallCaps), which is here rather than in LoutMaps because it
+   needs the fonts, breaking the C's cycle between z37 and z38.
+
+   Where this differs from the C (PLAN.md, upstream bugs 31 to 35):
+   - the kerning tables grow as needed, and a kern pair's index into
+     the kern sizes is an INTEGER, where the C's tables were too small
+     by one for some files, its index was a byte that wrapped past 255
+     sizes, and a StartKernPairs count of 0 or less wrote past its
+     table of sizes;
+   - the ligature table grows as needed, where the C's could overflow
+     through ends of ligature lists that it did not check (error 37.2
+     is kept);
+   - the metrics of characters a font does not have are 0, where the
+     C's were never set;
+   - @Mapping { - } (mapping 0) is a mapping with no characters, where
+     the C crashed;
+   - a font size with a syntax error when there is no font yet is
+     error 37.48, where the C read font 0, which does not exist;
+   - there are at most 65535 fonts (error 37.21), where the C's check
+     came only at 102400, after its 16-bit font numbers had wrapped;
+   - a ligature list in an AFM file that ends without ";" ends at the
+     end of the line, where the C read on past it;
+   - names, tags and words have no length limit, where the C copied
+     them into fixed buffers (tags of 100 characters, kern pair names
+     of 30, composite names of 100, words of 512);
+   - a number that an AFM line lacks is 0, where the C used a value it
+     had not set, or one left from an earlier line;
+   - blank lines in an extra AFM file are skipped, where the C acted
+     again on the line before.
+   The C's other limits, which its messages give, are kept.
+
+   THE LOUT DOCUMENT FORMATTING SYSTEM (VERSION 3.41)
+   COPYRIGHT (C) 1991, 2023 Jeffrey H. Kingston
+
+   This program is free software; you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation; either Version 3, or (at your option)
+   any later version.
+
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details (COPYING). *)
+
+IMPORT D := LoutDiag, LoutIO, LS := LoutStrings, N := LoutNodes,
+  L := LoutList, K := LoutKeywords, C := LoutCommand, F := LoutFiles,
+  H := LoutHooks, P := LoutPredef, S := LoutSymbols, Maps := LoutMaps,
+  Tidy := LoutTidy, ObjectIO := LoutObjectIO, Gaps := LoutGaps,
+  Libc := LoutLibc;
+
+CONST
+  broken = 105;    (* halt: the font tree is not as an operation needs *)
+  abstract = 107;  (* halt: an abstract Font's operation *)
+  maxChars = 256;  (* MAX_CHARS *)
+  maxFont = 65535;  (* MAX_FONT *)
+  szDft = 1000;    (* SZ_DFT: the size of a font as read *)
+  defaultXHeight = 500;  (* DEFAULT_XHEIGHT *)
+  maxLigTop = 2 * maxChars - 5;  (* the C's ligature table's limit *)
+  maxFamilyAndFace = 80;  (* FontFamilyAndFace's buffer *)
+  initFonts = 100;  (* INIT_FINFO_SIZE *)
+
+  (* MapSmallCaps' states *)
+  init = 0; allNon = 1; allTrans = 2; mixedNon = 3; mixedTrans = 4;
+
+TYPE
+  Node = N.Node;
+  IntArray = POINTER TO ARRAY OF INTEGER;
+
+  (* struct metrics: a character's size, relative to the font's half
+     x-height, and how much its ink goes past its width when it ends a
+     word *)
+  Metrics* = RECORD
+    up*, down*, left*, right*, lastAdjust*: INTEGER
+  END;
+
+  (* FONT_INFO's fields that are not the AFM font's *)
+  Font* = POINTER TO FontDesc;
+  FontDesc* = RECORD
+    table-: N.Word;  (* font_table: this size's record *)
+    face-: N.Word;   (* original_face *)
+    underlinePos-, underlineThick-: INTEGER
+  END;
+  FontArray = POINTER TO ARRAY OF Font;
+
+  (* a composite character's piece: COMPOSITE *)
+  Piece = RECORD
+    code: CHAR;
+    x, y: INTEGER
+  END;
+  Pieces = POINTER TO ARRAY maxChars OF Piece;
+
+  (* the kerning tables a face's sizes share: for each first
+     character, 0 or the index in kc and kv of the second characters
+     it kerns with, in decreasing order and ended by 0, and their kern
+     sizes' indexes in each size's ks *)
+  Kerns = POINTER TO KernsDesc;
+  KernsDesc = RECORD
+    kt: ARRAY maxChars OF INTEGER;
+    kc, kv: IntArray
+  END;
+
+  (* FONT_INFO's tables: metrics, lig, cmp and ks are this size's;
+     composite and kerns are shared by the face's sizes *)
+  AfmFont = POINTER TO AfmFontDesc;
+  AfmFontDesc = RECORD (FontDesc)
+    metrics: POINTER TO ARRAY maxChars OF Metrics;
+    (* lig[ch] is 1 if ch is not in the font, 0 if it is and begins no
+       ligature, and otherwise the start, less 256, of the lists of
+       ligatures beginning with ch: each ch, the characters following,
+       the ligature, 0; and a 0 after the last *)
+    lig: IntArray;
+    ligTop: INTEGER;
+    composite: POINTER TO ARRAY maxChars OF INTEGER;  (* 0: not one *)
+    cmp: Pieces;  (* from 1; each composite's pieces end with code 0X *)
+    cmpTop: INTEGER;
+    kerns: Kerns;
+    ks: IntArray  (* the kern sizes, from 1; ks[0] is their end; or NIL *)
+  END;
+
+  (* the back end's PrintPageSetupForFont and PrintPageResourceForFont *)
+  PageSetupProc* = PROCEDURE (face: N.Word; page: INTEGER;
+    psName, firstSize: ARRAY OF CHAR);
+  PageResourceProc* = PROCEDURE (psName: ARRAY OF CHAR; first: BOOLEAN);
+
+VAR
+  currPage-: INTEGER;  (* font_curr_page *)
+  fonts: FontArray;  (* finfo, by font number *)
+  count: INTEGER;      (* font_count *)
+  seq: INTEGER;        (* font_seqnum *)
+  fontRoot, fontUsed: Node;
+  empty: LS.String;
+  fcWord: N.Word;      (* MapSmallCaps' font_change_word *)
+  fcLength: INTEGER;   (* and font_change_length *)
+
+(* Font: the operations an abstract font does not have *)
+
+(* Whether ch is in the font *)
+PROCEDURE (f: Font) Known*(ch: CHAR): BOOLEAN;
+BEGIN HALT(abstract); RETURN FALSE
+END Known;
+
+PROCEDURE (f: Font) GetMetrics*(ch: CHAR; VAR m: Metrics);
+BEGIN HALT(abstract)
+END GetMetrics;
+
+(* ch, not in the font, given the metrics of from, and so in it *)
+PROCEDURE (f: Font) Borrow*(ch, from: CHAR);
+BEGIN HALT(abstract)
+END Borrow;
+
+(* Whether a ligature begins at s[p]: if so, code is its character and
+   next is the index after the characters it replaces *)
+PROCEDURE (f: Font) Ligature*(VAR s: ARRAY OF CHAR; p: LONGINT;
+                              VAR next: LONGINT; VAR code: CHAR): BOOLEAN;
+BEGIN HALT(abstract); RETURN FALSE
+END Ligature;
+
+(* Whether ch1 and ch2 are a kern pair, and if so, k its kern *)
+PROCEDURE (f: Font) Kern*(ch1, ch2: CHAR; VAR k: INTEGER): BOOLEAN;
+BEGIN HALT(abstract); RETURN FALSE
+END Kern;
+
+(* 0, or the index of the first of ch's pieces if it is a composite *)
+PROCEDURE (f: Font) Composite*(ch: CHAR): INTEGER;
+BEGIN HALT(abstract); RETURN 0
+END Composite;
+
+(* Piece i of a composite: its code, 0X after the last, and offsets *)
+PROCEDURE (f: Font) Piece*(i: INTEGER; VAR code: CHAR; VAR x, y: INTEGER);
+BEGIN HALT(abstract)
+END Piece;
+
+(* This font scaled from size old to size new *)
+PROCEDURE (f: Font) Scaled(new, old: INTEGER): Font;
+BEGIN HALT(abstract); RETURN NIL
+END Scaled;
+
+(* The C's (v * new) / old, in int, which truncates *)
+PROCEDURE Scale(v, new, old: INTEGER): INTEGER;
+  VAR q: LONGINT;
+BEGIN
+  q := LONG(v) * new;
+  IF q >= 0 THEN q := q DIV old ELSE q := -((-q) DIV old) END;
+  RETURN SHORT(q)
+END Scale;
+
+(* The C's a / b, b > 0, which truncates *)
+PROCEDURE Quot(a, b: INTEGER): INTEGER;
+BEGIN
+  IF a >= 0 THEN RETURN a DIV b ELSE RETURN -((-a) DIV b) END
+END Quot;
+
+(* AfmFont *)
+
+PROCEDURE (f: AfmFont) Known*(ch: CHAR): BOOLEAN;
+BEGIN RETURN f.lig[ORD(ch)] # 1
+END Known;
+
+PROCEDURE (f: AfmFont) GetMetrics*(ch: CHAR; VAR m: Metrics);
+BEGIN m := f.metrics[ORD(ch)]
+END GetMetrics;
+
+PROCEDURE (f: AfmFont) Borrow*(ch, from: CHAR);
+BEGIN
+  f.metrics[ORD(ch)] := f.metrics[ORD(from)]; f.lig[ORD(ch)] := 0
+END Borrow;
+
+(* lig[a], 0 past its end *)
+PROCEDURE Lig(f: AfmFont; a: LONGINT): INTEGER;
+BEGIN
+  IF a < LEN(f.lig^) THEN RETURN f.lig[a] ELSE RETURN 0 END
+END Lig;
+
+PROCEDURE (f: AfmFont) Ligature*(VAR s: ARRAY OF CHAR; p: LONGINT;
+                                 VAR next: LONGINT; VAR code: CHAR): BOOLEAN;
+  VAR a, b: LONGINT; c: INTEGER;
+BEGIN
+  c := ORD(s[p]);
+  IF f.lig[c] <= 1 THEN RETURN FALSE END;
+  a := f.lig[c] + maxChars;
+  WHILE Lig(f, a) = c DO
+    INC(a); b := p + 1;
+    WHILE (Lig(f, a) = ORD(s[b])) & (Lig(f, a + 1) # 0) & (s[b] # 0X) DO
+      INC(a); INC(b)
+    END;
+    IF Lig(f, a + 1) = 0 THEN
+      code := CHR(Lig(f, a)); next := b; RETURN TRUE
+    END;
+    REPEAT INC(a) UNTIL Lig(f, a) = 0;
+    INC(a)
+  END;
+  RETURN FALSE
+END Ligature;
+
+PROCEDURE (f: AfmFont) Kern*(ch1, ch2: CHAR; VAR k: INTEGER): BOOLEAN;
+  VAR i, j: INTEGER;
+BEGIN
+  i := f.kerns.kt[ORD(ch1)];
+  IF i > 0 THEN
+    j := i;
+    WHILE f.kerns.kc[j] > ORD(ch2) DO INC(j) END;
+    IF f.kerns.kc[j] = ORD(ch2) THEN
+      k := f.ks[f.kerns.kv[j]]; RETURN TRUE
+    END
+  END;
+  RETURN FALSE
+END Kern;
+
+PROCEDURE (f: AfmFont) Composite*(ch: CHAR): INTEGER;
+BEGIN RETURN f.composite[ORD(ch)]
+END Composite;
+
+PROCEDURE (f: AfmFont) Piece*(i: INTEGER; VAR code: CHAR; VAR x, y: INTEGER);
+BEGIN code := f.cmp[i].code; x := f.cmp[i].x; y := f.cmp[i].y
+END Piece;
+
+(* FontChange's copy and scaling of the tables for a new size: lig is
+   copied, as sharing it was a bug (the C, 25/06/13), composite and the
+   kerning tables are shared *)
+PROCEDURE (f: AfmFont) Scaled(new, old: INTEGER): Font;
+  VAR r: AfmFont; i, klen: INTEGER; j: LONGINT; m: Metrics;
+BEGIN
+  NEW(r);
+  NEW(r.lig, LEN(f.lig^));
+  FOR j := 0 TO LEN(f.lig^) - 1 DO r.lig[j] := f.lig[j] END;
+  r.ligTop := f.ligTop;
+  NEW(r.metrics);
+  FOR i := 0 TO maxChars - 1 DO
+    IF r.lig[i] # 1 THEN
+      m := f.metrics[i];
+      r.metrics[i].left := Scale(m.left, new, old);
+      r.metrics[i].right := Scale(m.right, new, old);
+      r.metrics[i].down := Scale(m.down, new, old);
+      r.metrics[i].up := Scale(m.up, new, old);
+      r.metrics[i].lastAdjust := Scale(m.lastAdjust, new, old)
+    ELSE
+      r.metrics[i].left := 0; r.metrics[i].right := 0;
+      r.metrics[i].down := 0; r.metrics[i].up := 0;
+      r.metrics[i].lastAdjust := 0
+    END
+  END;
+  r.composite := f.composite; r.cmpTop := f.cmpTop;
+  NEW(r.cmp);
+  FOR i := 0 TO maxChars - 1 DO
+    r.cmp[i].code := 0X; r.cmp[i].x := 0; r.cmp[i].y := 0
+  END;
+  FOR i := 1 TO f.cmpTop - 1 DO  (* position 0 is unused *)
+    r.cmp[i].code := f.cmp[i].code;
+    IF r.cmp[i].code # 0X THEN
+      r.cmp[i].x := Scale(f.cmp[i].x, new, old);
+      r.cmp[i].y := Scale(f.cmp[i].y, new, old)
+    END
+  END;
+  r.kerns := f.kerns;
+  IF f.ks # NIL THEN
+    klen := f.ks[0];
+    IF klen < 1 THEN NEW(r.ks, 1) ELSE NEW(r.ks, klen) END;
+    r.ks[0] := klen;
+    FOR i := 1 TO klen - 1 DO r.ks[i] := Scale(f.ks[i], new, old) END
+  ELSE r.ks := NIL
+  END;
+  RETURN r
+END Scaled;
+
+(* a[i] := v, a grown as needed *)
+PROCEDURE Put(VAR a: IntArray; i, v: INTEGER);
+  VAR b: IntArray; j, n: LONGINT;
+BEGIN
+  IF a = NIL THEN
+    n := 16; WHILE n <= i DO n := 2 * n END;
+    NEW(a, n); FOR j := 0 TO n - 1 DO a[j] := 0 END
+  ELSIF i >= LEN(a^) THEN
+    n := LEN(a^); WHILE n <= i DO n := 2 * n END;
+    NEW(b, n);
+    FOR j := 0 TO LEN(a^) - 1 DO b[j] := a[j] END;
+    FOR j := LEN(a^) TO n - 1 DO b[j] := 0 END;
+    a := b
+  END;
+  a[i] := v
+END Put;
+
+PROCEDURE AppendLig(f: AfmFont; v: INTEGER);
+BEGIN Put(f.lig, f.ligTop, v); INC(f.ligTop)
+END AppendLig;
+
+(* The font table *)
+
+(* finfo[fnum]: the font numbered fnum, 1 to the number of fonts *)
+PROCEDURE Get*(fnum: INTEGER): Font;
+BEGIN
+  ASSERT((fnum >= 1) & (fnum <= count), broken);
+  RETURN fonts[fnum]
+END Get;
+
+PROCEDURE Add(f: Font);
+  VAR new: FontArray; i: LONGINT;
+BEGIN
+  IF count >= LEN(fonts^) THEN
+    NEW(new, 2 * LEN(fonts^));
+    FOR i := 0 TO LEN(fonts^) - 1 DO new[i] := fonts[i] END;
+    FOR i := LEN(fonts^) TO LEN(new^) - 1 DO new[i] := NIL END;
+    fonts := new
+  END;
+  fonts[count] := f
+END Add;
+
+(* Reading AFM files: the C's sscanf *)
+
+PROCEDURE IsSpace(c: CHAR): BOOLEAN;
+BEGIN RETURN (c = " ") OR (c >= 9X) & (c <= 0DX)
+END IsSpace;
+
+(* sscanf's %s at s[i]: white space is skipped, and the characters up
+   to the next put in t; i is moved past them. If there are none, t is
+   not changed, as the C's buffer is not. *)
+PROCEDURE Token(VAR s: ARRAY OF CHAR; VAR i: LONGINT; VAR t: LS.Buffer): BOOLEAN;
+BEGIN
+  WHILE IsSpace(s[i]) DO INC(i) END;
+  IF s[i] = 0X THEN RETURN FALSE END;
+  LS.Clear(t);
+  WHILE (s[i] # 0X) & ~IsSpace(s[i]) DO LS.Char(t, s[i]); INC(i) END;
+  RETURN TRUE
+END Token;
+
+(* The literal part of a sscanf format at s[i]: each character must be
+   there, but a space matches any white space, or none; i is moved past *)
+PROCEDURE Literal(VAR s: ARRAY OF CHAR; VAR i: LONGINT;
+                  lit: ARRAY OF CHAR): BOOLEAN;
+  VAR j: LONGINT;
+BEGIN
+  j := 0;
+  WHILE lit[j] # 0X DO
+    IF lit[j] = " " THEN
+      WHILE IsSpace(s[i]) DO INC(i) END
+    ELSIF s[i] = lit[j] THEN INC(i)
+    ELSE RETURN FALSE
+    END;
+    INC(j)
+  END;
+  RETURN TRUE
+END Literal;
+
+(* sscanf's %f, r not changed if there is no number *)
+PROCEDURE Real(VAR s: ARRAY OF CHAR; VAR i: LONGINT; VAR r: REAL): BOOLEAN;
+  VAR t: REAL;
+BEGIN
+  IF Libc.ScanRealAt(s, i, t) THEN r := t; RETURN TRUE
+  ELSE RETURN FALSE
+  END
+END Real;
+
+(* sscanf's %d, v not changed if there is no number *)
+PROCEDURE Int(VAR s: ARRAY OF CHAR; VAR i: LONGINT; VAR v: INTEGER): BOOLEAN;
+  VAR t: INTEGER;
+BEGIN
+  IF Libc.ScanIntAt(s, i, t) THEN v := t; RETURN TRUE
+  ELSE RETURN FALSE
+  END
+END Int;
+
+(* A message about line lnum of file fnum: "... %s (line %d)" *)
+PROCEDURE LineError(num: INTEGER; fmt: ARRAY OF CHAR; kind: INTEGER;
+                    pos: D.Pos; fnum, lnum: INTEGER);
+  VAR name: LS.String;
+BEGIN
+  name := F.FileName(fnum);
+  D.Begin(37, num, fmt, kind, pos); D.S(name^); D.I(lnum); D.End
+END LineError;
+
+(* A message about file fnum: "... %s" *)
+PROCEDURE FileError(num: INTEGER; fmt: ARRAY OF CHAR; pos: D.Pos;
+                    fnum: INTEGER);
+  VAR name: LS.String;
+BEGIN
+  name := F.FileName(fnum);
+  D.Begin(37, num, fmt, D.fatal, pos); D.S(name^); D.End
+END FileError;
+
+(* The text of word x, or an empty string if x is not a word, where the
+   C printed whatever was there *)
+PROCEDURE Text(x: Node): LS.String;
+BEGIN
+  IF N.IsWord(x.kind) THEN RETURN x(N.Word).text ELSE RETURN empty END
+END Text;
+
+(* Whether Text(x) is s *)
+PROCEDURE TextIs(x: Node; s: ARRAY OF CHAR): BOOLEAN;
+  VAR t: LS.String;
+BEGIN t := Text(x); RETURN LS.Equal(t^, s)
+END TextIs;
+
+(* The first child of x, from link start on, a word whose text is s;
+   NIL if none *)
+PROCEDURE FindWord(x, start: Node; s: ARRAY OF CHAR): N.Word;
+  VAR link, y: Node;
+BEGIN
+  link := start;
+  WHILE link # x DO
+    y := L.Child(link);
+    IF TextIs(y, s) THEN RETURN y(N.Word) END;
+    link := L.NextDown(link)
+  END;
+  RETURN NIL
+END FindWord;
+
+(* ReadCharMetrics: the metrics and ligatures of the characters of
+   face's font f, from fp, file fnum, up to its EndCharMetrics or
+   EndExtraCharMetrics; afmPos is where the AFM file was named *)
+PROCEDURE ReadCharMetrics(f: AfmFont; face: N.Word; fixedPitch: BOOLEAN;
+    xh2: INTEGER; fnum: INTEGER; VAR lnum: INTEGER; fp: LoutIO.File;
+    afmPos: D.Pos);
+  VAR b, command: LS.Buffer; line, name: LS.String; i, at: LONGINT;
+    ch, ligchar: CHAR; prevLigtop, prevLig, wx, llx, lly, urx, ury, k: INTEGER;
+    flWx, t: REAL; fl: ARRAY 4 OF REAL; wxFound, bFound, metrics: BOOLEAN;
+    m: Metrics;
+BEGIN
+  metrics := C.backEnd # C.plain;
+  wx := 0; llx := 0; lly := 0; urx := 0; ury := 0;
+  flWx := 0; FOR k := 0 TO 3 DO fl[k] := 0 END;
+  LS.Clear(command);
+  WHILE LoutIO.ReadLine(fp, b) & ~LS.BeginsWith(b.s^, "EndCharMetrics")
+      & ~LS.BeginsWith(b.s^, "EndExtraCharMetrics") DO
+    (* one line, the metrics of one character *)
+    line := b.s;
+    INC(lnum); ch := 0X; wxFound := FALSE; bFound := FALSE;
+    i := 0; WHILE line[i] = " " DO INC(i) END;
+    WHILE line[i] # 0X DO
+      at := i; IF Token(line^, at, command) THEN END;
+      IF LS.Equal(command.s^, "N") THEN
+        at := i;
+        IF Literal(line^, at, "N ") & Token(line^, at, command) THEN END;
+        ch := Maps.CharEncoding(command.s^, face.fontMapping)
+      ELSIF LS.Equal(command.s^, "WX") THEN
+        at := i;
+        IF Literal(line^, at, "WX ") & Real(line^, at, flWx) THEN END;
+        wx := Libc.Int(flWx); wxFound := TRUE
+      ELSIF LS.Equal(command.s^, "B") THEN
+        at := i;
+        IF Literal(line^, at, "B ") THEN
+          k := 0;
+          WHILE (k < 4) & Real(line^, at, t) DO fl[k] := t; INC(k) END
+        END;
+        llx := Libc.Int(fl[0]); lly := Libc.Int(fl[1]);
+        urx := Libc.Int(fl[2]); ury := Libc.Int(fl[3]);
+        bFound := TRUE
+      ELSIF LS.Equal(command.s^, "L") & metrics & (ch # 0X) THEN
+        prevLigtop := f.ligTop; prevLig := f.lig[ORD(ch)];
+        IF f.lig[ORD(ch)] = 1 THEN f.lig[ORD(ch)] := f.ligTop - maxChars END;
+        AppendLig(f, ORD(ch));
+        INC(i);  (* past the L *)
+        WHILE line[i] = " " DO INC(i) END;
+        WHILE (line[i] # ";") & (line[i] # 0X) DO
+          at := i; IF Token(line^, at, command) THEN END;
+          ligchar := Maps.CharEncoding(command.s^, face.fontMapping);
+          IF ligchar # 0X THEN AppendLig(f, ORD(ligchar))
+          ELSE
+            name := F.FileName(fnum);
+            D.Begin(37, 1,
+              "ignoring unencoded ligature character %s in font file %s (line %d)",
+              D.warn, afmPos);
+            D.S(command.s^); D.S(name^); D.I(lnum); D.End;
+            f.lig[ORD(ch)] := prevLig; f.ligTop := prevLigtop
+          END;
+          IF f.ligTop > maxLigTop THEN
+            LineError(2, "too many ligature characters in font file %s (line %d)",
+              D.fatal, afmPos, fnum, lnum)
+          END;
+          WHILE (line[i] # " ") & (line[i] # ";") & (line[i] # 0X) DO
+            INC(i)
+          END;
+          WHILE line[i] = " " DO INC(i) END
+        END;
+        IF f.ligTop # prevLigtop THEN AppendLig(f, 0) END
+      END;
+      WHILE (line[i] # ";") & (line[i] # 0X) DO INC(i) END;
+      IF line[i] = ";" THEN
+        INC(i); WHILE line[i] = " " DO INC(i) END
+      END
+    END;
+    IF ch > 0X THEN
+      IF ~wxFound THEN
+        LineError(3, "WX missing in font file %s (line %d)", D.fatal,
+          afmPos, fnum, lnum)
+      END;
+      IF ~bFound THEN
+        LineError(4, "B missing in font file %s (line %d)", D.fatal,
+          afmPos, fnum, lnum)
+      END;
+      IF f.lig[ORD(ch)] = 1 THEN f.lig[ORD(ch)] := 0  (* now known *)
+      ELSIF f.lig[ORD(ch)] > 1 THEN AppendLig(f, 0)  (* ends its lists *)
+      END;
+      IF metrics THEN
+        m.left := llx; m.down := lly - xh2; m.right := wx; m.up := ury - xh2;
+        IF (urx = 0) OR (wx = 0) OR fixedPitch THEN m.lastAdjust := 0
+        ELSE m.lastAdjust := urx - wx
+        END
+      ELSE
+        m.left := 0; m.down := -Quot(C.plainCharHeight, 2);
+        m.right := C.plainCharWidth; m.up := Quot(C.plainCharHeight, 2);
+        m.lastAdjust := 0
+      END;
+      f.metrics[ORD(ch)] := m
+    END
+  END
+END ReadCharMetrics;
+
+(* ReadCompositeMetrics: the composite characters of f, from extra AFM
+   file fp, file fnum, up to its EndBuildComposites; extraPos is where
+   it was named *)
+PROCEDURE ReadCompositeMetrics(f: AfmFont; face: N.Word; extraPos: D.Pos;
+    fnum: INTEGER; VAR lnum: INTEGER; fp: LoutIO.File);
+  VAR b, name: LS.Buffer; line, fname: LS.String; i, at: LONGINT;
+    num, n, x, y: INTEGER; code: CHAR; more: BOOLEAN;
+BEGIN
+  LS.Clear(name);
+  LOOP
+    more := LoutIO.ReadLine(fp, b);
+    IF ~more OR ~LS.BeginsWith(b.s^, "CC") THEN EXIT END;
+    INC(lnum); line := b.s;
+
+    (* CC <name> <number of pieces> ; and i moved past it *)
+    at := 0;
+    IF ~(Literal(line^, at, "CC ") & Token(line^, at, name)
+        & Int(line^, at, num)) THEN
+      LineError(5, "syntax error in extra font file %s (line %d)", D.fatal,
+        extraPos, fnum, lnum)
+    END;
+    i := 0; WHILE (line[i] # ";") & (line[i] # 0X) DO INC(i) END;
+    IF line[i] # ";" THEN
+      LineError(5, "syntax error in extra font file %s (line %d)", D.fatal,
+        extraPos, fnum, lnum)
+    END;
+    INC(i);
+
+    code := Maps.CharEncoding(name.s^, face.fontMapping);
+    IF code = 0X THEN
+      fname := F.FileName(fnum);
+      D.Begin(37, 6, "unknown character name %s in font file %s (line %d)",
+        D.fatal, extraPos);
+      D.S(name.s^); D.S(fname^); D.I(lnum); D.End
+    END;
+    f.composite[ORD(code)] := f.cmpTop;
+
+    FOR n := 1 TO num DO
+      (* PCC <name> <x offset> <y offset> ; and i moved past it *)
+      at := i;
+      IF ~(Literal(line^, at, " PCC ") & Token(line^, at, name)
+          & Int(line^, at, x) & Int(line^, at, y)) THEN
+        LineError(5, "syntax error in extra font file %s (line %d)", D.fatal,
+          extraPos, fnum, lnum)
+      END;
+      WHILE (line[i] # ";") & (line[i] # 0X) DO INC(i) END;
+      IF line[i] # ";" THEN
+        LineError(5, "syntax error in extra font file %s (line %d)", D.fatal,
+          extraPos, fnum, lnum)
+      END;
+      INC(i);
+      IF f.cmpTop >= maxChars THEN
+        LineError(7, "too many composites in file %s (at line %d)", D.fatal,
+          extraPos, fnum, lnum)
+      END;
+      f.cmp[f.cmpTop].code := Maps.CharEncoding(name.s^, face.fontMapping);
+      f.cmp[f.cmpTop].x := x; f.cmp[f.cmpTop].y := y;
+      INC(f.cmpTop)
+    END;
+
+    (* the piece that ends them *)
+    IF f.cmpTop >= maxChars THEN
+      LineError(8, "too many composites in file %s (at line %d)", D.fatal,
+        extraPos, fnum, lnum)
+    END;
+    f.cmp[f.cmpTop].code := 0X; INC(f.cmpTop)
+  END;
+  IF ~more OR ~LS.BeginsWith(b.s^, "EndBuildComposites") THEN
+    LineError(9, "missing EndBuildComposites in extra font file %s (line %d)",
+      D.fatal, extraPos, fnum, lnum)
+  END
+END ReadCompositeMetrics;
+
+(* StartKernPairs: the kern pairs of f, the font of face, from fp,
+   whose line is in line *)
+PROCEDURE ReadKernPairs(f: AfmFont; face: N.Word; VAR line: ARRAY OF CHAR;
+    fnum: INTEGER; VAR lnum: INTEGER; fp: LoutIO.File; afmPos: D.Pos);
+  VAR b, name1, name2: LS.Buffer; s, fname: LS.String; at: LONGINT;
+    numPairs, kcTop, ksTop, pos, ksize, i: INTEGER; t: REAL;
+    ch1, ch2, lastCh1: CHAR; ok: BOOLEAN;
+BEGIN
+  at := 0;
+  IF ~(Literal(line, at, "StartKernPairs ") & Int(line, at, numPairs)) THEN
+    LineError(33, "syntax error on StartKernPairs line in font file %s (line %d)",
+      D.fatal, afmPos, fnum, lnum)
+  END;
+  kcTop := 1; ksTop := 1;
+  f.kerns.kc := NIL; f.kerns.kv := NIL; f.ks := NIL;
+  Put(f.kerns.kc, 0, 0); Put(f.kerns.kv, 0, 0); Put(f.ks, 0, 0);
+  lastCh1 := 0X; t := 0;
+  LS.Clear(name1); LS.Clear(name2);
+  WHILE LoutIO.ReadLine(fp, b) & ~LS.BeginsWith(b.s^, "EndKernPairs") DO
+    INC(lnum); s := b.s;
+    IF LS.BeginsWith(s^, "KPX") THEN
+      (* the two characters' names and the kern *)
+      at := 0;
+      IF ~(Literal(s^, at, "KPX ") & Token(s^, at, name1)
+          & Token(s^, at, name2) & Real(s^, at, t)) THEN
+        fname := F.FileName(fnum);
+        D.Begin(37, 34, "syntax error in font file %s (line %d): %s", D.fatal,
+          afmPos);
+        D.S(fname^); D.I(lnum); D.S(s^); D.End
+      END;
+
+      (* kerns of 0 are ignored, and pairs not both encoded *)
+      ksize := Libc.Int(t);
+      ok := ksize # 0;
+      IF ok THEN
+        ch1 := Maps.CharEncoding(name1.s^, face.fontMapping);
+        ok := ch1 # 0X
+      END;
+      IF ok THEN
+        ch2 := Maps.CharEncoding(name2.s^, face.fontMapping);
+        ok := ch2 # 0X
+      END;
+
+      (* a first character's pairs must be together *)
+      IF ok & (ch1 # lastCh1) & (f.kerns.kt[ORD(ch1)] # 0) THEN
+        fname := F.FileName(fnum);
+        D.Begin(37, 35,
+          "ignoring out-of-order kerning pair %s %s in font file %s (line %d)",
+          D.warn, afmPos);
+        D.S(name1.s^); D.S(name2.s^); D.S(fname^); D.I(lnum); D.End;
+        ok := FALSE
+      END;
+
+      IF ok THEN
+        lastCh1 := ch1;
+
+        (* a first character not seen before gets its list *)
+        IF f.kerns.kt[ORD(ch1)] = 0 THEN
+          f.kerns.kt[ORD(ch1)] := kcTop;
+          Put(f.kerns.kc, kcTop, 0); Put(f.kerns.kv, kcTop, 0);
+          INC(kcTop)
+        END;
+
+        (* the kern's size, found in ks or added to it *)
+        pos := 1;
+        WHILE (pos < ksTop) & (f.ks[pos] # ksize) DO INC(pos) END;
+        IF pos = ksTop THEN
+          IF ksTop = numPairs THEN
+            LineError(36, "too many kerning pairs in font file %s (line %d)",
+              D.fatal, afmPos, fnum, lnum)
+          END;
+          Put(f.ks, pos, ksize); INC(ksTop)
+        END;
+
+        (* ch2 put in ch1's list, which is in decreasing order *)
+        Put(f.kerns.kc, kcTop, 0); Put(f.kerns.kv, kcTop, 0);
+        i := kcTop - 1;
+        WHILE (i >= f.kerns.kt[ORD(ch1)]) & (f.kerns.kc[i] < ORD(ch2)) DO
+          f.kerns.kc[i + 1] := f.kerns.kc[i];
+          f.kerns.kv[i + 1] := f.kerns.kv[i];
+          DEC(i)
+        END;
+        IF (i >= f.kerns.kt[ORD(ch1)]) & (f.kerns.kc[i] = ORD(ch2)) THEN
+          fname := F.FileName(fnum);
+          D.Begin(37, 37,
+            "kerning pair %s %s appears twice in font file %s (line %d)",
+            D.fatal, afmPos);
+          D.S(name1.s^); D.S(name2.s^); D.S(fname^); D.I(lnum); D.End
+        END;
+        f.kerns.kc[i + 1] := ORD(ch2); f.kerns.kv[i + 1] := pos;
+        INC(kcTop)
+      END
+    END
+  END;
+  f.ks[0] := ksTop
+END ReadKernPairs;
+
+(* A new AFM font, with nothing in it *)
+PROCEDURE NewAfmFont(): AfmFont;
+  VAR f: AfmFont; i: INTEGER;
+BEGIN
+  NEW(f);
+  NEW(f.metrics);
+  FOR i := 0 TO maxChars - 1 DO
+    f.metrics[i].up := 0; f.metrics[i].down := 0; f.metrics[i].left := 0;
+    f.metrics[i].right := 0; f.metrics[i].lastAdjust := 0
+  END;
+  NEW(f.lig, 2 * maxChars);
+  FOR i := 0 TO maxChars - 1 DO f.lig[i] := 1 END;  (* not known *)
+  FOR i := maxChars TO 2 * maxChars - 1 DO f.lig[i] := 0 END;
+  f.ligTop := maxChars + 2;  (* so that ligTop - maxChars is not 0 or 1 *)
+  NEW(f.composite);
+  FOR i := 0 TO maxChars - 1 DO f.composite[i] := 0 END;
+  NEW(f.cmp);
+  FOR i := 0 TO maxChars - 1 DO
+    f.cmp[i].code := 0X; f.cmp[i].x := 0; f.cmp[i].y := 0
+  END;
+  f.cmpTop := 1;  (* so that no composite is at 0 *)
+  NEW(f.kerns);
+  FOR i := 0 TO maxChars - 1 DO f.kerns.kt[i] := 0 END;
+  f.kerns.kc := NIL; f.kerns.kv := NIL;
+  f.ks := NIL;
+  RETURN f
+END NewAfmFont;
+
+(* FontRead(family_name, face_name, err): the face named by familyName
+   and faceName, read from the font databases with its first size; NIL
+   if no database has it, or its @FontDef lacks something it must have
+   (a warning has been given). err is the object whose position goes
+   with a message that there are too many fonts. *)
+PROCEDURE FontRead(familyName, faceName: ARRAY OF CHAR; err: Node): N.Word;
+  VAR cs, link, db, fd, y, a: Node; b, tagb, command: LS.Buffer;
+    tag, seqStr, fname, psName, fa, fc, t: LS.String;
+    dfnum, dlnum: INTEGER; dfpos, cont: LONGINT;
+    family, face, fontName, afm, extra, lcm, recode: Node;
+    fw, facew, firstSize: N.Word; p, afmPos, extraPos: D.Pos;
+    found, fontNameFound, bboxFound, upFound, utFound, xhFound,
+    fixedPitch, ended, metrics: BOOLEAN;
+    fnum, efnum, lnum, xh2, underPos, underThick, n: INTEGER;
+    bbox: ARRAY 4 OF INTEGER; v: INTEGER;
+    flXh, flUnderPos, flUnderThick: REAL;
+    fp: LoutIO.File; line: LS.String; at: LONGINT; ch: CHAR;
+    f: AfmFont; m: Metrics;
+BEGIN
+  (* the @FontDef with tag family-face, from the databases *)
+  cs := P.fontDefSym.crossSym;
+  IF cs = NIL THEN
+    D.Begin(37, 10, "unable to set font %s %s (no font databases loaded)",
+      D.fatal, D.none);
+    D.S(familyName); D.S(faceName); D.End
+  END;
+  LS.Clear(tagb); LS.Append(tagb, familyName); LS.Char(tagb, "-");
+  LS.Append(tagb, faceName); tag := LS.Result(tagb);
+  link := L.NextUp(L.Up(cs)); found := FALSE;
+  WHILE ~found & (link # cs) DO
+    db := L.Parent(link);
+    IF H.DbRetrieve(db, FALSE, P.fontDefSym, tag^, seqStr, dfnum, dfpos,
+        dlnum, cont) THEN
+      found := TRUE
+    ELSE link := L.NextUp(link)
+    END
+  END;
+  IF ~found THEN RETURN NIL END;
+  S.SwitchScope(NIL);
+  fd := ObjectIO.ReadFromFile(dfnum, dfpos, dlnum);
+  S.UnSwitchScope(NIL);
+  IF fd = NIL THEN
+    D.Begin(37, 11, "cannot read %s for %s", D.intern, D.none);
+    D.S(K.fontdef); D.S(tag^); D.End
+  END;
+
+  (* its parameters, checked *)
+  family := NIL; face := NIL; fontName := NIL; afm := NIL;
+  extra := NIL; lcm := NIL; recode := NIL;
+  N.GetPos(fd, p);
+  link := L.Down(fd);
+  WHILE link # fd DO
+    y := L.Child(link);
+    IF y.kind = N.par THEN
+      a := y(N.Object).actual;
+      IF a = P.fdTag THEN (* nothing to do *)
+      ELSIF a = P.fdFamily THEN
+        family := L.Child(L.Down(y));
+        IF ~N.IsWord(family.kind) OR ~TextIs(family, familyName) THEN
+          fname := Text(family);
+          D.Begin(37, 12, "font family name %s incompatible with %s value %s",
+            D.fatal, p);
+          D.S(fname^); D.S(K.tag); D.S(tag^); D.End
+        END
+      ELSIF a = P.fdFace THEN
+        face := L.Child(L.Down(y));
+        IF ~N.IsWord(face.kind) OR ~TextIs(face, faceName) THEN
+          fname := Text(face);
+          D.Begin(37, 13, "font face name %s incompatible with %s value %s",
+            D.fatal, p);
+          D.S(fname^); D.S(K.tag); D.S(tag^); D.End
+        END
+      ELSIF a = P.fdName THEN
+        fontName := Tidy.ReplaceWithTidy(L.Child(L.Down(y)), Tidy.wordTidy);
+        IF ~N.IsWord(fontName.kind) THEN
+          N.GetPos(fontName, p);
+          D.Error(37, 14, "illegal font name (quotes needed?)", D.fatal, p)
+        END
+      ELSIF a = P.fdMetrics THEN
+        afm := Tidy.ReplaceWithTidy(L.Child(L.Down(y)), Tidy.wordTidy);
+        IF ~N.IsWord(afm.kind) THEN
+          N.GetPos(afm, p);
+          D.Error(37, 15, "illegal font metrics file name (quotes needed?)",
+            D.fatal, p)
+        END
+      ELSIF a = P.fdExtraMetrics THEN
+        extra := Tidy.ReplaceWithTidy(L.Child(L.Down(y)), Tidy.wordTidy);
+        IF ~N.IsWord(extra.kind) THEN
+          N.GetPos(extra, p);
+          D.Error(37, 16,
+            "illegal font extra metrics file name (quotes needed?)",
+            D.fatal, p)
+        END
+      ELSIF a = P.fdMapping THEN
+        lcm := Tidy.ReplaceWithTidy(L.Child(L.Down(y)), Tidy.wordTidy);
+        IF ~N.IsWord(lcm.kind) THEN
+          N.GetPos(lcm, p);
+          D.Error(37, 17, "illegal mapping file name (quotes needed?)",
+            D.fatal, p)
+        END
+      ELSIF a = P.fdRecode THEN
+        recode := Tidy.ReplaceWithTidy(L.Child(L.Down(y)), Tidy.wordTidy);
+        IF ~N.IsWord(recode.kind) THEN
+          N.GetPos(recode, p); fname := S.SymName(P.fdRecode);
+          D.Begin(37, 18, "illegal value of %s", D.fatal, p);
+          D.S(fname^); D.End
+        END
+      ELSE HALT(broken)  (* not a parameter of @FontDef *)
+      END
+    END;
+    link := L.NextDown(link)
+  END;
+
+  (* those it must have; a warning was given for each that is missing *)
+  IF (family = NIL) OR (face = NIL) OR (fontName = NIL) OR (afm = NIL)
+      OR (lcm = NIL) THEN
+    RETURN NIL
+  END;
+
+  (* the family put in the font tree, if it is not there already *)
+  fa := Text(family); fc := Text(face);
+  fw := FindWord(fontRoot, L.Down(fontRoot), fa^);
+  IF fw # NIL THEN family := fw
+  ELSE L.MoveLink(L.Up(family), fontRoot, N.parent)
+  END;
+
+  (* the face put in the family, unless it is there already *)
+  fw := FindWord(family, L.Down(family), fc^);
+  IF fw # NIL THEN
+    LS.Clear(b); F.FilePos(b, fw.pos); N.GetPos(face, p);
+    D.Begin(37, 19, "font %s %s already defined, at%s", D.warn, p);
+    D.S(fa^); D.S(fc^); D.S(b.s^); D.End;
+    L.DisposeObject(fd);
+    RETURN fw
+  END;
+  L.MoveLink(L.Up(face), family, N.parent);
+  facew := face(N.Word);
+
+  (* its PostScript name and AFM file name are its first two children,
+     and the extra AFM file name, if any, the AFM file name's child *)
+  L.Link(face, fontName);
+  L.Link(face, afm);
+  IF extra # NIL THEN L.Link(afm, extra) END;
+
+  (* its character mapping *)
+  N.GetPos(lcm, p); t := Text(lcm);
+  IF (recode # NIL) & TextIs(recode, "No") THEN
+    facew.fontRecoded := FALSE;
+    facew.fontMapping := Maps.Load(t^, p, FALSE)
+  ELSIF (recode = NIL) OR TextIs(recode, "Yes") THEN
+    facew.fontRecoded := TRUE;
+    facew.fontMapping := Maps.Load(t^, p, TRUE)
+  ELSE
+    N.GetPos(recode, p);
+    D.Error(37, 20, "expecting either Yes or No here", D.fatal, p)
+  END;
+  (* @Mapping { - }, no mapping, has no encoding vector to recode to *)
+  IF facew.fontMapping = 0 THEN facew.fontRecoded := FALSE END;
+
+  facew.fontPage := 0;  (* not used on any page yet *)
+
+  (* a number for its first size *)
+  INC(count);
+  IF count > maxFont THEN
+    N.GetPos(err, p);
+    D.Begin(37, 21, "too many different fonts and sizes (maximum is %d)",
+      D.fatal, p);
+    D.I(maxFont); D.End
+  END;
+
+  (* the first size's record, finished below *)
+  metrics := C.backEnd # C.plain;
+  INC(seq); LS.Clear(b); LS.Int(b, seq); seqStr := LS.Result(b);
+  firstSize := L.MakeWordTwo(N.word, "fnt", seqStr^, D.none);
+  L.Link(face, firstSize);
+  firstSize.fontNum := count;
+  IF metrics THEN firstSize.fontSize := szDft
+  ELSE firstSize.fontSize := C.plainCharHeight
+  END;
+  firstSize.fontRecoded := facew.fontRecoded;
+  firstSize.fontMapping := facew.fontMapping;
+  facew.fontNum := firstSize.fontNum;  (* Uwe's suggestion, helps PDF *)
+
+  (* the AFM file *)
+  afmPos := afm(N.Word).pos;
+  t := Text(afm);
+  fnum := F.DefineFile(t^, "", afmPos, F.fontFile, F.fontPath);
+  fp := F.OpenFile(fnum, FALSE, FALSE);
+  IF fp = NIL THEN FileError(23, "cannot open font file %s", afmPos, fnum) END;
+  LS.Clear(command);
+  at := 0;
+  IF ~LoutIO.ReadLine(fp, b) OR ~Token(b.s^, at, command)
+      OR ~LS.Equal(command.s^, "StartFontMetrics") THEN
+    FileError(24, "font file %s does not begin with StartFontMetrics",
+      afmPos, fnum)
+  END;
+
+  f := NewAfmFont();
+  xhFound := FALSE; upFound := FALSE; utFound := FALSE;
+  xh2 := 0; underThick := 0; underPos := 0;
+  flXh := 0; flUnderPos := 0; flUnderThick := 0;
+  fontNameFound := FALSE; bboxFound := FALSE; fixedPitch := FALSE;
+  lnum := 1;
+  FOR n := 0 TO 3 DO bbox[n] := 0 END;
+  ended := FALSE;
+  LOOP
+    IF ~LoutIO.ReadLine(fp, b) THEN EXIT END;
+    line := b.s;
+    IF (line[0] = "E") & LS.Equal(line^, "EndFontMetrics") THEN
+      ended := TRUE; EXIT
+    END;
+    INC(lnum);
+    at := 0;
+    IF Token(line^, at, command) THEN
+      IF LS.Equal(command.s^, "UnderlinePosition") THEN
+        IF upFound THEN
+          D.Begin(37, 26, "UnderlinePosition found twice in font file (line %d)",
+            D.fatal, afmPos);
+          D.I(lnum); D.End
+        END;
+        at := 0;
+        IF Literal(line^, at, "UnderlinePosition ")
+          & Real(line^, at, flUnderPos) THEN END;
+        underPos := Libc.Int(flUnderPos);
+        upFound := TRUE
+      ELSIF LS.Equal(command.s^, "UnderlineThickness") THEN
+        IF utFound THEN
+          D.Begin(37, 27, "UnderlineThickness found twice in font file (line %d)",
+            D.fatal, afmPos);
+          D.I(lnum); D.End
+        END;
+        at := 0;
+        IF Literal(line^, at, "UnderlineThickness ")
+          & Real(line^, at, flUnderThick) THEN END;
+        underThick := Libc.Int(flUnderThick);
+        utFound := TRUE
+      ELSIF LS.Equal(command.s^, "XHeight") THEN
+        IF xhFound THEN
+          D.Begin(37, 28, "XHeight found twice in font file (line %d)",
+            D.fatal, afmPos);
+          D.I(lnum); D.End
+        END;
+        at := 0;
+        IF Literal(line^, at, "XHeight ") & Real(line^, at, flXh) THEN END;
+        xh2 := Libc.Int(flXh / 2);
+        xhFound := TRUE
+      ELSIF LS.Equal(command.s^, "FontName") THEN
+        IF fontNameFound THEN
+          LineError(29, "FontName found twice in font file %s (line %d)",
+            D.fatal, afmPos, fnum, lnum)
+        END;
+        at := 0;
+        IF Literal(line^, at, "FontName ") & Token(line^, at, command) THEN END;
+        IF command.s[0] = 0X THEN
+          LineError(30, "FontName empty in font file %s (line %d)",
+            D.fatal, afmPos, fnum, lnum)
+        END;
+        psName := Text(fontName);
+        IF ~LS.Equal(command.s^, psName^) THEN
+          D.Begin(37, 31, "FontName in font file (%s) and %s (%s) disagree",
+            D.warn, afmPos);
+          D.S(command.s^); D.S(K.fontdef); D.S(psName^); D.End
+        END;
+        fontNameFound := TRUE
+      ELSIF LS.Equal(command.s^, "FontBBox") THEN
+        IF bboxFound THEN
+          LineError(69, "FontBBox found twice in font file %s (line %d)",
+            D.fatal, afmPos, fnum, lnum)
+        END;
+        at := 0; n := 0;
+        IF Literal(line^, at, "FontBBox ") THEN
+          WHILE (n < 4) & Int(line^, at, v) DO bbox[n] := v; INC(n) END
+        END;
+        IF n # 4 THEN
+          LineError(70, "FontBBox format error in font file %s (line %d)",
+            D.fatal, afmPos, fnum, lnum)
+        END;
+        bboxFound := TRUE
+      ELSIF LS.Equal(command.s^, "IsFixedPitch") THEN
+        at := 0;
+        IF Literal(line^, at, "IsFixedPitch ") & Token(line^, at, command) THEN
+        END;
+        IF LS.Equal(command.s^, "true") THEN fixedPitch := TRUE END
+      ELSIF LS.Equal(command.s^, "StartCharMetrics") THEN
+        IF ~fontNameFound THEN
+          FileError(32, "FontName missing in file %s", afmPos, fnum)
+        END;
+        IF ~xhFound THEN xh2 := defaultXHeight DIV 2 END;
+        ReadCharMetrics(f, facew, fixedPitch, xh2, fnum, lnum, fp, afmPos)
+      ELSIF metrics & C.kern & LS.Equal(command.s^, "StartKernPairs") THEN
+        ReadKernPairs(f, facew, line^, fnum, lnum, fp, afmPos)
+      END
+    END
+  END;
+  IF ~ended THEN
+    FileError(38, "EndFontMetrics missing from font file %s", afmPos, fnum)
+  END;
+  IF LoutIO.Close(fp) THEN END;
+
+  (* the first size, finished *)
+  IF metrics THEN
+    firstSize.fontXheight2 := xh2;
+    firstSize.fontBboxLly := bbox[1] - xh2;
+    firstSize.fontBboxUry := bbox[3] - xh2
+  ELSE
+    firstSize.fontXheight2 := Quot(C.plainCharHeight, 4);
+    firstSize.fontBboxLly := -Quot(C.plainCharHeight, 2);
+    firstSize.fontBboxUry := Quot(C.plainCharHeight, 2)
+  END;
+  ch := Maps.CharEncoding("space", firstSize.fontMapping);
+  IF ch = 0X THEN firstSize.fontSpacewidth := 0
+  ELSE f.GetMetrics(ch, m); firstSize.fontSpacewidth := m.right
+  END;
+
+  (* the extra AFM file, if any *)
+  IF extra # NIL THEN
+    extraPos := extra(N.Word).pos;
+    t := Text(extra);
+    efnum := F.DefineFile(t^, "", extraPos, F.fontFile, F.fontPath);
+    fp := F.OpenFile(efnum, FALSE, FALSE);
+    IF fp = NIL THEN
+      FileError(39, "cannot open extra font file %s", extraPos, efnum)
+    END;
+    lnum := 0;
+    WHILE LoutIO.ReadLine(fp, b) DO
+      INC(lnum); line := b.s; at := 0;
+      IF Token(line^, at, command) & (command.s[0] = "S") THEN
+        IF LS.Equal(command.s^, "StartExtraCharMetrics") THEN
+          ReadCharMetrics(f, facew, fixedPitch, xh2, efnum, lnum, fp, afmPos)
+        ELSIF LS.Equal(command.s^, "StartBuildComposites") THEN
+          ReadCompositeMetrics(f, facew, extraPos, efnum, lnum, fp)
+        END
+      END
+    END;
+    IF LoutIO.Close(fp) THEN END
+  END;
+
+  f.table := firstSize; f.face := facew;
+  f.underlinePos := xh2 - underPos; f.underlineThick := underThick;
+  Add(f);
+  RETURN facew
+END FontRead;
+
+(* FontChange's @Font options that are single words: whether s is one,
+   and if so, its change made to style *)
+PROCEDURE Option(VAR style: N.Style; s: ARRAY OF CHAR): BOOLEAN;
+BEGIN
+  IF LS.Equal(s, "smallcaps") THEN style.smallCaps := N.smallCapsOn
+  ELSIF LS.Equal(s, "nosmallcaps") THEN style.smallCaps := N.smallCapsOff
+  ELSIF LS.Equal(s, "baselinemark") THEN style.baselinemark := TRUE
+  ELSIF LS.Equal(s, "xheight2mark") THEN style.baselinemark := FALSE
+  ELSIF LS.Equal(s, "nostrut") THEN style.strut := FALSE
+  ELSIF LS.Equal(s, "strut") THEN style.strut := TRUE
+  ELSIF LS.Equal(s, "lig") THEN style.ligatures := TRUE
+  ELSIF LS.Equal(s, "nolig") THEN style.ligatures := FALSE
+  ELSE RETURN FALSE
+  END;
+  RETURN TRUE
+END Option;
+
+(* FontChange(style, x): style's font changed as @Font's left parameter
+   x asks, e.g. from Times Base 12p to Times Base 9p by -3p, and its
+   other options. Empty words and null objects in x do nothing. *)
+PROCEDURE Change*(VAR style: N.Style; x: Node);
+  VAR par: ARRAY 3 OF N.Word; num, i, flen, inc: INTEGER; c: CHAR;
+    link, y: Node; w, requestedFamily, requestedFace, requestedSize,
+    family, face, fsize, old, new: N.Word; tmpf: REAL; p: D.Pos;
+    gp: N.Gap; cur, nf: Font; metrics: BOOLEAN; s: LS.String;
+BEGIN
+  ASSERT(style.font <= count, broken);
+  N.GetPos(x, p);
+
+  (* the options done, and the other words of x put in par[0 .. num-1] *)
+  num := 0;
+  IF x.kind = N.nullClos THEN (* nothing to do *)
+  ELSIF N.IsWord(x.kind) THEN
+    w := x(N.Word);
+    IF Option(style, w.text^) THEN
+    ELSIF LS.Equal(w.text^, "setsmallcaps") THEN
+      D.Begin(37, 65, "%s in left parameter of %s must be followed by a value",
+        D.warn, p);
+      D.S("setsmallcaps"); D.S(K.font); D.End
+    ELSIF w.text[0] # 0X THEN par[num] := w; INC(num)
+    END
+  ELSIF x.kind = N.acat THEN
+    link := L.Down(x);
+    WHILE link # x DO
+      y := L.Child(link);
+      IF (y.kind = N.gapObj) OR (y.kind = N.nullClos) THEN (* skipped *)
+      ELSIF N.IsWord(y.kind) THEN
+        w := y(N.Word);
+        IF Option(style, w.text^) THEN
+        ELSIF LS.Equal(w.text^, "setsmallcaps") THEN
+          IF (L.NextDown(link) = x) OR (L.NextDown(L.NextDown(link)) = x) THEN
+            D.Begin(37, 65, "%s in %s must be followed by a value", D.warn, p);
+            D.S("setsmallcaps"); D.S(K.font); D.End
+          ELSE
+            y := L.Child(L.NextDown(L.NextDown(link)));
+            IF ~N.IsWord(y.kind) THEN
+              D.Begin(37, 66, "%s in %s must be followed by a word", D.warn, p);
+              D.S("setsmallcaps"); D.S(K.font); D.End
+            ELSE
+              s := y(N.Word).text;
+              IF ~Libc.ScanReal(s^, 0, tmpf) THEN
+                D.Begin(37, 67, '%s in %s followed by "%s" (should be number)',
+                  D.warn, p);
+                D.S("setsmallcaps"); D.S(K.font); D.S(s^); D.End
+              ELSIF (tmpf <= 0) OR (tmpf >= 10) THEN
+                D.Begin(37, 68, '%s in %s followed by unreasonable number "%s"',
+                  D.warn, p);
+                D.S("setsmallcaps"); D.S(K.font); D.S(s^); D.End
+              ELSE style.smallcapsLen := Libc.FloatInt(tmpf * N.fr)
+              END
+            END;
+            link := L.NextDown(L.NextDown(link))
+          END
+        ELSIF w.text[0] # 0X THEN
+          IF num >= 3 THEN
+            D.Begin(37, 40, "error in left parameter of %s", D.warn, p);
+            D.S(K.font); D.End;
+            RETURN
+          END;
+          par[num] := w; INC(num)
+        END
+      ELSE
+        D.Begin(37, 41, "error in left parameter of %s", D.warn, p);
+        D.S(K.font); D.End;
+        RETURN
+      END;
+      link := L.NextDown(link)
+    END
+  ELSE
+    D.Begin(37, 42, "error in left parameter of %s", D.warn, p);
+    D.S(K.font); D.End;
+    RETURN
+  END;
+  IF num = 0 THEN RETURN END;
+
+  (* the size, if any: the first word beginning with +, - or a digit *)
+  requestedSize := NIL;
+  i := 0;
+  WHILE i < num DO
+    c := par[i].text[0];
+    IF (c = "+") OR (c = "-") OR (c >= "0") & (c <= "9") THEN
+      requestedSize := par[i];
+      FOR i := i + 1 TO num - 1 DO par[i - 1] := par[i] END;
+      DEC(num); i := num
+    END;
+    INC(i)
+  END;
+
+  (* the rest are the family and face *)
+  CASE num OF
+  | 0: requestedFamily := NIL; requestedFace := NIL
+  | 1: requestedFamily := NIL; requestedFace := par[0]
+  | 2: requestedFamily := par[0]; requestedFace := par[1]
+  ELSE
+    D.Begin(37, 43, "error in left parameter of %s", D.warn, p);
+    D.S(K.font); D.End;
+    RETURN
+  END;
+
+  (* the first font must have all three *)
+  IF (style.font = 0) & ((requestedSize = NIL) OR (requestedFamily = NIL)
+      OR (requestedFace = NIL)) THEN
+    D.Error(37, 44, "initial font must have family, face and size",
+      D.fatal, p)
+  END;
+  IF style.font # 0 THEN cur := fonts[style.font] ELSE cur := NIL END;
+
+  (* the family, found or the current one *)
+  family := NIL;
+  IF requestedFamily # NIL THEN
+    family := FindWord(fontRoot, L.Down(fontRoot), requestedFamily.text^)
+  ELSE
+    ASSERT(L.Up(cur.table) # cur.table, broken);
+    y := L.Parent(L.Up(cur.table));
+    y := L.Parent(L.Up(y));
+    family := y(N.Word)
+  END;
+
+  (* the face, found in the family or the current one *)
+  face := NIL;
+  IF family # NIL THEN
+    IF requestedFace # NIL THEN
+      face := FindWord(family, L.Down(family), requestedFace.text^)
+    ELSE
+      y := L.Parent(L.Up(cur.table)); face := y(N.Word)
+    END
+  END;
+
+  (* or else read from the font databases *)
+  IF face = NIL THEN
+    ASSERT((family # NIL) OR (requestedFamily # NIL), broken);
+    ASSERT(requestedFace # NIL, broken);
+    IF family # NIL THEN requestedFamily := family END;
+    face := FontRead(requestedFamily.text^, requestedFace.text^, x);
+    IF face = NIL THEN
+      (* a family given where a face should be? *)
+      N.GetPos(requestedFace, p);
+      IF FindWord(fontRoot, L.Down(fontRoot), requestedFace.text^) # NIL THEN
+        D.Begin(37, 45, "font family name %s must be followed by a face name",
+          D.warn, p);
+        D.S(requestedFace.text^); D.End
+      ELSE
+        D.Begin(37, 46,
+          "no database contains a font with family name %s and face name %s",
+          D.warn, p);
+        D.S(requestedFamily.text^); D.S(requestedFace.text^); D.End
+      END;
+      RETURN
+    END
+  END;
+  ASSERT((L.Down(face) # face) & (L.NextDown(L.Down(face)) # face)
+    & (L.NextDown(L.NextDown(L.Down(face))) # face), broken);
+
+  (* the size, flen *)
+  IF requestedSize = NIL THEN flen := cur.table.fontSize
+  ELSE
+    Gaps.GetGap(requestedSize, style, gp, inc);
+    N.GetPos(requestedSize, p);
+    IF (gp.mode # N.edgeMode) OR (gp.units # N.fixedUnit) THEN
+      IF style.font = 0 THEN  (* no size to fall back on *)
+        D.Begin(37, 48, "no current font on which to base size change %s",
+          D.fatal, p);
+        D.S(requestedSize.text^); D.End
+      END;
+      D.Begin(37, 47, "syntax error in font size %s; ignoring it", D.warn, p);
+      D.S(requestedSize.text^); D.End;
+      flen := cur.table.fontSize
+    ELSIF inc = N.gapAbs THEN flen := gp.width
+    ELSIF style.font = 0 THEN
+      D.Begin(37, 48, "no current font on which to base size change %s",
+        D.fatal, p);
+      D.S(requestedSize.text^); D.End
+    ELSIF inc = N.gapInc THEN flen := cur.table.fontSize + gp.width
+    ELSIF inc = N.gapDec THEN flen := cur.table.fontSize - gp.width
+    ELSE
+      N.GetPos(x, p);
+      D.Begin(37, 49, "FontChange: %d", D.intern, p); D.I(inc); D.End
+    END
+  END;
+  IF flen <= 0 THEN
+    N.GetPos(requestedSize, p);
+    D.Begin(37, 50, "%s %s ignored (result is not positive)", D.warn, p);
+    D.S(requestedSize.text^); D.S(K.font); D.End;
+    RETURN
+  END;
+
+  (* the face's size flen, if it has it *)
+  metrics := C.backEnd # C.plain;
+  IF ~metrics THEN flen := C.plainCharHeight END;
+  link := L.NextDown(L.NextDown(L.Down(face)));
+  WHILE link # face DO
+    y := L.Child(link); fsize := y(N.Word);
+    IF fsize.fontSize = flen THEN
+      style.font := fsize.fontNum;
+      N.SetGap(style.spaceGap, style.spaceGap.nobreak, FALSE, TRUE,
+        N.fixedUnit, N.edgeMode, fsize.fontSpacewidth);
+      RETURN
+    END;
+    link := L.NextDown(link)
+  END;
+
+  (* or else a new size, scaled from the face's first *)
+  INC(count);
+  IF count > maxFont THEN
+    N.GetPos(x, p);
+    D.Begin(37, 51, "too many different fonts and sizes (max is %d)",
+      D.fatal, p);
+    D.I(maxFont); D.End
+  END;
+  y := L.Child(L.NextDown(L.NextDown(L.Down(face)))); old := y(N.Word);
+  new := L.MakeWord(N.word, old.text^, D.none);
+  L.Link(face, new);
+  new.fontNum := count;
+  IF metrics THEN new.fontSize := flen ELSE new.fontSize := old.fontSize END;
+  new.fontXheight2 := Scale(old.fontXheight2, new.fontSize, old.fontSize);
+  new.fontBboxLly := Scale(old.fontBboxLly, new.fontSize, old.fontSize);
+  new.fontBboxUry := Scale(old.fontBboxUry, new.fontSize, old.fontSize);
+  new.fontRecoded := old.fontRecoded;
+  new.fontMapping := old.fontMapping;
+  new.fontSpacewidth := Scale(old.fontSpacewidth, new.fontSize, old.fontSize);
+  cur := fonts[old.fontNum];
+  nf := cur.Scaled(new.fontSize, old.fontSize);
+  nf.table := new; nf.face := face;
+  nf.underlinePos := Scale(cur.underlinePos, new.fontSize, old.fontSize);
+  nf.underlineThick := Scale(cur.underlineThick, new.fontSize, old.fontSize);
+  Add(nf);
+  style.font := count;
+  N.SetGap(style.spaceGap, style.spaceGap.nobreak, FALSE, TRUE,
+    N.fixedUnit, N.edgeMode, new.fontSpacewidth)
+END Change;
+
+(* FontKernLength(fnum, unacc_map, ch1, ch2): the kern between ch1 and
+   ch2 in font f, whose mapping is m; or if they have none, between
+   their unaccented forms; or 0 *)
+PROCEDURE KernLength*(f: Font; m: INTEGER; ch1, ch2: CHAR): INTEGER;
+  VAR k: INTEGER; u1, u2: CHAR;
+BEGIN
+  IF f.Kern(ch1, ch2, k) THEN RETURN k END;
+  u1 := Maps.Map(m, Maps.unaccented, ch1);
+  u2 := Maps.Map(m, Maps.unaccented, ch2);
+  IF ((u1 # ch1) OR (u2 # ch2)) & f.Kern(u1, u2, k) THEN RETURN k END;
+  RETURN 0
+END KernLength;
+
+(* FontFamilyAndFace(fnum): "family face" *)
+PROCEDURE FamilyAndFace*(fnum: INTEGER): LS.String;
+  VAR face, family: Node; b: LS.Buffer; fa, fc: LS.String;
+BEGIN
+  ASSERT(fnum <= count, broken);
+  face := L.Parent(L.Up(fonts[fnum].table)); family := L.Parent(L.Up(face));
+  fa := Text(family); fc := Text(face);
+  IF LS.Length(fa^) + LS.Length(fc^) + 1 > maxFamilyAndFace THEN
+    D.Begin(37, 63, "family and face names %s %s are too long", D.fatal,
+      D.none);
+    D.S(fa^); D.S(fc^); D.End
+  END;
+  LS.Clear(b); LS.Append(b, fa^); LS.Char(b, " "); LS.Append(b, fc^);
+  RETURN LS.Result(b)
+END FamilyAndFace;
+
+(* FontWordSize(x): the size of word x, with its ligatures, which are
+   not put in, and kerning. A character the font does not have is
+   given its unaccented form's metrics if it has one, and otherwise
+   replaced by a space. *)
+PROCEDURE WordSize*(x: Node);
+  VAR w: N.Word; s, ff: LS.String; buff: POINTER TO ARRAY OF CHAR;
+    p, q, next, i: LONGINT; c, ua, code: CHAR; f: Font; m, u, d, r: INTEGER;
+    mt: Metrics; pos: D.Pos; one: ARRAY 2 OF CHAR; b: LS.Buffer;
+BEGIN
+  w := x(N.Word); s := w.text; pos := w.pos;
+  IF s[0] # 0X THEN
+    IF (w.wordFont < 1) OR (w.wordFont > count) THEN
+      D.Begin(37, 56, "no current font at word %s", D.fatal, pos);
+      D.S(s^); D.End
+    END;
+    IF (w.wordColour = 0) & (C.backEnd # C.plain) THEN
+      D.Begin(37, 57, "no current colour at word %s", D.fatal, pos);
+      D.S(s^); D.End
+    END;
+    IF w.wordLanguage = 0 THEN
+      D.Begin(37, 58, "no current language at word %s", D.fatal, pos);
+      D.S(s^); D.End
+    END;
+    f := fonts[w.wordFont];
+    m := f.table.fontMapping;
+    NEW(buff, LS.Length(s^) + 1);
+    d := 0; u := 0; r := 0; p := 0; q := 0;
+    REPEAT
+      c := s[p]; INC(p); buff[q] := c;
+      IF ~f.Known(c) THEN
+        (* a missing glyph *)
+        ua := Maps.Map(m, Maps.unaccented, c);
+        IF ua # c THEN f.Borrow(c, ua)
+        ELSE
+          one[0] := c; one[1] := 0X;
+          ff := FamilyAndFace(w.wordFont);
+          LS.Clear(b); LS.QuotedWord(b, one);
+          D.Begin(37, 60,
+            "character %s replaced by space (it has no glyph in font %s)",
+            D.warn, pos);
+          D.S(b.s^); D.S(ff^); D.End;
+          s[p - 1] := " "; buff[q] := " "
+        END
+      ELSIF w.wordLigatures & f.Ligature(s^, p - 1, next, code) THEN
+        buff[q] := code; p := next
+      END;
+
+      (* the size of buff[q] *)
+      f.GetMetrics(buff[q], mt);
+      IF mt.up > u THEN u := mt.up END;
+      IF mt.down < d THEN d := mt.down END;
+      r := r + mt.right;
+      INC(q)
+    UNTIL s[p] = 0X;
+    buff[q] := 0X;
+
+    (* the last character's overhang *)
+    f.GetMetrics(buff[q - 1], mt); r := r + mt.lastAdjust;
+
+    (* the kerns *)
+    i := 0;
+    WHILE buff[i + 1] # 0X DO
+      r := r + KernLength(f, m, buff[i], buff[i + 1]); INC(i)
+    END;
+
+    w.back[N.colm] := 0; w.fwd[N.colm] := r;
+    IF w.wordStrut THEN
+      IF f.table.fontBboxUry > u THEN u := f.table.fontBboxUry END;
+      IF f.table.fontBboxLly < d THEN d := f.table.fontBboxLly END
+    END;
+    IF w.wordBaselinemark THEN
+      w.back[N.rowm] := u + f.table.fontXheight2;
+      w.fwd[N.rowm] := -d - f.table.fontXheight2
+    ELSE
+      w.back[N.rowm] := u; w.fwd[N.rowm] := -d
+    END
+  ELSE
+    w.back[N.colm] := 0; w.fwd[N.colm] := 0;
+    w.back[N.rowm] := 0; w.fwd[N.rowm] := 0
+  END
+END WordSize;
+
+(* FontSize(fnum, x): the size of font fnum; x is where a message that
+   there is no font goes, and may be NIL if fnum is surely a font *)
+PROCEDURE Size*(fnum: INTEGER; x: Node): INTEGER;
+  VAR p: D.Pos;
+BEGIN
+  ASSERT(fnum <= count, broken);
+  IF fnum <= 0 THEN
+    N.GetPos(x, p);
+    D.Error(37, 61, "no current font at this point", D.fatal, p)
+  END;
+  RETURN fonts[fnum].table.fontSize
+END Size;
+
+(* FontHalfXHeight(fnum) *)
+PROCEDURE HalfXHeight*(fnum: INTEGER): INTEGER;
+BEGIN
+  ASSERT(fnum <= count, broken);
+  RETURN fonts[fnum].table.fontXheight2
+END HalfXHeight;
+
+(* FontMapping(fnum, xfpos): the character mapping of font fnum; pos is
+   where a message that there is no font goes *)
+PROCEDURE Mapping*(fnum: INTEGER; pos: D.Pos): INTEGER;
+BEGIN
+  ASSERT(fnum <= count, broken);
+  IF fnum <= 0 THEN
+    D.Error(37, 62, "no current font at this point", D.fatal, pos)
+  END;
+  RETURN fonts[fnum].table.fontMapping
+END Mapping;
+
+(* FontName(fnum): its name in PostScript, e.g. fnt3 *)
+PROCEDURE Name*(fnum: INTEGER): LS.String;
+BEGIN
+  ASSERT(fnum <= count, broken);
+  RETURN fonts[fnum].table.text
+END Name;
+
+(* FontFamily(fnum) *)
+PROCEDURE Family*(fnum: INTEGER): LS.String;
+  VAR face, family: Node;
+BEGIN
+  ASSERT(fnum <= count, broken);
+  face := L.Parent(L.Up(fonts[fnum].table)); family := L.Parent(L.Up(face));
+  RETURN Text(family)
+END Family;
+
+(* FontFace(fnum) *)
+PROCEDURE Face*(fnum: INTEGER): LS.String;
+  VAR face: Node;
+BEGIN
+  ASSERT(fnum <= count, broken);
+  face := L.Parent(L.Up(fonts[fnum].table));
+  RETURN Text(face)
+END Face;
+
+(* A face's PostScript name and first size, its first and third
+   children *)
+PROCEDURE FaceNames(face: Node; VAR psName, firstSize: N.Word);
+  VAR y: Node;
+BEGIN
+  ASSERT((L.Down(face) # face) & (L.NextDown(L.Down(face)) # face)
+    & (L.NextDown(L.NextDown(L.Down(face))) # face), broken);
+  y := L.Child(L.Down(face)); psName := y(N.Word);
+  y := L.Child(L.NextDown(L.NextDown(L.Down(face)))); firstSize := y(N.Word)
+END FaceNames;
+
+(* FontPrintAll(fp): the PostScript defining each font *)
+PROCEDURE PrintAll*(fp: LoutIO.File);
+  VAR link, flink, family, face: Node; ps, fs: N.Word; enc: LS.String;
+BEGIN
+  link := L.Down(fontRoot);
+  WHILE link # fontRoot DO
+    family := L.Child(link);
+    flink := L.Down(family);
+    WHILE flink # family DO
+      face := L.Child(flink);
+      FaceNames(face, ps, fs);
+      IF face(N.Word).fontRecoded THEN
+        enc := Maps.EncodingName(face(N.Word).fontMapping);
+        LoutIO.String(fp, "/"); LoutIO.String(fp, ps.text^);
+        LoutIO.String(fp, fs.text^); LoutIO.String(fp, " ");
+        LoutIO.String(fp, enc^); LoutIO.String(fp, " /");
+        LoutIO.String(fp, ps.text^); LoutIO.String(fp, " LoutRecode");
+        LoutIO.Ln(fp);
+        LoutIO.String(fp, "/"); LoutIO.String(fp, fs.text^);
+        LoutIO.String(fp, " { /"); LoutIO.String(fp, ps.text^);
+        LoutIO.String(fp, fs.text^); LoutIO.String(fp, " LoutFont } def");
+        LoutIO.Ln(fp)
+      ELSE
+        LoutIO.String(fp, "/"); LoutIO.String(fp, fs.text^);
+        LoutIO.String(fp, " { /"); LoutIO.String(fp, ps.text^);
+        LoutIO.String(fp, " LoutFont } def"); LoutIO.Ln(fp)
+      END;
+      flink := L.NextDown(flink)
+    END;
+    link := L.NextDown(link)
+  END;
+  LoutIO.Ln(fp)
+END PrintAll;
+
+(* FontPrintPageSetup: each font used on this page given to setup *)
+PROCEDURE PageSetup*(setup: PageSetupProc);
+  VAR link, face: Node; ps, fs: N.Word;
+BEGIN
+  link := L.Down(fontUsed);
+  WHILE link # fontUsed DO
+    face := L.Child(link);
+    FaceNames(face, ps, fs);
+    setup(face(N.Word), currPage, ps.text^, fs.text^);
+    link := L.NextDown(link)
+  END
+END PageSetup;
+
+(* FontPrintPageResources: each PostScript font used on this page given
+   to resource once, though two faces may be the same font *)
+PROCEDURE PageResources*(resource: PageResourceProc);
+  VAR link, plink, face, pface, y: Node; first, seen: BOOLEAN;
+    ps: LS.String;
+BEGIN
+  first := TRUE;
+  link := L.Down(fontUsed);
+  WHILE link # fontUsed DO
+    face := L.Child(link);
+    ASSERT(L.Down(face) # face, broken);
+    y := L.Child(L.Down(face)); ps := Text(y);
+    plink := L.Down(fontUsed); seen := FALSE;
+    WHILE ~seen & (plink # link) DO
+      pface := L.Child(plink); y := L.Child(L.Down(pface));
+      seen := TextIs(y, ps^);
+      plink := L.NextDown(plink)
+    END;
+    IF ~seen THEN resource(ps^, first); first := FALSE END;
+    link := L.NextDown(link)
+  END
+END PageResources;
+
+(* FontAdvanceCurrentPage *)
+PROCEDURE AdvanceCurrentPage*;
+BEGIN
+  WHILE L.Down(fontUsed) # fontUsed DO L.DeleteLink(L.Down(fontUsed)) END;
+  INC(currPage)
+END AdvanceCurrentPage;
+
+(* FontPageUsed(face): face used on this page *)
+PROCEDURE PageUsed*(face: Node);
+  VAR w: N.Word;
+BEGIN
+  w := face(N.Word);
+  ASSERT(w.fontPage < currPage, broken);
+  L.Link(fontUsed, face);
+  w.fontPage := currPage
+END PageUsed;
+
+(* FontNeeded(fp): the DSC comment of the fonts the document needs;
+   TRUE if there are none *)
+PROCEDURE Needed*(fp: LoutIO.File): BOOLEAN;
+  VAR firstNeed: BOOLEAN; link, flink, family, face, y: Node; t: LS.String;
+BEGIN
+  firstNeed := TRUE;
+  link := L.Down(fontRoot);
+  WHILE link # fontRoot DO
+    family := L.Child(link);
+    flink := L.Down(family);
+    WHILE flink # family DO
+      face := L.Child(flink); y := L.Child(L.Down(face)); t := Text(y);
+      IF firstNeed THEN LoutIO.String(fp, "%%DocumentNeededResources:")
+      ELSE LoutIO.String(fp, "%%+")
+      END;
+      LoutIO.String(fp, " font "); LoutIO.String(fp, t^); LoutIO.Ln(fp);
+      firstNeed := FALSE;
+      flink := L.NextDown(flink)
+    END;
+    link := L.NextDown(link)
+  END;
+  RETURN firstNeed
+END Needed;
+
+(* FontGlyphHeight(fnum, chr) *)
+PROCEDURE GlyphHeight*(fnum: INTEGER; ch: CHAR): INTEGER;
+  VAR m: Metrics; f: Font;
+BEGIN
+  f := Get(fnum); f.GetMetrics(ch, m); RETURN m.up - m.down
+END GlyphHeight;
+
+(* FontGlyphWidth(fnum, chr) *)
+PROCEDURE GlyphWidth*(fnum: INTEGER; ch: CHAR): INTEGER;
+  VAR m: Metrics; f: Font;
+BEGIN
+  f := Get(fnum); f.GetMetrics(ch, m); RETURN m.right - m.left
+END GlyphWidth;
+
+(* Small capitals (z38) *)
+
+(* DoWord(buff, q, x, fnum): a word like x, of the characters in buff,
+   in font fnum, not underlined *)
+PROCEDURE DoWord(VAR buff: LS.Buffer; x: N.Word; fnum: INTEGER): N.Word;
+  VAR res: N.Word;
+BEGIN
+  res := L.MakeWord(x.kind, buff.s^, x.pos);
+  res.wordFont := fnum;
+  res.wordColour := x.wordColour;
+  res.wordUnderlineColour := x.wordUnderlineColour;
+  res.wordTexture := x.wordTexture;
+  res.wordOutline := x.wordOutline;
+  res.wordLanguage := x.wordLanguage;
+  res.wordBaselinemark := x.wordBaselinemark;
+  res.wordStrut := x.wordStrut;
+  res.wordLigatures := x.wordLigatures;
+  res.wordHyph := x.wordHyph;
+  res.underline := N.underOff;
+  RETURN res
+END DoWord;
+
+(* DoVShift(x, vshift, chld): chld shifted down by vshift *)
+PROCEDURE DoVShift(x: N.Word; vshift: INTEGER; chld: Node): N.Object;
+  VAR res: N.Object;
+BEGIN
+  res := L.NewObject(N.vshift);
+  res.pos := x.pos;
+  res.shiftType := N.gapDec;
+  res.shiftGap.units := N.fixedUnit;
+  res.shiftGap.mode := N.edgeMode;
+  res.shiftGap.width := vshift;
+  res.underline := N.underOff;
+  L.Link(res, chld);
+  RETURN res
+END DoVShift;
+
+(* DoAddGap(new_acat): a gap of 0i added to acat *)
+PROCEDURE DoAddGap(acat: N.Object);
+  VAR g: N.GapObj;
+BEGIN
+  g := L.NewGapObj();
+  g.pos := acat.pos;
+  g.hspace := 0; g.vspace := 0;
+  N.SetGap(g.gap, TRUE, FALSE, TRUE, N.fixedUnit, N.edgeMode, 0);
+  g.underline := N.underOff;
+  L.Link(acat, g)
+END DoAddGap;
+
+(* A new ONE_COL holding an ACAT, first, a gap, for MapSmallCaps *)
+PROCEDURE Skeleton(x: N.Word; first: Node; VAR newX, newAcat: N.Object);
+BEGIN
+  newX := L.NewObject(N.oneCol); newX.pos := x.pos;
+  newAcat := L.NewObject(N.acat); newAcat.pos := x.pos;
+  L.Link(newX, newAcat);
+  L.Link(newAcat, first);
+  DoAddGap(newAcat)
+END Skeleton;
+
+(* MapSmallCaps(x, style): word x in small capitals: its characters that
+   have upper cases in its font's mapping are made upper case, in a
+   font smaller by style's small caps size, and shifted to stand on the
+   baseline. In plain text they are only made upper case. *)
+PROCEDURE MapSmallCaps*(x: Node; VAR style: N.Style): Node;
+  VAR w: N.Word; m, state, small, vshift, i: INTEGER; uc, c: CHAR;
+    s: LS.String; buff, fb: LS.Buffer; newX, newAcat: N.Object;
+    newY: Node; newStyle: N.Style; r: REAL; pos: D.Pos;
+BEGIN
+  w := x(N.Word); s := w.text;
+
+  (* nothing to do if the font has no mapping *)
+  m := Mapping(w.wordFont, w.pos);
+  IF m = 0 THEN RETURN x END;
+
+  (* in plain text, the mapping only *)
+  IF C.backEnd = C.plain THEN
+    i := 0;
+    WHILE s[i] # 0X DO
+      uc := Maps.Map(m, Maps.upper, s[i]);
+      IF uc # 0X THEN s[i] := uc END;
+      INC(i)
+    END;
+    RETURN x
+  END;
+
+  IF style.smallcapsLen <= 0 THEN
+    D.Error(38, 12, "small caps size is zero or negative", D.fatal, w.pos)
+  END;
+
+  (* the @Font word that makes the smaller font, if not made already *)
+  IF fcLength # style.smallcapsLen THEN
+    fcLength := style.smallcapsLen;
+    r := fcLength; r := r / N.fr;
+    LS.Clear(fb); LS.Fixed(fb, Libc.Float(r), 2); LS.Char(fb, "f");
+    fcWord := L.MakeWord(N.word, fb.s^, D.none)
+  END;
+
+  state := init; LS.Clear(buff); small := 0; vshift := 0;
+  newX := NIL; newAcat := NIL;
+  i := 0;
+  WHILE s[i] # 0X DO
+    c := s[i]; uc := Maps.Map(m, Maps.upper, c);
+    IF (uc # 0X) & ((state = init) OR (state = allNon)) THEN
+      (* the smaller font and its shift *)
+      newStyle := style;
+      Change(newStyle, fcWord);
+      small := newStyle.font;
+      IF w.wordBaselinemark THEN vshift := 0
+      ELSE vshift := HalfXHeight(w.wordFont) - HalfXHeight(small)
+      END
+    END;
+    CASE state OF
+    | init:  (* at the first character *)
+      IF uc # 0X THEN LS.Char(buff, uc); state := allTrans
+      ELSE LS.Char(buff, c); state := allNon
+      END
+    | allNon:  (* none so far transformable *)
+      IF uc # 0X THEN
+        newY := DoWord(buff, w, w.wordFont);
+        Skeleton(w, newY, newX, newAcat);
+        LS.Clear(buff); LS.Char(buff, uc); state := mixedTrans
+      ELSE LS.Char(buff, c)
+      END
+    | allTrans:  (* all so far transformable *)
+      IF uc # 0X THEN LS.Char(buff, uc)
+      ELSE
+        newY := DoVShift(w, vshift, DoWord(buff, w, small));
+        Skeleton(w, newY, newX, newAcat);
+        LS.Clear(buff); LS.Char(buff, c); state := mixedNon
+      END
+    | mixedNon:  (* the last not transformable, some before it were *)
+      IF uc # 0X THEN
+        L.Link(newAcat, DoWord(buff, w, w.wordFont)); DoAddGap(newAcat);
+        LS.Clear(buff); LS.Char(buff, uc); state := mixedTrans
+      ELSE LS.Char(buff, c)
+      END
+    | mixedTrans:  (* the last transformable, some before it were not *)
+      IF uc # 0X THEN LS.Char(buff, uc)
+      ELSE
+        L.Link(newAcat, DoVShift(w, vshift, DoWord(buff, w, small)));
+        DoAddGap(newAcat);
+        LS.Clear(buff); LS.Char(buff, c); state := mixedNon
+      END
+    END;
+    INC(i)
+  END;
+
+  (* the structure finished *)
+  CASE state OF
+  | init, allNon:  (* x as it is: empty or none transformable *)
+  | allTrans:
+    newX := DoVShift(w, vshift, DoWord(buff, w, small));
+    L.ReplaceNode(newX, x); L.Dispose(x); x := newX
+  | mixedNon:
+    L.Link(newAcat, DoWord(buff, w, w.wordFont));
+    L.ReplaceNode(newX, x); L.Dispose(x); x := newX
+  | mixedTrans:
+    L.Link(newAcat, DoVShift(w, vshift, DoWord(buff, w, small)));
+    L.ReplaceNode(newX, x); L.Dispose(x); x := newX
+  END;
+  RETURN x
+END MapSmallCaps;
+
+(* The hooks' forms *)
+
+PROCEDURE SizeHook(fnum: INTEGER; x: Node): INTEGER;
+BEGIN RETURN Size(fnum, x)
+END SizeHook;
+
+(* FontInit *)
+PROCEDURE Init*;
+  VAR i: INTEGER;
+BEGIN
+  currPage := 1; count := 0; seq := 0;
+  fontRoot := L.New(N.acat); fontUsed := L.New(N.acat);
+  NEW(fonts, initFonts);
+  FOR i := 0 TO initFonts - 1 DO fonts[i] := NIL END;
+  empty := LS.New("");
+  fcWord := NIL; fcLength := 0;
+  H.FontSize := SizeHook; H.FontChange := Change; H.FontMapping := Mapping;
+  H.FontFamilyAndFace := FamilyAndFace; H.FontFamily := Family;
+  H.FontFace := Face;
+  H.MapCharEncoding := Maps.CharEncoding; H.MapSmallCaps := MapSmallCaps
+END Init;
+
+END LoutFonts.

@@ -1,0 +1,4 @@
+polout:
+        : cannot open hyphenation file tiny.lh
+polout file "in.lout":
+     2,0: fatal error: exiting now (error in definitions)

@@ -10,10 +10,12 @@ MODULE LoutIO;
    are its READ_FILE and WRITE_FILE (externs.h); on the hosts text and
    binary are the same.
 
+   ReadLine is z45.c's ReadOneLine.
+
    New code for polout, under the GNU General Public License, version 3
    or later (COPYING). *)
 
-IMPORT LoutLibc;
+IMPORT LoutLibc, LS := LoutStrings;
 
 CONST
   eof* = -1;  (* what Get gives at the end *)
@@ -71,6 +73,27 @@ END Unget;
 PROCEDURE Read*(f: File; VAR buf: ARRAY OF CHAR; pos, len: LONGINT): LONGINT;
 BEGIN RETURN LoutLibc.Read(buf, pos, len, f.s)
 END Read;
+
+(* ReadOneLine: the next line of f into b, without its end (LF, CR, or
+   either followed by the other); FALSE at the end of f, with nothing
+   read. The C stops a line at 510 bytes and gives the rest as the next
+   line; no file it reads this way (character maps and font metrics)
+   has lines so long, and here a line has no limit. *)
+PROCEDURE ReadLine*(f: File; VAR b: LS.Buffer): BOOLEAN;
+  VAR c, d: INTEGER;
+BEGIN
+  LS.Clear(b);
+  c := Get(f);
+  WHILE (c # eof) & (c # 0AH) & (c # 0DH) DO
+    LS.Char(b, CHR(c)); c := Get(f)
+  END;
+  IF c = 0AH THEN
+    d := Get(f); IF d # 0DH THEN Unget(f, d) END
+  ELSIF c = 0DH THEN
+    d := Get(f); IF d # 0AH THEN Unget(f, d) END
+  END;
+  RETURN (c # eof) OR (b.len > 0)
+END ReadLine;
 
 PROCEDURE Char*(f: File; c: CHAR);
 BEGIN LoutLibc.Put(c, f.s)

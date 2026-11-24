@@ -60,7 +60,7 @@ CONST
 
   crossDb = "lout";        (* CROSS_DB *)
   stdoutName = "-";        (* STR_STDOUT *)
-  hyphSuffix = ".lh";      (* HYPH_SUFFIX *)
+  hyphSuffix* = ".lh";      (* HYPH_SUFFIX *)
   libEnv = "POLOUTLIB";    (* the C's LOUTLIB *)
 
   (* the library's parts *)

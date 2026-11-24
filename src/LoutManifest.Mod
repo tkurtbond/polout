@@ -1244,14 +1244,14 @@ BEGIN
     ELSIF y.kind # N.acat THEN
       (* one word, presumably, for both directions *)
       scale := St.GetScaleFactor(y);
-      o.constraint.bc := Libc.Int(scale * N.sf);
+      o.constraint.bc := Libc.FloatInt(scale * N.sf);
       o.constraint.fc := o.constraint.bc
     ELSE
       (* horizontal, then vertical *)
       scale := St.GetScaleFactor(L.Child(L.Down(y)));
-      o.constraint.bc := Libc.Int(scale * N.sf);
+      o.constraint.bc := Libc.FloatInt(scale * N.sf);
       scale := St.GetScaleFactor(L.Child(L.LastDown(y)));
-      o.constraint.fc := Libc.Int(scale * N.sf)
+      o.constraint.fc := Libc.FloatInt(scale * N.sf)
     END;
     L.DisposeChild(L.Down(x));
     y := L.Child(L.LastDown(x));

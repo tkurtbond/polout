@@ -1,0 +1,2 @@
+polout file "in.lout":
+    2,15: fatal error: language name ti used twice (first at "in.lout" 1,14)

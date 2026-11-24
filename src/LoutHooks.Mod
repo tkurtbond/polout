@@ -6,7 +6,7 @@ MODULE LoutHooks;
    needs the parser, a layer above it; the definitions reader (z05)
    parses too. The parser calls the galley flusher (z18's transfers),
    the cross references (z10), the databases (z33), the filters (z40),
-   the languages (z41) and the back end, all above it.
+   the languages (z43) and the back end, all above it.
 
    Until a later phase gives each, the defaults here stand in: those
    that a run that only reads its input can do without do nothing (the
@@ -29,7 +29,7 @@ MODULE LoutHooks;
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
    GNU General Public License for more details (COPYING). *)
 
-IMPORT LoutDiag, LoutIO, LS := LoutStrings, N := LoutNodes;
+IMPORT LoutDiag, LoutIO, LoutLibc, LS := LoutStrings, N := LoutNodes;
 
 CONST
   notYet = 106;  (* halt: a later phase's operation not yet ported *)
@@ -53,6 +53,14 @@ VAR
   DbLoad*: PROCEDURE (stem: Node; fpath: INTEGER; create: BOOLEAN;
     symbs: Node; inMemory: BOOLEAN): Node;
 
+  (* z33: DbRetrieve(db, gall, sym, tag, seq, dfnum, dfpos, dlnum,
+     cont), whether db holds sym&tag (gall: a galley's entry), and if
+     so its sequence string, its file, position and line number, and
+     where to continue *)
+  DbRetrieve*: PROCEDURE (db: Node; gall: BOOLEAN; sym: Node;
+    tag: ARRAY OF CHAR; VAR seq: LS.String; VAR dfnum: INTEGER;
+    VAR dfpos: LONGINT; VAR dlnum: INTEGER; VAR cont: LONGINT): BOOLEAN;
+
   (* z10: CrossExpand(x, env, style, crs, res_env) *)
   CrossExpand*: PROCEDURE (x, env: Node; VAR style: N.Style;
     VAR crs, resEnv: Node): Node;
@@ -69,7 +77,7 @@ VAR
      database file fp, adding the lines written to linecount *)
   FilterWrite*: PROCEDURE (x: Node; fp: LoutIO.File; VAR linecount: INTEGER);
 
-  (* z41: LanguageDefine(names, inside) *)
+  (* z43: LanguageDefine(names, inside) *)
   LanguageDefine*: PROCEDURE (names, inside: Node);
 
   (* z37: FontSize(fnum, x), the size of font fnum, x the object
@@ -90,7 +98,7 @@ VAR
   MapCharEncoding*: PROCEDURE (s: ARRAY OF CHAR; map: INTEGER): CHAR;
   MapSmallCaps*: PROCEDURE (x: Node; VAR style: N.Style): Node;
 
-  (* z41: LanguageChange(style, x), @Language's change to style;
+  (* z43: LanguageChange(style, x), @Language's change to style;
      LanguageString(lnum), language lnum's name;
      LanguageWordEndsSentence(wd, lc_prec), whether word wd ends a
      sentence; LanguageSentenceEnds[ch], the C's array, whether ch may
@@ -141,6 +149,12 @@ PROCEDURE NoDbLoad(stem: Node; fpath: INTEGER; create: BOOLEAN;
 BEGIN RETURN NIL
 END NoDbLoad;
 
+PROCEDURE NoDbRetrieve(db: Node; gall: BOOLEAN; sym: Node;
+    tag: ARRAY OF CHAR; VAR seq: LS.String; VAR dfnum: INTEGER;
+    VAR dfpos: LONGINT; VAR dlnum: INTEGER; VAR cont: LONGINT): BOOLEAN;
+BEGIN RETURN FALSE
+END NoDbRetrieve;
+
 PROCEDURE NoCrossExpand(x, env: Node; VAR style: N.Style;
                         VAR crs, resEnv: Node): Node;
 BEGIN HALT(notYet)
@@ -170,7 +184,7 @@ END NoFontSize;
 (* PS_PrintLength and PDF_PrintLength: centimetres, from float *)
 PROCEDURE Centimetres(VAR b: LS.Buffer; length, dim: INTEGER);
   VAR r: REAL;
-BEGIN r := length; r := r / N.cm; LS.Fixed(b, r, 3); LS.Char(b, "c")
+BEGIN r := length; r := r / N.cm; LS.Fixed(b, LoutLibc.Float(r), 3); LS.Char(b, "c")
 END Centimetres;
 
 PROCEDURE NoLanguageDefine(names, inside: Node);
@@ -223,7 +237,7 @@ BEGIN
   (* TransferBegin's result is a CLOSURE when it fails, and the parser
      then undoes its reduction *)
   TransferBegin := Same;
-  DbCreate := NoDb; DbLoad := NoDbLoad;
+  DbCreate := NoDb; DbLoad := NoDbLoad; DbRetrieve := NoDbRetrieve;
   CrossExpand := NoCrossExpand;
   CrossAddTag := NoCrossAddTag; CrossMake := NoCrossMake;
   FilterCreate := NoFilterCreate; FilterWrite := NoFilterWrite;

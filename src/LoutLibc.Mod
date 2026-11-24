@@ -55,6 +55,9 @@ PROCEDURE ["C", "LoutLibc.-plainlengths"] CPlainLengths(s: ARRAY OF CHAR;
   VAR w, h: SYSTEM.INT32; VAR u1, u2: CHAR): SYSTEM.INT32;
 PROCEDURE ["C", "LoutLibc.-scanfloat"] CScanFloat(s: ARRAY OF CHAR;
   pos: LONGINT; VAR f: REAL): SYSTEM.INT32;
+PROCEDURE ["C", "LoutLibc.-scanfloatn"] CScanFloatN(s: ARRAY OF CHAR;
+  pos: LONGINT; VAR f: REAL): SYSTEM.INT32;
+PROCEDURE ["C", "LoutLibc.-float"] CFloat(x: REAL): REAL;
 
 PROCEDURE Check(VAR s: ARRAY OF CHAR);
   VAR i: LONGINT;
@@ -242,6 +245,16 @@ BEGIN
   RETURN CScanFloat(s, pos, r) = 1
 END ScanReal;
 
+(* ScanReal, for numbers read one after another (the C's sscanf of
+   "%f %f ..."): pos is moved past the number read *)
+PROCEDURE ScanRealAt*(s: ARRAY OF CHAR; VAR pos: LONGINT; VAR r: REAL): BOOLEAN;
+  VAR n: LONGINT;
+BEGIN
+  Check(s); ASSERT((pos >= 0) & (pos < LEN(s)), NoTerminator);
+  n := CScanFloatN(s, pos, r); pos := pos + n;
+  RETURN n > 0
+END ScanRealAt;
+
 (* sscanf's %d and %ld at s[at]: white space, a sign and decimal digits;
    FALSE if there are no digits, and v the largest or smallest LONGINT
    if they are too many for it, as strtol's *)
@@ -265,6 +278,31 @@ BEGIN
   RETURN at > start
 END ScanLong;
 
+(* sscanf's %d at s[at], for numbers read one after another: at is moved
+   past the number read; v saturates at the bounds of INTEGER, where the
+   C's int would be undefined *)
+PROCEDURE ScanIntAt*(s: ARRAY OF CHAR; VAR at: LONGINT; VAR v: INTEGER): BOOLEAN;
+  CONST max = MAX(LONGINT);
+  VAR neg, over: BOOLEAN; d, start, w: LONGINT;
+BEGIN
+  WHILE (s[at] = " ") OR (s[at] >= 9X) & (s[at] <= 0DX) DO INC(at) END;
+  neg := s[at] = "-";
+  IF (s[at] = "-") OR (s[at] = "+") THEN INC(at) END;
+  start := at; w := 0; over := FALSE;
+  WHILE (s[at] >= "0") & (s[at] <= "9") DO
+    d := ORD(s[at]) - ORD("0");
+    IF ~over & (w <= (max - d) DIV 10) THEN w := 10 * w + d ELSE over := TRUE END;
+    INC(at)
+  END;
+  IF neg THEN w := -w END;
+  IF over OR (w > MAX(INTEGER)) THEN
+    IF neg THEN v := MIN(INTEGER) ELSE v := MAX(INTEGER) END
+  ELSIF w < MIN(INTEGER) THEN v := MIN(INTEGER)
+  ELSE v := SHORT(w)
+  END;
+  RETURN at > start
+END ScanIntAt;
+
 (* Int(r): the C's conversion of a float to int, which truncates. A
    value outside the int's range, or a NaN, is undefined in the C (on
    x86 it gives MIN(INTEGER)); here it saturates, and a NaN is 0. *)
@@ -279,5 +317,21 @@ BEGIN
   END;
   RETURN i
 END Int;
+
+(* Float(r): r, a result of REAL arithmetic, with a float's precision.
+   The C's float arithmetic rounds each result to a float; on 32-bit
+   x86, poc's REAL arithmetic is the x87's, whose registers keep more
+   precision, which reaches a LONGREAL (Int's parameter, a printed
+   number) unrounded: 0.7 * 240 there is 167.99999..., where the C's
+   is 168.0. Each REAL result that is truncated or printed goes through
+   here, and so is what the C's is on every host. *)
+PROCEDURE Float*(r: REAL): REAL;
+BEGIN RETURN CFloat(r)
+END Float;
+
+(* FloatInt(r): the C's (int) of a float result: Int(Float(r)) *)
+PROCEDURE FloatInt*(r: REAL): INTEGER;
+BEGIN RETURN Int(CFloat(r))
+END FloatInt;
 
 END LoutLibc.

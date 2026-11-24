@@ -311,8 +311,9 @@ why.
 - **Room for what comes after the port.** The port keeps upstream's
   behaviour, but these choices keep Phase 14 open (the research,
   "Beyond the port"):
-  - **Characters are reached through one module** (`LoutChars`):
-    character classes, case, accents and the LCM maps. Nothing else
+  - **Characters are reached through two modules**: `LoutChars`,
+    the character classes, and `LoutMaps`, the LCM maps (each code's
+    name, case, unaccented form and accent; Phase 5). Nothing else
     indexes a 256-entry table by a `CHAR` of a word. Words stay byte
     strings, which is also how UTF-8 would be stored.
   - **Fonts are an abstract record** (`LoutFonts.Font`), with the AFM
@@ -342,6 +343,7 @@ and listed here and in AGENTS.md. Bad input never halts.
 | 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
 | 105 | LoutList | the object graph is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
 | 106 | LoutHooks | an operation a later phase ports (`@Filter`, cross references, reading an environment from a database), reached before that phase |
+| 107 | LoutFonts | an operation of the abstract `Font`, which each kind of font overrides |
 
 ## Testing
 
@@ -704,6 +706,103 @@ is raised with the user before it goes here.
     what the pointer held while it was good. Test:
     `LoutManifestTest` (components 15 and 16, which agree with the
     reference).
+29. **A character code of 256 in an LCM file** (found 2026-11-24,
+    reading z38.c; fixed in Phase 5). `MapLoad` checks a code with
+    `dc > MAX_CHARS`, and error 38.9 says the largest is 256, but the
+    mapping's tables have 256 entries, 0 to 255, so code 256 is
+    written past their ends. polout gives error 38.9 for 256, saying
+    the largest is 255. Test: a case once fonts are found through
+    databases (Phase 9).
+30. **A map with no `;` after it loops for ever** (found 2026-11-24,
+    reading z38.c, and shown with reference 3.41). In an LCM file,
+    `MapLoad` reads each map with `sscanf("%s %[^;];%n")`, which
+    leaves the position unset when the `;` is missing, so it reads
+    the same map again for ever: `200 310 Bogus UC A` hangs the
+    reference. polout ends the line's maps there. In the same loop, a
+    line with a code but no name was taken as having the previous
+    line's name, and its maps were looked for from a position not
+    set; polout takes it as having no name, and no maps. Test:
+    `LoutFontsTest` (`Test.LCM`).
+31. **The kerning tables are too small** (found 2026-11-24, reading
+    z37.c, and shown with reference 3.41 under valgrind). `FontRead`
+    allocates the kern tables from `StartKernPairs`' count: the
+    table of first characters' lists is too small by one when each
+    pair has its own first character, a count of 0 or less (or one
+    smaller than the pairs that follow) gives tables that are
+    written past, and each pair's index into the kern sizes is a
+    byte, which wraps once a font has more than 255 different kern
+    sizes, giving the wrong kern. polout's tables grow as needed and
+    its indexes are `INTEGER`s; error 37.36 is kept, as the C gives
+    it, when the sizes reach a positive count. Test: `LoutFontsTest`
+    (`Test`, 300 kern sizes after `StartKernPairs 0`).
+32. **The ligature table can overflow** (found 2026-11-24, reading
+    z37.c). `ReadCharMetrics` checks the table's length (error 37.2)
+    only after a ligature's characters, not after the character
+    beginning each `L` clause or the 0 that ends each list, so a
+    line of empty clauses (`L ;`) writes past the end of the table.
+    polout's table grows as needed, and error 37.2 comes where the C
+    gives it. Test: `LoutFontsTest` (`Test`, 300 empty clauses).
+33. **The metrics of characters not in a font are not set** (found
+    2026-11-24, reading z37.c). `FontRead` sets the metrics only of
+    the characters in the AFM file, and those of the others are
+    whatever `malloc` gave, which reach the output when such a
+    character's code is used (a character in the mapping but not in
+    the font). polout's are 0. Test: `LoutFontsTest` (`Bogus`).
+34. **`@Mapping { - }` crashes** (found 2026-11-24, reading z37.c and
+    z38.c, and shown with reference 3.41). A `@FontDef` whose
+    `@Mapping` is `-` is given mapping 0, which `MapCharEncoding`
+    and the other mapping functions read from `MapTable[0]`, which is
+    NULL. polout takes mapping 0 as a mapping with no characters
+    (every character's unaccented form being itself), and a font
+    with it as not recoded, since there is no encoding to recode it
+    to. Test: `LoutFontsTest` (`Test Plain`).
+35. **A size change with no font reads font 0** (found 2026-11-24,
+    reading z37.c). When a font size is not a length (warning 37.47)
+    and there is no current font, `FontChange` takes the size of
+    font 0, which does not exist, from `finfo[0]`, which was never
+    set. polout gives fatal error 37.48 ("no current font on which
+    to base size change"), as the C does for a relative size with no
+    font. Test: a case once polout writes output.
+36. **Every packed hyphenation file loses a pattern** (found
+    2026-11-24, reading z36.c, and shown with reference 3.41).
+    `CompressTrie` moves the trie's strings to offset 0, and the
+    string put in last, which is lowest, gets offset 0, which a
+    trie slot reads as empty, so the last pattern or exception read
+    from each `.lh` file is not in its `.lp` file, nor used.
+    polout's packed strings begin with a byte that is not used, so
+    no offset is 0; its `.lp` files differ from the C's in that byte,
+    every string offset (one more) and the lengths, and hold one
+    byte fewer of strings. Each of the 22 `.lp` files polout makes of
+    `data/hyph` was compared with the reference's under that
+    transform (2026-11-24): each is the same but for exactly one
+    entry the reference lost. Tests: the case `hyph-pack` (its
+    expected `tiny.lp` is polout's), and `LoutHyphTest` (Tiny's
+    pattern `f1e`, put in last).
+37. **A 64th language** (found 2026-11-24, reading z43.c).
+    `LanguageDefine` numbers languages from 1 with no limit, but
+    words keep their language in 6 bits and its table of sentence
+    endings has 64 entries (`MAX_LANGUAGE`), so the 64th `langdef`
+    writes past the table and its words are in language 0. polout
+    gives fatal error 43.8 ("too many languages (the most is 63)")
+    at the 64th, a new message. The C's table of names was to double
+    when full but never counted its entries, so it never did (and
+    its rehash would have lost names); polout keeps its 100 chains.
+    Test: the case `langdef-too-many`.
+38. **A hyphenation file with no patterns** (found 2026-11-24,
+    reading z36.c). With no patterns or exceptions, the packed trie
+    has no nodes, and `Hyphenate` reads its first node past the end
+    of what was read. polout hyphenates nothing in such a language.
+    Test: `LoutHyphTest` ("no patterns").
+39. **Ligatures stop the wrong break after punctuation** (found
+    2026-11-24, reading z36.c, and shown with reference 3.41).
+    `Hyphenate` clears the break after a ligature's first character
+    at `rate[p+2]`, `p` counting from the start of the whole word,
+    where the rating counts from its first letter, so after `k`
+    punctuation characters it clears the break `k` places on. The
+    reference breaks `(benef-icent)` and `((beef-less)` inside the
+    `fi` and `fl` ligatures, where it breaks `bene`fi`-cent` alone.
+    polout clears the right one. Test: `LoutHyphTest` ("ligatures
+    after punctuation").
 
 ## Phase 1: The repository, the harness and the spikes [done]
 
@@ -854,6 +953,8 @@ result is written here.
   - Not tested: reading reals (`sscanf("%f")`, z17, z37, z48), and
     i386, whose x87 arithmetic may differ (exact comparisons are made
     on atla only).
+  - i386 did differ (found 2026-11-24, Phase 5): see Phase 5's
+    `LoutLibc.Float`.
 - **Sorting.** Check whether any two lines of the corpus's `.li` and
   sorted `.ld` files compare equal. If any do, check whether a stable
   sort gives glibc `qsort`'s order.
@@ -1248,15 +1349,86 @@ Still to do: nothing.
 - Check each in-place type change against the layouts (the research,
   "The object graph") and record the result here.
 
-## Phase 5: Fonts, characters and languages
+## Phase 5: Fonts, characters and languages [done]
 
 - **Character maps** (z38): the LCM files and encodings.
 - **Fonts** (z37): AFM, sizes, kerning, ligatures, composites,
   `@FontDef`, small capitals.
 - **Languages** (z43) and **hyphenation** (z36): `.lh` to `.lp`
-  (byte-identical with the reference's), and hyphenating words.
-- Unit tests for each, plus a case test of `polout -x` on a copy of the
-  library.
+  (the reference's but for bug 36), and hyphenating words.
+- Unit tests for each. The case test of `polout -x` on a copy of the
+  library moves to Phase 9, since `-x` writes the databases' index
+  files.
+
+State, 2026-11-24 (poc 0.15.0, atla):
+
+- **Character maps** (`LoutMaps`, z38's `MapLoad` and the lookups)
+  and **fonts** (`LoutFonts`, z37, and z38's `MapSmallCaps`, which
+  needs the fonts and so lives there, breaking the C's cycle between
+  z37 and z38) are written. `polout` initializes both and gives
+  their operations to `LoutHooks`.
+- `Font` is abstract (halt 107 for an operation not overridden), and
+  `AfmFont` its one extension, as Design says.
+- Upstream bugs 29 to 35 are fixed. The smaller fixes, which have no
+  number because the C's result was only unset or the limit only a
+  buffer's: an AFM ligature list with no `;` ends at the end of the
+  line, where the C read on past it; names, tags and words have no
+  length limit (the C's fixed buffers of 30 to 512); there are at
+  most 65,535 fonts (error 37.21), where the C's check came only at
+  102,400, after its 16-bit font numbers had wrapped; a number an
+  AFM line lacks is 0, where the C used one it had not set, or the
+  previous line's; blank lines in an extra AFM file are skipped,
+  where the C acted again on the line before; and LCM lines have no
+  length limit (z45's `ReadOneLine` cut them at 510 bytes).
+- `LoutFontsTest` (53 tests) reads Times Base, Slope and TimesCE Base
+  from `data/font` through `@FontDef`s the test writes, with the
+  databases' lookup stubbed until Phase 9, and an AFM file and an LCM
+  file it writes for bugs 29 to 34. Every size it checks was worked
+  out by hand from the AFM files, and `PrintAll` and `Needed` agree
+  with the C's code and with the reference's output for the same
+  fonts. Three expectations first written wrong were the test's:
+  `KPX f i -20`, `ogonek` twice in `LtLatin2.LCM` (the first, 158,
+  is found), and `x`'s width.
+- **Languages** (`LoutLanguages`, z43) and **hyphenation**
+  (`LoutHyph`, z36) are written. The hyphenation module is above the
+  languages and gives them its `ReadHyphTable`, which an initializing
+  run calls from `langdef`, as the C's z43 calls z36. Upstream bugs
+  36 to 39 are fixed. A packed file too short, or whose trie points
+  outside itself, is error 36.17, where the C read on regardless
+  (its case comes in Phase 6, when words are hyphenated);
+  lines and words have no length limit (`MAX_BUFF`, `MAX_WORD`).
+- `LoutHyphTest` (36 tests) defines five languages and hyphenates
+  with lout's English patterns and a small file it writes, from the
+  `.lh` files and again from the `.lp` files made of them. The
+  English breaks agree with the C's rating over the reference's
+  `english.lp`, worked out by a script for each word, and those
+  inside ligatures with the reference's PostScript (2026-11-24). The
+  test's first ligature words were wrong: Times has `fi` and `fl`,
+  not `ff`.
+- 13 new cases, 11 made with the reference: errors 36.1, 36.2, 36.6
+  to 36.10, 36.13, 36.20 and 43.2, a placeholder file, and two
+  marked `differs` (`hyph-pack`, bug 36; `langdef-too-many`, bug 37).
+- poc gives no `NEW` of an array of 0 elements (a runtime error), so
+  the packed trie's nodes are allocated one more than read.
+- **Reals on 32-bit x86** (found 2026-11-24 on yishana and cymoril).
+  poc's `REAL` arithmetic there is the x87's, whose registers keep
+  more precision than a float, and a `REAL` result widened to
+  `LONGREAL` (for `LoutLibc.Int`, or printing) keeps it: `0.7f` of
+  12p was 167.99999..., truncated to 167, where the C's float product
+  is 168.0. `-opt 0` fixed it on OpenBSD but not on NetBSD. Now each
+  `REAL` result that the C truncates or prints goes through
+  `LoutLibc.Float` (or `FloatInt`), which rounds it to a float
+  through a `volatile float` in C: `@Font`'s and `@Break`'s widths
+  (`Fixed`, and the `w`, `b`, `r` and `d` units), the small capitals
+  length and its `@Font` word, `@Scale`'s factors, `@BlankLineScale`,
+  and the centimetres of `PrintLength`. The products with `double`
+  constants (`0.1D0 * w`, `0.9D0 * w`) cannot truncate differently,
+  since those constants are above their true values. New `REAL`
+  arithmetic must do the same. `make test` passes on atla and the six
+  BSD hosts (poc 0.15.0, 2026-11-24).
+- `make test` passes: the unit tests and the 63 cases.
+
+Still to do: nothing.
 
 ## Phase 6: Sizes, breaking and filling
 
@@ -1265,6 +1437,8 @@ Still to do: nothing.
   **adjustment** (z16), **rotation** (z34), **counters** (z32).
 - Cases: one-page documents with no galleys beyond the page, such as
   `@Illustration` under `-EPS`.
+- A case of error 36.17: a packed hyphenation file cut short, read
+  when a word is hyphenated (Phase 5).
 
 ## Phase 7: The PostScript back end and the galley printer
 
