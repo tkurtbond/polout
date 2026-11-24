@@ -1,0 +1,4 @@
+polout file "in.lout":
+     4,1: { expected (after @Include)
+     4,1: symbol @B unknown or misspelt
+     4,4: fatal error: unmatched } not enclosed in anything

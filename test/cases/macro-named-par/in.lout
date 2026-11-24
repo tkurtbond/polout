@@ -1,0 +1,3 @@
+def @A named @X {1} {@X}
+macro @M { @A @X 3 {} }
+@M

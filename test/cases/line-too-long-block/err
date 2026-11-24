@@ -1,0 +1,2 @@
+polout file "in.lout":
+   601,1: fatal error: line is too long (or final newline missing)

@@ -1,0 +1,4 @@
+polout file "in.lout":
+    1,12: symbol @Database not allowed in macro
+    1,28: symbol @Open not allowed in macro
+     2,1: fatal error: exiting now (error in definitions)

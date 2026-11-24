@@ -21,14 +21,28 @@ MODULE polout;
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
    GNU General Public License for more details (COPYING). *)
 
-IMPORT LoutLibc, LoutDiag, F := LoutFiles, C := LoutCommand;
+IMPORT LoutLibc, LoutDiag, N := LoutNodes, F := LoutFiles,
+  S := LoutSymbols, T := LoutTokens, Lex := LoutLex, C := LoutCommand,
+  H := LoutHooks, Predef := LoutPredef, P := LoutParser;
 
-(* One run: what the C's run does, as far as polout does it yet *)
+(* One run: what the C's run does, as far as polout does it yet: the
+   command line, the predefined symbols, and the input read, its
+   definitions into the symbol table *)
 PROCEDURE Run(runNum: INTEGER);
+  VAR t, res: N.Node;
 BEGIN
   LoutDiag.Init;
+  S.Init;
+  Lex.Init;
   F.Init;
   C.Parse(runNum);
+  Predef.Init;
+  S.PushScope(S.startSym, FALSE, FALSE);
+  Lex.Push(F.FirstFile(F.sourceFile), 0, F.sourceFile, 1, FALSE);
+  P.InitParser(C.crossDbName^);
+  t := T.NewToken(N.begin, LoutDiag.none, 0, 0, N.beginPrec, S.startSym);
+  res := H.parse(t, S.startSym, TRUE, TRUE);
+  H.TransferEnd(res);
   LoutDiag.CheckErrorBlocks
 END Run;
 

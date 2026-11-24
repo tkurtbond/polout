@@ -341,6 +341,7 @@ and listed here and in AGENTS.md. Bad input never halts.
 | 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
 | 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
 | 105 | LoutList | the object graph is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
+| 106 | LoutHooks | an operation a later phase ports (`@Filter`, cross references, reading an environment from a database), reached before that phase |
 
 ## Testing
 
@@ -502,9 +503,12 @@ is raised with the user before it goes here.
    externs.h; fixed in Phase 2). `FILE_POS` keeps the line in 20 bits
    and the column in 12, so line 1,048,576 is reported as line 0 (and
    so not at all), and column 4,096 as 0. polout's are `LONGINT`s.
-   Test: `LoutDiagTest` ("FileLine past the C's bit fields"); a case
-   with a line longer than 4,095 bytes and an error past its column
-   4,095 is to come with Phase 3.
+   Test: `LoutDiagTest` ("FileLine past the C's bit fields"). A
+   source line can't reach column 4,096, since z02 makes a line of
+   2,048 or more fatal (2.5, 2.15, 2.21). The line was checked by hand
+   (2026-11-23, Phase 3): after 1,048,580 empty lines, an unmatched
+   `}` is at line 5 for the reference and 1,048,581 for polout. There
+   is no case, since it would need a file of a megabyte.
 5. **A source file found with ".lt" is reopened without it** (found
    2026-11-23, reading z03.c; fixed in Phase 2, no output changes).
    `OpenFile` keeps the name a file was found by, without the ".lt"
@@ -547,7 +551,8 @@ is raised with the user before it goes here.
    file's name in `argv` itself, and every run reads `argv` again, so
    with `-r3` a file named `a.lt.lt` is `a.lt` on the first run and
    `a` on the second. polout reads the arguments once and cuts a copy.
-   Test: a case with such a file once polout reads Lout (Phase 3).
+   Test: a case with such a file once polout writes output, since a
+   second run needs a first that ends well.
 10. **Numbers on the command line** (found 2026-11-23, reading z01.c;
     fixed in Phase 2). `-m` with no number prints an uninitialized
     `long` (the reference printed 140395203448272); polout prints 0.
@@ -558,6 +563,63 @@ is raised with the user before it goes here.
     polout gives the usage message 1.19. Test: `memory-check` is
     `-m12`, which both print the same; the others print only what an
     `int` past its range happens to give, and have no case.
+
+11. **The lexer's buffer is overrun by a long line at a block's end**
+    (found 2026-11-23, reading z02.c and with valgrind; fixed in Phase
+    3). `srcnext` copies the part of the last line cut off at the end
+    of an 8,192-byte block to the `MAX_LINE` (2,048) bytes before its
+    buffer, with no check, so a longer part is written before the
+    buffer's memory, and the line is never reported as too long:
+    valgrind shows the reference's invalid write, and it goes on to a
+    later error. polout leaves a block's room before the buffer, which
+    such a part can't exceed, and gives 2.15 for the line. Test: the
+    case `line-too-long-block` (`differs`).
+12. **A missing `{` after `@Include` re-reads the next token** (found
+    2026-11-23, reading z02.c; fixed in Phase 3). After warning 2.9,
+    the C disposes of the token it read and reads on from just after
+    `@Include`, so the token is read twice: its newlines are counted
+    twice, a macro there is expanded twice, and the buffer may have
+    been read past. polout takes the token it read. Test: the case
+    `include-no-brace-lines` (`differs`; lout puts the next message
+    on line 7 for line 4); `include-no-brace` shows the warning alike.
+13. **An `@Include` name that is not a word is read again as text**
+    (found 2026-11-23, reading z02.c; fixed in Phase 3). After error
+    2.10 the C reads on from just after `@Include`, so the object it
+    rejected is read again as document text. polout reads on after
+    it. Test: the case `include-not-word` (`differs`).
+14. **A precedence overflows** (found 2026-11-23, reference 3.41;
+    fixed in Phase 3). z05 reads a `precedence` clause's digits into
+    an `int` with no check, so `precedence 999999999999999999` wraps
+    and is "too low (10 substituted)". polout stops at the largest
+    precedence, so any number above it is "too high (100
+    substituted)". Test: the case `def-precedence-overflow`
+    (`differs`).
+15. **Smaller bugs fixed in Phase 3 that don't show in output**
+    (found 2026-11-23, reading the C). Tests: none can show them.
+    - z05: an import or extend list before a `macro` with no name is
+      stored in the imports of `nilobj`; polout disposes of it.
+    - z29 `FullSymName` gives only the innermost 20 names of a symbol
+      nested deeper; polout gives all (`LoutSymbolsTest`). It is used
+      in messages about databases (Phase 9).
+    - z08 `ReplaceWithTidy` doesn't clear its static buffer when a
+      word is begun, so after error 8.1 the word made is the last one
+      it made before; polout's is empty.
+    - z02: the `LBR` made for `@Include` with its scope suppressed has
+      no position; polout gives it the word's.
+    - z02 closes standard input at its end, and a later run of `-r`
+      reads it again, closed; glibc gives end of file. polout leaves
+      it open, at its end (the case `runs` showed it: without this
+      polout crashed on run 2).
+16. **`@Verbatim` and `@RawVerbatim` lose the lines after one of 512
+    characters** (found 2026-11-23, reading z02.c; fixed in Phase 3).
+    `LexScanVerbatim` keeps a line in `MAX_BUFF` bytes and drops what
+    is past it with no word, and every newline after it. polout's
+    lines have no limit. Test: a case once polout writes output.
+17. **`check_yield` compares the whole choice with `else`** (found
+    2026-11-23, reading z06.c; fixed in Phase 3), where it means the
+    word being looked at, so `else` among other words in a `@Yield`'s
+    left parameter is never taken as such. Test: a case once polout
+    writes output (`@Case` is Phase 4's).
 
 ## Phase 1: The repository, the harness and the spikes [done]
 
@@ -965,8 +1027,9 @@ Open items from the node graph:
 - **`is_cat_op`** (externs.h) is `(x)<=TJUXTA` where `(x)==TJUXTA`
   is surely meant, so its one use (z06 `Parse`, before a galley
   transfer) skips any token below 110 on the stack, not only the
-  concatenation operators. Decision 15: fixed when z06 is ported, and
-  checked against the corpus.
+  concatenation operators. Decision 15: fixed in Phase 3
+  (`LoutParser`); the check against the corpus waits for galleys
+  (Phase 8), since until then no transfer is made.
 - **`save_style` and the constraint share storage in the C**, and
   `shift_type` and `shift_gap` live inside `save_style`; z08 sets
   them for `HSHIFT` and `VSHIFT` and z16 reads them. Check, when z08
@@ -991,7 +1054,38 @@ Open items from the node graph:
   messages and usage text. `-V` and `-u` match the reference's output
   (done 2026-11-23).
 
-## Phase 3: Reading Lout
+## Phase 3: Reading Lout [done]
+
+State, 2026-11-23 (poc 0.15.0, atla): `LoutChars`, `LoutSymbols`,
+`LoutTokens`, `LoutTidy`, `LoutHooks`, `LoutLex`, `LoutEnv`,
+`LoutDefs`, `LoutParser` and `LoutPredef` written, and `polout` reads
+its source files: it loads the predefined symbols, parses the
+document and stops, writing nothing. `make test` passes the unit tests
+(`LoutSymbolsTest` added) and 50 case tests, 25 of them new: 21 made
+with the reference (errors in definitions, macros, `@Database`,
+`@PrependGraphic`, `@Include`, braces, unknown symbols and lines too
+long) and four `differs` cases (upstream bugs 11 to 14). The same `gmake
+test` passed on the six BSD hosts (alerik, rackhir, artos, yishana,
+jherek, cymoril), 2026-11-23, poc 0.15.0.
+
+- **The library and the manuals parse.** `make lib` (`polout -x` over
+  the library) succeeds, and the slides, the design paper and the
+  Expert's Guide parse without a message, with `-PDF`, `-p` and
+  PostScript, in 0.06 to 0.17 s and 30 to 88 MB each. The User's
+  Guide reaches `@Filter`, which halts with 106 until Phase 12.
+- **Error messages match the reference's** for 18 of 22 tests of
+  bad definitions, 18 of them now cases; of the others, one is
+  upstream bug 14 and three need later phases (a closure's layout,
+  "no current font", and `langdef`'s language table).
+- **The parts a later phase ports are hooks** (`LoutHooks`):
+  procedure variables the parser and lexer call, set to stubs here.
+  The galley transfer's stub returns its galley unchanged as a
+  closure, so the parser undoes the transfer and keeps the galley as
+  an object, which Phase 8 replaces. Cross references, `@Filter` and
+  reading an environment from a database halt with 106 (Halt codes).
+- **Upstream bugs 11 to 17** were found and fixed; bugs 4 and 9 have
+  their tests settled.
+
 
 - **The lexical analyser** (z02): character classes, `@` as a
   letter, longest-match delimiters, the include stack, `@Verbatim`

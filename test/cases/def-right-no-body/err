@@ -1,0 +1,2 @@
+polout file "in.lout":
+    1,16: fatal error: opening left brace or @Begin of @J expected

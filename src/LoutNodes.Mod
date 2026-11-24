@@ -237,6 +237,18 @@ CONST
   child* = 0; parent* = 1;
   colm* = 0; rowm* = 1;
 
+  (* Precedences, of tokens and symbols (externs.h) *)
+  noPrec* = 0; beginPrec* = 1; endPrec* = 2; lbrPrec* = 3; rbrPrec* = 4;
+  vcatPrec* = 5; hcatPrec* = 6; acatPrec* = 7;
+  minPrec* = 10; maxPrec* = 100; defaultPrec* = 100;
+  crossopPrec* = 101; gapPrec* = 102; juxtaPrec* = 103; filterPrec* = 104;
+  forcePrec* = 105;
+
+  (* The C's limits that its messages show *)
+  maxBuff* = 512;    (* MAX_BUFF *)
+  maxWord* = 2048;   (* MAX_WORD *)
+  maxLine* = 2048;   (* MAX_LINE *)
+
   maxFullLength* = 8388607;  (* MAX_FULL_LENGTH, 2^23 - 1 *)
   maxHCopies* = 3;           (* MAX_HCOPIES: Head.headers *)
 

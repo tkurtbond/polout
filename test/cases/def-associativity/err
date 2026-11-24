@@ -1,0 +1,3 @@
+polout file "in.lout":
+    1,22: associativity altered to right
+    1,38: fatal error: exiting now (error in definitions)

@@ -1,0 +1,2 @@
+polout file "in.lout":
+     2,4: fatal error: unmatched } not enclosed in anything

@@ -1,0 +1,2 @@
+def @H precedence 999999999999999999 { x }
+hello

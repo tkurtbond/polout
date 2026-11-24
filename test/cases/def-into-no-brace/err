@@ -1,0 +1,3 @@
+polout file "in.lout":
+    1,13: { expected here
+    1,13: fatal error: exiting now (error in definitions)

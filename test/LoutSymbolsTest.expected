@@ -1,0 +1,13 @@
+ok   - a symbol of the start scope is found
+ok   - an unknown name is not found
+ok   - a local of @A is not found outside it
+ok   - a name within a string is found
+ok   - a local of @A is found inside it
+ok   - an inner symbol hides an outer one
+ok   - an outer symbol is found from inside
+ok   - popping the scope shows the outer symbol
+ok   - FullSymName of 25 levels gives every name
+ok   - FullSymName of a symbol of the start scope
+ok   - a symbol uses what it invokes
+ok   - uses is transitive
+ok   - uses is not symmetric

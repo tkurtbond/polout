@@ -1,0 +1,3 @@
+polout file "in.lout":
+    1,17: left brace expected here in @PrependGraphic declaration
+     2,1: fatal error: exiting now (error in definitions)

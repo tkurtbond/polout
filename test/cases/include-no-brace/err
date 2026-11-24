@@ -1,0 +1,3 @@
+polout file "in.lout":
+    1,10: { expected (after @Include)
+    1,10: fatal error: exiting now (error in definitions)

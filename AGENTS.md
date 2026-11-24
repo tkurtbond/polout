@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-11-23: Phases 1 and 2 are done. The research,
+As of 2026-11-23: Phases 1, 2 and 3 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -42,7 +42,10 @@ The spikes' results (reals, sorting, the node graph, hooks, filters)
 are in PLAN.md's Phase 1.3. Phase 2, the foundations, is done
 (2026-11-23): PLAN.md's Phase 2 says what is written and tested,
 down to z01's command line, with 25 case tests made with the
-reference. Phase 3, reading Lout, is next. Decisions 1–16 are
+reference. Phase 3, reading Lout, is done (2026-11-23): polout
+parses its input, the library and three of the four manuals, and
+passes 50 case tests, 25 of them its syntax errors. Phase 4,
+objects, closures and manifest, is next. Decisions 1–16 are
 answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
@@ -230,3 +233,4 @@ to 99, so polout's start at 100.
 | 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
 | 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
 | 105 | LoutList | the object graph is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
+| 106 | LoutHooks | an operation a later phase ports (`@Filter`, cross references, reading an environment from a database), reached before that phase |

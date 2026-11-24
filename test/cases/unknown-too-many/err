@@ -1,0 +1,28 @@
+polout file "in.lout":
+     1,1: symbol @Unk unknown or misspelt
+     2,1: symbol @Unk unknown or misspelt
+     3,1: symbol @Unk unknown or misspelt
+     4,1: symbol @Unk unknown or misspelt
+     5,1: symbol @Unk unknown or misspelt
+     6,1: symbol @Unk unknown or misspelt
+     7,1: symbol @Unk unknown or misspelt
+     8,1: symbol @Unk unknown or misspelt
+     9,1: symbol @Unk unknown or misspelt
+    10,1: symbol @Unk unknown or misspelt
+    11,1: symbol @Unk unknown or misspelt
+    12,1: symbol @Unk unknown or misspelt
+    13,1: symbol @Unk unknown or misspelt
+    14,1: symbol @Unk unknown or misspelt
+    15,1: symbol @Unk unknown or misspelt
+    16,1: symbol @Unk unknown or misspelt
+    17,1: symbol @Unk unknown or misspelt
+    18,1: symbol @Unk unknown or misspelt
+    19,1: symbol @Unk unknown or misspelt
+    20,1: symbol @Unk unknown or misspelt
+    21,1: symbol @Unk unknown or misspelt
+    22,1: symbol @Unk unknown or misspelt
+    23,1: symbol @Unk unknown or misspelt
+    24,1: symbol @Unk unknown or misspelt
+    25,1: symbol @Unk unknown or misspelt
+    26,1: symbol @Unk unknown or misspelt
+    26,1: fatal error: too many errors (@SysInclude lines missing or out of order?)

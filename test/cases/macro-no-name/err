@@ -1,0 +1,4 @@
+polout file "in.lout":
+     1,7: symbol { previously defined at
+    1,13: macro ignored (opening { is missing)
+    1,13: fatal error: exiting now (error in definitions)

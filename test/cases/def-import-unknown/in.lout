@@ -1,0 +1,2 @@
+def @C import @Nope { y }
+hello

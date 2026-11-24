@@ -1,0 +1,3 @@
+polout file "in.lout":
+    1,12: @Begin not expected here
+     2,1: fatal error: exiting now (error in definitions)

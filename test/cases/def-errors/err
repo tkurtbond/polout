@@ -1,0 +1,3 @@
+polout file "in.lout":
+    1,21: precedence is too low (10 substituted)
+    1,23: fatal error: exiting now (error in definitions)

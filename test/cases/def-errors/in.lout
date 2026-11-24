@@ -1,0 +1,10 @@
+def @A precedence 5 { x }
+def @B associativity middle left x { x }
+def @C import @Nope { y }
+export @Z def @D { a }
+def @E force { b }
+def @F into x { c }
+macro @M { @Begin }
+macro { abc }
+def @G named @P { x } named compulsory @Q { y } right z { z }
+@G @P { a } { b

@@ -1,0 +1,3 @@
+polout file "in.lout":
+    1,16: symbol name @A previously defined at "in.lout" 1,5
+    1,38: fatal error: exiting now (error in definitions)

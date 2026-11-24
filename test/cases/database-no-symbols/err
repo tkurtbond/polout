@@ -1,0 +1,3 @@
+polout file "in.lout":
+    1,11: symbol names missing in @Database declaration
+     2,1: fatal error: exiting now (error in definitions)

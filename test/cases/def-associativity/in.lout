@@ -1,0 +1,2 @@
+def @B associativity middle left x { x }
+hello

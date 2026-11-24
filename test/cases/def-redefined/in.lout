@@ -1,0 +1,2 @@
+def @A {x} def @B extend @A def @C { y }
+hello

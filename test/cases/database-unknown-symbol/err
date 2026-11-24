@@ -1,0 +1,5 @@
+polout file "in.lout":
+    1,11: unknown or misspelt symbol @Nope
+    1,17: symbol names missing in @Database declaration
+    1,19: .ld suffix should be omitted in @Database clause
+     2,1: fatal error: exiting now (error in definitions)
