@@ -275,11 +275,13 @@ BEGIN
   objPrev := prevObj;
   CASE op.kind OF
   | N.gstubInt, N.gstubExt:
+      (* the null closure takes the stub's position, its galley's: the
+         C's had none (upstream bug 57) *)
       H.TransferEnd(PopObj());
-      p1 := L.New(N.nullClos); PushObj(p1);
+      p1 := L.New(N.nullClos); Pos(op, p); p1(N.Item).pos := p; PushObj(p1);
       L.Dispose(op)
   | N.gstubNone:
-      p1 := L.New(N.nullClos); PushObj(p1);
+      p1 := L.New(N.nullClos); Pos(op, p); p1(N.Item).pos := p; PushObj(p1);
       L.Dispose(op)
   | N.nullClos, N.pageLabel, N.beginHeader .. N.background, N.yield,
     N.backend, N.xchar .. N.minus, N.tagged .. N.linkUrl, N.open,

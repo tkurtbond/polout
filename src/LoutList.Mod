@@ -333,6 +333,17 @@ BEGIN
   t := Append(link, x, 1 - dir)
 END MoveLink;
 
+(* MoveLinkAfter(link, p): moves link, a child link, to just after p in
+   p's list: the C's MoveLink(link, NextDown(p), PARENT). That is a
+   macro, which reads NextDown(p) only once link is out of its list, so
+   when link is already just after p it stays there. MoveLink, whose
+   argument is read before, would be given link itself, and would cut
+   link out of every list (a galley search then went round it forever) *)
+PROCEDURE MoveLinkAfter*(link, p: Node);
+BEGIN
+  IF NextDown(p) # link THEN MoveLink(link, NextDown(p), N.parent) END
+END MoveLinkAfter;
+
 (* TransferLinks(start, stop, dest): moves the links from start up to
    but not including stop to just before dest, all on child lists *)
 PROCEDURE TransferLinks*(start, stop, dest: Node);

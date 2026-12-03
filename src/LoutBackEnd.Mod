@@ -7,9 +7,9 @@ MODULE LoutBackEnd;
    The record here is itself the C's null back ends (PS_NullBackEnd,
    Plain_NullBackEnd), which every run but the last uses: each of its
    procedures does nothing but PrintLength. A real back end extends it
-   and overrides them all. Until Phases 10 and 11 bring plain text and
-   PDF, Later stands for their real back ends: it has their flags, and
-   halts with code 106 when it is asked to print a page.
+   and overrides them all. Until Phase 11 brings PDF, Later stands for
+   its real back end: it has its flags, and halts with code 106 when it
+   is asked to print a page.
 
    Also z24's EightBitToPrintForm, for CHAR_OUT = 0, the form in which
    the PostScript and PDF back ends print a character in a string, and
@@ -50,7 +50,7 @@ TYPE
     usesFontMetrics*, colourAvail*: BOOLEAN
   END;
 
-  (* plain text's and PDF's real back ends, until they are ported *)
+  (* PDF's real back end, until it is ported *)
   Later = POINTER TO RECORD (BackEndDesc) END;
 
 VAR
@@ -170,7 +170,7 @@ END LinkURL;
 PROCEDURE (b: BackEnd) LinkCheck*;
 END LinkCheck;
 
-(* Later: a page printed in plain text or PDF *)
+(* Later: a page printed in PDF *)
 
 PROCEDURE (b: Later) PrintBeforeFirstPage*(h, v: INTEGER; label: ARRAY OF CHAR);
 BEGIN HALT(notYet)
@@ -200,7 +200,7 @@ PROCEDURE Null*(code: INTEGER): BackEnd;
 BEGIN NEW(b); SetFlags(b, code); RETURN b
 END Null;
 
-(* The real back end for plain text or PDF, which a later phase ports *)
+(* The real back end for PDF, which Phase 11 ports *)
 PROCEDURE Pending*(code: INTEGER): BackEnd;
   VAR b: Later;
 BEGIN NEW(b); SetFlags(b, code); RETURN b

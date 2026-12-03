@@ -43,6 +43,14 @@ difference not listed here is a bug (PLAN.md, decision 2).
 - **`-m` with no number says 0** (PLAN.md, upstream bug 10), where
   lout says whatever its stack held. Test: none, since lout's number
   differs from run to run.
+- **A line deleted as too wide is placed at its paragraph** (PLAN.md,
+  upstream bug 57). For a line of an unfilled paragraph (`lines
+  @Break` and the like), or one that begins where a galley's stub
+  was, lout's error 23.7, "object deleted (too wide for ...
+  paragraph)", gives whatever position its memory last held: a line
+  of another paragraph or file, or 1,1. polout gives the paragraph's
+  position, or the galley's. Test: `plain-lines-deleted`, where lout
+  gives three lines of one paragraph three positions.
 
 ## Reading Lout
 
@@ -241,3 +249,12 @@ difference not listed here is a bug (PLAN.md, decision 2).
   53). lout writes past the end of its graphics state stack, and
   crashes, at 46 nested `@Graphic`s; polout reports the error. Test:
   `graphic-too-deep`.
+
+## Plain text
+
+- **What ends in the page's last column is printed** (PLAN.md,
+  upstream bug 56). lout's plain-text back end deletes a word or a
+  `@PlainGraphic` fill that ends in the last column of the page, with
+  warning 51.1 or 51.4, as if it were off the page; 51.1 gives
+  whatever position lout's memory held. polout prints it. Test:
+  `plain-last-column`.

@@ -478,8 +478,12 @@ BEGIN
           L.ReplaceNode(res, x)
         END;
 
-        (* the line up to g, appended to res *)
+        (* the line up to g, appended to res, at the paragraph's
+           position, as FillObject's lines are. The C's had none, so a
+           message about it (23.7, "object deleted") gave whatever
+           position recycled memory held (upstream bug 57) *)
         newLine := L.New(N.acat); nl := newLine(N.Object);
+        nl.pos := o.pos;
         L.TransferLinks(L.NextDown(x), L.Up(g), newLine);
         nl.saveStyle := o.saveStyle;
         nl.adjustCat := o.saveStyle.padjust;

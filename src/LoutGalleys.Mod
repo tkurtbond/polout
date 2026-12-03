@@ -1400,7 +1400,7 @@ BEGIN
         (* to just before the target that failed *)
         L.MoveLink(L.Up(hdIndex), L.Up(targetIndex), N.parent)
       ELSE  (* to just after it *)
-        L.MoveLink(L.Up(hdIndex), L.NextDown(L.Up(targetIndex)), N.parent)
+        L.MoveLinkAfter(L.Up(hdIndex), L.Up(targetIndex))
       END
     | goSuspend:
       y(N.Item).blocked := TRUE;
@@ -2899,20 +2899,24 @@ BEGIN
       END
     END;
 
-    (* a token for the new target *)
+    (* a token for the new target. The C's has no position, and the
+       NULL_CLOS that Reduce makes for it none of its own, so a message
+       about the paragraph that begins with it (23.7, "object deleted")
+       gave whatever position recycled memory held (upstream bug 57);
+       here each has the galley's *)
     IF (target = NIL) OR target(N.Object).actual(N.Object).externalVer THEN
-      res := T.NewToken(N.gstubExt, D.none, 0, 0, prec, NIL)
+      res := T.NewToken(N.gstubExt, x(N.Item).pos, 0, 0, prec, NIL)
     ELSE
       C.Constrained(Actual(target), c, N.rowm, why);
       IF N.Constrained(c) THEN
         D.Begin(18, 4, "right parameter of %s is vertically constrained",
           D.fatal, target(N.Item).pos);
         Sym(xsym); D.End
-      ELSE res := T.NewToken(N.gstubInt, D.none, 0, 0, prec, NIL)
+      ELSE res := T.NewToken(N.gstubInt, x(N.Item).pos, 0, 0, prec, NIL)
       END
     END
   ELSE
-    res := T.NewToken(N.gstubNone, D.none, 0, 0, prec, NIL)
+    res := T.NewToken(N.gstubNone, x(N.Item).pos, 0, 0, prec, NIL)
   END;
   L.DisposeObject(holdEnv);
   RETURN res
@@ -2944,7 +2948,7 @@ BEGIN
       END;
       DetachGalley(y);
       index := L.Parent(L.Up(y));
-      L.MoveLink(L.Up(index), L.NextDown(startSearch), N.parent);
+      L.MoveLinkAfter(L.Up(index), startSearch);
       L.Link(tinners, index)
     END;
     FlushInners(tinners, NIL)

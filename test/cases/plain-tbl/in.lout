@@ -1,0 +1,28 @@
+@SysInclude { tbl }
+@SysInclude { doc }
+@Doc @Text @Begin
+@CD @Tbl
+    rule { yes }
+    aformat { @Cell A | @Cell B | @Cell C }
+    bformat { @Cell A | @Cell B }
+{
+@Rowa A { Johnson suddenly uttered, in a strong determined tone, an
+apophegm, at which many will start:  `Patriotism is the last refuge of a
+scoundrel.' } B { Johnson suddenly uttered, in a strong determined tone, an
+apophegm, at which many will start:  `Patriotism is the last refuge of a
+scoundrel.' } C { Short. }
+@Rowb A { One } B { Two }
+}
+@DP
+@Tbl
+    ruleplainchar { - }
+    marginright { 1s }
+    marginbelow { 1f }
+    aformat { @Cell rulebelow { yes } A | @Cell rulebelow { yes } B }
+{
+@Rowa A { Name } B { Value }
+@Rowa A { width } B { 1s }
+}
+@DP
+After the tables.
+@End @Text

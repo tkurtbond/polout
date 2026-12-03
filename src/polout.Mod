@@ -27,16 +27,18 @@ IMPORT LoutLibc, LoutDiag, N := LoutNodes, F := LoutFiles,
   E := LoutEnv, Col := LoutColour, Maps := LoutMaps, Fonts := LoutFonts,
   Lang := LoutLanguages, Hyph := LoutHyph, Time := LoutTime, Db := LoutDb,
   OIO := LoutObjectIO, B := LoutBackEnd, PS := LoutPostScript,
+  Plain := LoutPlain,
   Gall := LoutGalleys, Cross := LoutCross, Opt := LoutOptimize;
 
 (* The back end: the real one on the last run, which writes the output,
-   and a null one before it, as the C's PS_NullBackEnd for PostScript
-   and PDF alike *)
+   and a null one before it: the C's Plain_NullBackEnd for plain text,
+   and its PS_NullBackEnd for PostScript and PDF alike *)
 PROCEDURE SelectBackEnd(runNum: INTEGER);
   VAR b: B.BackEnd;
 BEGIN
   IF runNum = C.runs THEN
     IF C.backEnd = C.postScript THEN b := PS.New()
+    ELSIF C.backEnd = C.plain THEN b := Plain.New()
     ELSE b := B.Pending(C.backEnd)
     END
   ELSIF C.backEnd = C.plain THEN b := B.Null(C.plain)

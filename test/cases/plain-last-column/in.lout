@@ -1,0 +1,13 @@
+@Include { mydoc }
+@Doc @Text @Begin
+@LP
+abcdefghij abcdefghi
+@LP
+abcdefghijklmnopqrs
+@LP
+abcdefghijklmnopqrst
+@LP
+"=" @PlainGraphic { 20s @Wide 1f @High {} }
+@LP
+18.6s @Wide {} | Q
+@End @Text

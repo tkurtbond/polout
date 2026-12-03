@@ -1,0 +1,9 @@
+  @SysInclude { langdefs }
+  @SysInclude { bsf }
+  @SysInclude { dsf }
+  @SysInclude { bookf }
+@Use { @BasicSetup }
+@Use { @DocumentSetup @MakeIndex { Yes } }
+@Use { @BookSetup }
+@SysDatabase @FontDef  { fontdefs }
+@SysDatabase @RefStyle { refstyle }

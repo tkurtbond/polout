@@ -1,0 +1,13 @@
+polout file "in.lout":
+   13,46: unmatched { (inserted })
+    23,1: @End @Section replaced by @End @Begin to match @Begin at "in.lout" 12,1
+     2,1: unresolved cross reference @Runner&&following
+   14,21: 0.4c object too high for 0.1c space; will try elsewhere
+   14,21: galley @Disp deleted from here (no target)
+     9,1: unresolved cross reference @ChapterList&&10.1148.in.lout.1
+     9,1: unresolved cross reference @ChapterList&&10.1148.in.lout.1
+     9,1: unresolved cross reference @ChapterList&&10.1148.in.lout.1
+     9,1: unresolved cross reference @ChapterList&&10.1148.in.lout.1
+     9,1: unresolved cross reference @ChapterList&&10.1148.in.lout.1
+     9,1: unresolved cross reference @ChapterList&&10.1148.in.lout.1
+    13,5: galley @Disp deleted from here (no target)

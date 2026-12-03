@@ -1,0 +1,13 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@LP
+@ID @OneRow @F {
+"def @Sort"
+"Macbeth was very ambitious.  This led him to wish to become king of Scotland and more"
+}
+@LP
+@QD lines @Break {
+short
+"A line far too long for the column it is in, which plain text cannot scale down to fit"
+}
+@End @Text

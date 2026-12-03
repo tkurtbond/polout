@@ -1,0 +1,24 @@
+@Include { mybook }
+@Book
+    @Title { A User's Guide to the
+}
+    @Edition { Version 3.41
+June 2023 }
+    @Publisher {
+}
+@Chapter
+@Begin
+@BeginSections
+@Begin
+@CD @Box margin { 1.3c } 7.0c @Wide 9c @High {
+@Display @Heading { Introduction by W. J. Harvey }
+For Virginia Woolf, @I Middlemarch was `the magnificent book
+which for all its imperfections is one of the few English novels
+@PP
+She was, no doubt, thinking of George Eliot's unblinking but
+compassionate delineation of her characters, of the subtlety of
+psychological analysis and the maturity of moral comment which
+underlie this complex and varied novel of English provincial
+life in the early nineteenth century.
+@End @Section
+@End @Chapter

@@ -1,0 +1,19 @@
+@SysInclude { langdefs }
+@SysInclude { bsf }
+@SysInclude { dsf }
+@SysInclude { docf }
+@Use { @BasicSetup }
+@Use { @DocumentSetup
+  @PageType { Other }
+  @PageWidth { 20s }
+  @PageHeight { 12f }
+  @TopMargin { 1f }
+  @FootMargin { 1f }
+  @OddLeftMargin { 0s }
+  @OddRightMargin { 0s }
+  @EvenLeftMargin { 0s }
+  @EvenRightMargin { 0s }
+}
+@Use { @OrdinarySetup }
+@SysDatabase @FontDef { fontdefs }
+@SysDatabase @RefStyle { refstyle }

@@ -391,7 +391,7 @@ and listed here and in AGENTS.md. Bad input never halts.
 | 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
 | 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
 | 105 | LoutList and most others | the object graph, or another structure (the scope stack, the font tree), is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
-| 106 | LoutHooks, LoutBackEnd | an operation a later phase ports (`@Filter`; plain text and PDF output), reached before that phase |
+| 106 | LoutHooks, LoutBackEnd | an operation a later phase ports (`@Filter`; PDF output), reached before that phase |
 | 107 | LoutFonts | an operation of the abstract `Font`, which each kind of font overrides |
 
 ## Testing
@@ -1011,6 +1011,34 @@ is raised with the user before it goes here.
     that position's file. polout halted here (`FileName` of file 0);
     it now gives the closure the cross reference's position. Test:
     `db-retrieve`; under `-s` the tag does not show in output.
+56. **Plain text deletes what ends in a page's last column** (found
+    2026-12-03, polout's plain-text cases). z51.c's `Plain_PrintWord`
+    keeps a word only if `h + len < hsize`, and `Plain_PrintPlainGraphic`
+    a fill only if `stoph < hsize`, where the column after the word or
+    fill may be `hsize`: so a word or fill that ends in the last column
+    is deleted, with warning 51.1 or 51.4. Warning 51.1's position is
+    `word_save_mark`'s, which nothing sets there, so lout prints
+    whatever its memory holds. polout tests `<=`, and gives the word's
+    own position. Test: `plain-last-column` (differs), whose words
+    of 20 characters and fill of 20 columns, in a page 20 columns wide,
+    lout deletes.
+57. **Lines deleted as too wide have no position** (found 2026-12-03,
+    comparing the manuals in plain text). Error 23.7, "object deleted
+    (too wide for ... paragraph)", gives the position of the line, and
+    two kinds of line have none: the `ACAT` z12.c's `MinSize` makes for
+    each line of an unfilled paragraph (`lines @Break` and the like),
+    and the `NULL_CLOS` that z06.c's `Reduce` makes for a galley's stub
+    token (`GSTUB_EXT`, `GSTUB_INT` or `GSTUB_NONE`, which z18.c's
+    `TransferBegin` makes with `no_fpos`). Both are made with `New`, so
+    the position is what recycled memory held:
+    lout's messages name a line of another paragraph or file, or 1,1.
+    polout gives each the position of its paragraph or of the stub's
+    galley. Tests: `plain-lines-deleted` (differs), where lout gives
+    three lines deleted from one paragraph three different positions
+    (4,1, 7,1 and 6,13; polout 7,1 for each), and `plain-overfull-line`,
+    where lout's positions happen to be right. In the expert's and
+    design manuals in plain text these are the only messages that
+    differ, with 51.1's (bug 56).
 
 ## Phase 1: The repository, the harness and the spikes [done]
 
@@ -1862,11 +1890,52 @@ State, 2026-12-03 (poc 0.16.0, atla):
 - `make test` passes (91 of 91) on atla, and on the six BSD hosts (88
   of 88, 3 skipped), 2026-12-03.
 
-## Phase 10: Plain text
+## Phase 10: Plain text [done]
 
 - **The plain-text back end** (z51): `-p` and `-P`, with character
   sizes.
 - Cases from the User's Guide, section 3.6 and its tables.
+
+State, 2026-12-03 (poc 0.16.0, atla):
+
+- **`LoutPlain`** is z51's real back end: a page of characters, each
+  word written where it falls, printed top line first without
+  trailing spaces, with a form feed between pages under `-P`. Its
+  REAL arithmetic is the C's, float quotients through
+  `LoutLibc.Float`. `-EPS` with `-p` or `-P` reaches the C's
+  `assert` in `Plain_PrintInitialize`, so it gives the C's message
+  (1.2, status 1) rather than halting; the procedures the back end's
+  flags keep the printer from calling halt (105). `LoutBackEnd`'s
+  stand-in (`Later`, 106) is now PDF's alone.
+- **Upstream bugs 56 and 57 are fixed**: what ends in a page's last
+  column is printed, and lines deleted as too wide get their
+  paragraph's position.
+- **A porting bug, found by the User's Guide in plain text**: the C's
+  `MoveLink(link, x, dir)` is a macro that reads `x` only after
+  cutting `link` out of its list, so `MoveLink(link, NextDown(p),
+  PARENT)` with `link` already just after `p` leaves it there.
+  Oberon reads the argument first; given `link` itself, `MoveLink`
+  cut it out of every list, and `SearchGalley` went round forever
+  (z19.c's `AttachGalley` rejecting a galley; z18.c's
+  `TransferComponent` and `TransferEnd`, polout's `FlushWidowed`).
+  Both sites now call `LoutList.MoveLinkAfter`. The other macros taking an argument
+  that a side effect could change (`Link`, `ReplaceNode`,
+  `TransferLinks`, `MergeNode`) were checked: none reads one changed
+  by its own work. Test: `plain-galley-reject`, a reduced User's
+  Guide.
+- **New cases**, 11, 102 in all: `plain-doc` (a document's fonts,
+  sizes, lists, footnotes and contents, 2 runs), `plain-unpaginated`
+  (2 runs), `plain-formfeed` (`-P`), `plain-sizes` (`-p` with
+  character sizes), `plain-tbl` (a table with rules), `plain-graphic`
+  (`@PlainGraphic`, and graphics plain text omits), `plain-eps`,
+  `plain-galley-reject`, `plain-last-column` (bug 56),
+  `plain-overfull-line` and `plain-lines-deleted` (bug 57).
+- **The corpus**: the slides in plain text are the same as the
+  reference's; the design and expert manuals' text is the same, and
+  their messages differ only by bugs 56 and 57; the User's Guide
+  halts (106) at its first `@Filter` (Phase 12).
+- `make test` passes (102 of 102) on atla, and on the six BSD hosts
+  (99 of 99, 3 skipped), 2026-12-03.
 
 ## Phase 11: PDF
 

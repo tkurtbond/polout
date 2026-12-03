@@ -1,0 +1,157 @@
+00 @VERSION@ database index file
+00symbol 1 @BasicSetup @DocumentSetup @TheoremCounterMarker
+00symbol 10 @BasicSetup @DocumentSetup @FigureCounterMarker
+00symbol 11 @BasicSetup @DocumentSetup @TablePrefixMarker
+00symbol 12 @BasicSetup @DocumentSetup @TableCounterMarker
+00symbol 13 @BasicSetup @DocumentSetup @FloaterPrefixMarker
+00symbol 14 @BasicSetup @DocumentSetup @FloaterCounterMarker
+00symbol 15 @BasicSetup @DocumentSetup @FootNoteCounterMarker
+00symbol 16 @BasicSetup @DocumentSetup @Runner
+00symbol 17 @BasicSetup @DocumentSetup @FootNote
+00symbol 18 @BasicSetup @NumberMarker
+00symbol 2 @BasicSetup @DocumentSetup @DefinitionCounterMarker
+00symbol 3 @BasicSetup @DocumentSetup @ClaimCounterMarker
+00symbol 4 @BasicSetup @DocumentSetup @PropositionCounterMarker
+00symbol 5 @BasicSetup @DocumentSetup @LemmaCounterMarker
+00symbol 6 @BasicSetup @DocumentSetup @CorollaryCounterMarker
+00symbol 7 @BasicSetup @DocumentSetup @ExampleCounterMarker
+00symbol 8 @BasicSetup @NumDispCounterMarker
+00symbol 9 @BasicSetup @DocumentSetup @FigurePrefixMarker
+1&9.2874.in.lout.1	0	00001	0	1	in.lout
+10&9.3785.in.lout.1	0	00010	1383	102	in.lout
+11&9.4023.in.lout.1	0	00011	1465	109	in.lout
+12&9.4031.in.lout.1	0	00012	1544	116	in.lout
+13&9.4259.in.lout.1	0	00013	1625	123	in.lout
+14&9.4267.in.lout.1	0	00014	1706	130	in.lout
+15&9.1565.in.lout.1	0	00015	1789	137	in.lout
+15&9.1565.in.lout.10	0	00074	7148	520	in.lout
+15&9.1565.in.lout.11	0	00077	7469	537	in.lout
+15&9.1565.in.lout.12	0	00080	7794	554	in.lout
+15&9.1565.in.lout.13	0	00083	8119	571	in.lout
+15&9.1565.in.lout.14	0	00086	8444	588	in.lout
+15&9.1565.in.lout.15	0	00089	8769	605	in.lout
+15&9.1565.in.lout.16	0	00092	9094	622	in.lout
+15&9.1565.in.lout.17	0	00095	9419	639	in.lout
+15&9.1565.in.lout.18	0	00098	9744	656	in.lout
+15&9.1565.in.lout.19	0	00101	10069	673	in.lout
+15&9.1565.in.lout.2	0	00050	4588	384	in.lout
+15&9.1565.in.lout.20	0	00104	10395	690	in.lout
+15&9.1565.in.lout.21	0	00107	10721	707	in.lout
+15&9.1565.in.lout.22	0	00110	11047	724	in.lout
+15&9.1565.in.lout.23	0	00113	11373	741	in.lout
+15&9.1565.in.lout.24	0	00116	11699	758	in.lout
+15&9.1565.in.lout.25	0	00119	12025	775	in.lout
+15&9.1565.in.lout.26	0	00122	12351	792	in.lout
+15&9.1565.in.lout.27	0	00125	12677	809	in.lout
+15&9.1565.in.lout.28	0	00128	13003	826	in.lout
+15&9.1565.in.lout.29	0	00131	13329	843	in.lout
+15&9.1565.in.lout.3	0	00053	4908	401	in.lout
+15&9.1565.in.lout.30	0	00134	13655	860	in.lout
+15&9.1565.in.lout.31	0	00137	13981	877	in.lout
+15&9.1565.in.lout.4	0	00056	5228	418	in.lout
+15&9.1565.in.lout.5	0	00059	5548	435	in.lout
+15&9.1565.in.lout.6	0	00062	5868	452	in.lout
+15&9.1565.in.lout.7	0	00065	6188	469	in.lout
+15&9.1565.in.lout.8	0	00068	6508	486	in.lout
+15&9.1565.in.lout.9	0	00071	6828	503	in.lout
+15&9.1591.in.lout.1	0	00049	1789	137	in.lout
+15&9.1591.in.lout.10	0	00076	7148	520	in.lout
+15&9.1591.in.lout.11	0	00079	7469	537	in.lout
+15&9.1591.in.lout.12	0	00082	7794	554	in.lout
+15&9.1591.in.lout.13	0	00085	8119	571	in.lout
+15&9.1591.in.lout.14	0	00088	8444	588	in.lout
+15&9.1591.in.lout.15	0	00091	8769	605	in.lout
+15&9.1591.in.lout.16	0	00094	9094	622	in.lout
+15&9.1591.in.lout.17	0	00097	9419	639	in.lout
+15&9.1591.in.lout.18	0	00100	9744	656	in.lout
+15&9.1591.in.lout.19	0	00103	10069	673	in.lout
+15&9.1591.in.lout.2	0	00052	4588	384	in.lout
+15&9.1591.in.lout.20	0	00106	10395	690	in.lout
+15&9.1591.in.lout.21	0	00109	10721	707	in.lout
+15&9.1591.in.lout.22	0	00112	11047	724	in.lout
+15&9.1591.in.lout.23	0	00115	11373	741	in.lout
+15&9.1591.in.lout.24	0	00118	11699	758	in.lout
+15&9.1591.in.lout.25	0	00121	12025	775	in.lout
+15&9.1591.in.lout.26	0	00124	12351	792	in.lout
+15&9.1591.in.lout.27	0	00127	12677	809	in.lout
+15&9.1591.in.lout.28	0	00130	13003	826	in.lout
+15&9.1591.in.lout.29	0	00133	13329	843	in.lout
+15&9.1591.in.lout.3	0	00055	4908	401	in.lout
+15&9.1591.in.lout.30	0	00136	13655	860	in.lout
+15&9.1591.in.lout.4	0	00058	5228	418	in.lout
+15&9.1591.in.lout.5	0	00061	5548	435	in.lout
+15&9.1591.in.lout.6	0	00064	5868	452	in.lout
+15&9.1591.in.lout.7	0	00067	6188	469	in.lout
+15&9.1591.in.lout.8	0	00070	6508	486	in.lout
+15&9.1591.in.lout.9	0	00073	6828	503	in.lout
+16&9.966.in.lout.1	0	00048	4519	378	in.lout
+16&9.966.in.lout.2	0	00016	1949	150	in.lout
+16&9.966.in.lout.3	0	00047	4450	372	in.lout
+17&9.1591.in.lout.1	0	00017	2015	156	in.lout
+17&9.1591.in.lout.10	0	00026	2791	225	in.lout
+17&9.1591.in.lout.11	0	00027	2870	232	in.lout
+17&9.1591.in.lout.12	0	00028	2949	239	in.lout
+17&9.1591.in.lout.13	0	00029	3028	246	in.lout
+17&9.1591.in.lout.14	0	00030	3107	253	in.lout
+17&9.1591.in.lout.15	0	00031	3186	260	in.lout
+17&9.1591.in.lout.16	0	00032	3265	267	in.lout
+17&9.1591.in.lout.17	0	00033	3344	274	in.lout
+17&9.1591.in.lout.18	0	00034	3423	281	in.lout
+17&9.1591.in.lout.19	0	00035	3502	288	in.lout
+17&9.1591.in.lout.2	0	00018	2175	169	in.lout
+17&9.1591.in.lout.20	0	00036	3581	295	in.lout
+17&9.1591.in.lout.21	0	00037	3660	302	in.lout
+17&9.1591.in.lout.22	0	00038	3739	309	in.lout
+17&9.1591.in.lout.23	0	00039	3818	316	in.lout
+17&9.1591.in.lout.24	0	00040	3897	323	in.lout
+17&9.1591.in.lout.25	0	00041	3976	330	in.lout
+17&9.1591.in.lout.26	0	00042	4055	337	in.lout
+17&9.1591.in.lout.27	0	00043	4134	344	in.lout
+17&9.1591.in.lout.28	0	00044	4213	351	in.lout
+17&9.1591.in.lout.29	0	00045	4292	358	in.lout
+17&9.1591.in.lout.3	0	00019	2252	176	in.lout
+17&9.1591.in.lout.30	0	00046	4371	365	in.lout
+17&9.1591.in.lout.4	0	00020	2329	183	in.lout
+17&9.1591.in.lout.5	0	00021	2406	190	in.lout
+17&9.1591.in.lout.6	0	00022	2483	197	in.lout
+17&9.1591.in.lout.7	0	00023	2560	204	in.lout
+17&9.1591.in.lout.8	0	00024	2637	211	in.lout
+17&9.1591.in.lout.9	0	00025	2714	218	in.lout
+18&9.1591.in.lout.1	0	00051	4781	394	in.lout
+18&9.1591.in.lout.10	0	00078	7665	547	in.lout
+18&9.1591.in.lout.11	0	00081	7990	564	in.lout
+18&9.1591.in.lout.12	0	00084	8315	581	in.lout
+18&9.1591.in.lout.13	0	00087	8640	598	in.lout
+18&9.1591.in.lout.14	0	00090	8965	615	in.lout
+18&9.1591.in.lout.15	0	00093	9290	632	in.lout
+18&9.1591.in.lout.16	0	00096	9615	649	in.lout
+18&9.1591.in.lout.17	0	00099	9940	666	in.lout
+18&9.1591.in.lout.18	0	00102	10265	683	in.lout
+18&9.1591.in.lout.19	0	00105	10591	700	in.lout
+18&9.1591.in.lout.2	0	00054	5101	411	in.lout
+18&9.1591.in.lout.20	0	00108	10917	717	in.lout
+18&9.1591.in.lout.21	0	00111	11243	734	in.lout
+18&9.1591.in.lout.22	0	00114	11569	751	in.lout
+18&9.1591.in.lout.23	0	00117	11895	768	in.lout
+18&9.1591.in.lout.24	0	00120	12221	785	in.lout
+18&9.1591.in.lout.25	0	00123	12547	802	in.lout
+18&9.1591.in.lout.26	0	00126	12873	819	in.lout
+18&9.1591.in.lout.27	0	00129	13199	836	in.lout
+18&9.1591.in.lout.28	0	00132	13525	853	in.lout
+18&9.1591.in.lout.29	0	00135	13851	870	in.lout
+18&9.1591.in.lout.3	0	00057	5421	428	in.lout
+18&9.1591.in.lout.30	0	00138	14177	887	in.lout
+18&9.1591.in.lout.4	0	00060	5741	445	in.lout
+18&9.1591.in.lout.5	0	00063	6061	462	in.lout
+18&9.1591.in.lout.6	0	00066	6381	479	in.lout
+18&9.1591.in.lout.7	0	00069	6701	496	in.lout
+18&9.1591.in.lout.8	0	00072	7021	513	in.lout
+18&9.1591.in.lout.9	0	00075	7342	530	in.lout
+2&9.2933.in.lout.1	0	00002	218	17	in.lout
+3&9.2988.in.lout.1	0	00003	366	27	in.lout
+4&9.3043.in.lout.1	0	00004	504	37	in.lout
+5&9.3098.in.lout.1	0	00005	654	47	in.lout
+6&9.3153.in.lout.1	0	00006	792	57	in.lout
+7&9.3208.in.lout.1	0	00007	938	67	in.lout
+8&4.1475.in.lout.1	0	00008	1080	77	in.lout
+9&9.3777.in.lout.1	0	00009	1303	95	in.lout

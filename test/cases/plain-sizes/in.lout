@@ -1,0 +1,10 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@Display 8c @Wide { abc def ghi jkl mno pqr stu vwx yz abcd efgh ijkl mnop }
+@DP
+1i @High { x }
+@DP
+"*" @PlainGraphic { 2c @Wide 1c @High {} }
+@DP
+"ab" @PlainGraphic { 5s @Wide 3f @High {} } |1s "-=" @PlainGraphic { 3s @Wide 2f @High {} }
+@End @Text

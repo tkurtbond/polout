@@ -1,0 +1,66 @@
+
+
+
+
+
+
+
+                                   Plain text
+
+          Any document that can be produced by Lout in PostScript can
+          be produced in plain text as well(1), with fonts, sizes and
+          size changes all ignored, and no underlines.
+
+          o    A bullet: o, a star: *, a dagger: +.
+
+          o    Quotes: ``double'' and `single', and dashes -- and ---.
+
+
+
+
+
+          o                 and    objects are not printed, but
+               unit scale and zero rotation are.
+
+
+                       2
+          A superscript  and a subscripti are placed as well as they
+          can be, and so is a margin note.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          ----------
+          (1)By adding -p to the command line.
+
+
+
+
+
+

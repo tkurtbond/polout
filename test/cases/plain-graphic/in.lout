@@ -1,0 +1,10 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+"" @PlainGraphic { 4s @Wide 2f @High {} }
+@LP
+{ a b } @PlainGraphic { 4s @Wide 2f @High {} }
+@LP
+"#" @PlainGraphic { 4s @Wide 2f @High {} } and after it
+@LP
+@Box { boxed } and @CurveBox { curved } and 2s @Wide @Graphic { 0 0 moveto xsize ysize lineto stroke }
+@End @Text

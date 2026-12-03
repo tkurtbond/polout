@@ -1,0 +1,4 @@
+polout file "in.lout":
+    9,65: paragraph deleted (assigned width 1.20f is too narrow)
+     3,1: left parameter of @PlainGraphic must be a non-empty word
+     5,3: left parameter of @PlainGraphic must be a simple word

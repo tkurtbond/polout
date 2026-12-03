@@ -1,0 +1,13 @@
+@SysInclude { doc }
+def @Code right x
+{ { Helvetica Base -1p } @Font lines @Break x }
+@Doc @Text @Begin
+Each line too wide is deleted, at the paragraph's position.
+@ID @OneRow @Code {
+"Macbeth was very ambitious.  This led him to wish to become king of"
+"short"
+"Scotland.  The witches told him that this wish of his would come true.  The"
+"king of Scotland at this time was Duncan.  Encouraged by his wife, Macbeth"
+"also short"
+}
+@End @Text

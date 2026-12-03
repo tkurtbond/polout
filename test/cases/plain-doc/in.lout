@@ -1,0 +1,17 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@Display @Heading { Plain text }
+Any document that can be produced by Lout in PostScript can be produced
+in plain text as well{@FootNote { By adding @I -p to the command line. }},
+with @B { fonts }, @I { sizes } and {Helvetica Base +4p} @Font { size
+changes } all ignored, and @Underline { no underlines }.
+@BulletList
+@LI { A bullet: @Bullet, a star: @Star, a dagger: @Dagger. }
+@LI { Quotes: ``double'' and `single', and dashes -- and ---. }
+@LI { 2 @Scale { scaled } and 90d @Rotate { rotated } objects are not
+printed, but 1 @Scale { unit scale } and 0d @Rotate { zero rotation } are. }
+@EndList
+@LP
+A superscript{@Sup 2} and a subscript{@Sub i} are placed as well as
+they can be, and so is a margin note @RightNote { note }.
+@End @Text

@@ -1,0 +1,36 @@
+@SysInclude { doc }
+@Document
+    @Unpaginated { Yes }
+//
+@Text @Begin
+@PP Paragraph 1, in one stream with no page breaks{@FootNote { Footnote 1. }}, long enough to run past one page.
+@PP Paragraph 2, in one stream with no page breaks{@FootNote { Footnote 2. }}, long enough to run past one page.
+@PP Paragraph 3, in one stream with no page breaks{@FootNote { Footnote 3. }}, long enough to run past one page.
+@PP Paragraph 4, in one stream with no page breaks{@FootNote { Footnote 4. }}, long enough to run past one page.
+@PP Paragraph 5, in one stream with no page breaks{@FootNote { Footnote 5. }}, long enough to run past one page.
+@PP Paragraph 6, in one stream with no page breaks{@FootNote { Footnote 6. }}, long enough to run past one page.
+@PP Paragraph 7, in one stream with no page breaks{@FootNote { Footnote 7. }}, long enough to run past one page.
+@PP Paragraph 8, in one stream with no page breaks{@FootNote { Footnote 8. }}, long enough to run past one page.
+@PP Paragraph 9, in one stream with no page breaks{@FootNote { Footnote 9. }}, long enough to run past one page.
+@PP Paragraph 10, in one stream with no page breaks{@FootNote { Footnote 10. }}, long enough to run past one page.
+@PP Paragraph 11, in one stream with no page breaks{@FootNote { Footnote 11. }}, long enough to run past one page.
+@PP Paragraph 12, in one stream with no page breaks{@FootNote { Footnote 12. }}, long enough to run past one page.
+@PP Paragraph 13, in one stream with no page breaks{@FootNote { Footnote 13. }}, long enough to run past one page.
+@PP Paragraph 14, in one stream with no page breaks{@FootNote { Footnote 14. }}, long enough to run past one page.
+@PP Paragraph 15, in one stream with no page breaks{@FootNote { Footnote 15. }}, long enough to run past one page.
+@PP Paragraph 16, in one stream with no page breaks{@FootNote { Footnote 16. }}, long enough to run past one page.
+@PP Paragraph 17, in one stream with no page breaks{@FootNote { Footnote 17. }}, long enough to run past one page.
+@PP Paragraph 18, in one stream with no page breaks{@FootNote { Footnote 18. }}, long enough to run past one page.
+@PP Paragraph 19, in one stream with no page breaks{@FootNote { Footnote 19. }}, long enough to run past one page.
+@PP Paragraph 20, in one stream with no page breaks{@FootNote { Footnote 20. }}, long enough to run past one page.
+@PP Paragraph 21, in one stream with no page breaks{@FootNote { Footnote 21. }}, long enough to run past one page.
+@PP Paragraph 22, in one stream with no page breaks{@FootNote { Footnote 22. }}, long enough to run past one page.
+@PP Paragraph 23, in one stream with no page breaks{@FootNote { Footnote 23. }}, long enough to run past one page.
+@PP Paragraph 24, in one stream with no page breaks{@FootNote { Footnote 24. }}, long enough to run past one page.
+@PP Paragraph 25, in one stream with no page breaks{@FootNote { Footnote 25. }}, long enough to run past one page.
+@PP Paragraph 26, in one stream with no page breaks{@FootNote { Footnote 26. }}, long enough to run past one page.
+@PP Paragraph 27, in one stream with no page breaks{@FootNote { Footnote 27. }}, long enough to run past one page.
+@PP Paragraph 28, in one stream with no page breaks{@FootNote { Footnote 28. }}, long enough to run past one page.
+@PP Paragraph 29, in one stream with no page breaks{@FootNote { Footnote 29. }}, long enough to run past one page.
+@PP Paragraph 30, in one stream with no page breaks{@FootNote { Footnote 30. }}, long enough to run past one page.
+@End @Text
