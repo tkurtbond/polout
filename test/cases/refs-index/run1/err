@@ -1,0 +1,43 @@
+polout file "in.lout":
+     7,1: unresolved cross reference @SectionList&&10.694.in.lout.1
+     7,1: unresolved cross reference @SectionList&&10.694.in.lout.1
+     7,1: unresolved cross reference @SectionList&&10.694.in.lout.1
+     7,1: unresolved cross reference @SectionList&&10.694.in.lout.1
+  11,405: unresolved cross reference @NumberMarker&&knuth84
+  15,411: unresolved cross reference @NumberMarker&&wirth92
+  17,444: unresolved cross reference @NumberMarker&&knuth84
+  17,454: unresolved cross reference @NumberMarker&&wirth92
+  19,436: unresolved cross reference @NumberMarker&&knuth84
+    23,1: unresolved cross reference @SectionList&&10.694.in.lout.2
+    23,1: unresolved cross reference @SectionList&&10.694.in.lout.2
+    23,1: unresolved cross reference @SectionList&&10.694.in.lout.2
+    23,1: unresolved cross reference @SectionList&&10.694.in.lout.2
+  27,411: unresolved cross reference @NumberMarker&&kingston93
+  31,448: unresolved cross reference @NumberMarker&&brooks75
+  33,444: unresolved cross reference @NumberMarker&&knuth84
+  33,454: unresolved cross reference @NumberMarker&&wirth92
+  35,382: unresolved cross reference @NumberMarker&&kingston93
+    39,1: unresolved cross reference @SectionList&&10.694.in.lout.3
+    39,1: unresolved cross reference @SectionList&&10.694.in.lout.3
+    39,1: unresolved cross reference @SectionList&&10.694.in.lout.3
+    39,1: unresolved cross reference @SectionList&&10.694.in.lout.3
+  43,440: unresolved cross reference @NumberMarker&&wirth92
+  47,398: unresolved cross reference @NumberMarker&&knuth84
+  49,428: unresolved cross reference @NumberMarker&&knuth84
+  49,438: unresolved cross reference @NumberMarker&&wirth92
+  51,437: unresolved cross reference @NumberMarker&&wirth92
+  11,406: link name knuth84 has no destination point
+  15,412: link name wirth92 has no destination point
+  17,445: link name knuth84 has no destination point
+  17,455: link name wirth92 has no destination point
+  19,437: link name knuth84 has no destination point
+  27,412: link name kingston93 has no destination point
+  31,449: link name brooks75 has no destination point
+  33,445: link name knuth84 has no destination point
+  33,455: link name wirth92 has no destination point
+  35,383: link name kingston93 has no destination point
+  43,441: link name wirth92 has no destination point
+  47,399: link name knuth84 has no destination point
+  49,429: link name knuth84 has no destination point
+  49,439: link name wirth92 has no destination point
+  51,438: link name wirth92 has no destination point

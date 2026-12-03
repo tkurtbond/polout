@@ -1,0 +1,20 @@
+@SysInclude { report }
+@Report
+  @Title { Searching the Library on Disk }
+  @Author { Nobody }
+  @Abstract { An abstract, whose heading is @Word&&abstract in the
+  library's standard database. }
+//
+@Section
+  @Title { One }
+@Begin
+@PP
+Text.
+@End @Section
+
+@Appendix
+  @Title { More }
+@Begin
+@PP
+Text.
+@End @Appendix

@@ -1,0 +1,5 @@
+@SysInclude { doc }
+@Database @FontDef { myfonts }
+@Doc @Text @Begin
+{ Times Mine } @Font { Text in a font whose mapping has code 256. }
+@End @Text

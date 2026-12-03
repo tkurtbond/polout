@@ -1,0 +1,13 @@
+polout file "in.lout":
+     7,1: unresolved cross reference @SectionList&&10.694.in.lout.1
+     7,1: unresolved cross reference @SectionList&&10.694.in.lout.1
+     7,1: unresolved cross reference @SectionList&&10.694.in.lout.1
+     7,1: unresolved cross reference @SectionList&&10.694.in.lout.1
+   16,15: unresolved cross reference @NumberMarker&&zeta
+   16,22: unresolved cross reference @NumberMarker&&alpha
+   16,30: unresolved cross reference @NumberMarker&&beta1
+   16,38: unresolved cross reference @NumberMarker&&beta2
+   16,16: link name zeta has no destination point
+   16,23: link name alpha has no destination point
+   16,31: link name beta1 has no destination point
+   16,39: link name beta2 has no destination point

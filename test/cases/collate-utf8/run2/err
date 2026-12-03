@@ -1,0 +1,10 @@
+polout file "in.lout":
+   16,15: unresolved cross reference @NumberMarker&&zeta
+   16,22: unresolved cross reference @NumberMarker&&alpha
+   16,30: unresolved cross reference @NumberMarker&&beta1
+   16,38: unresolved cross reference @NumberMarker&&beta2
+polout file "in.lout.ld" (from "in.lout" line 3):
+   566,9: unresolved cross reference @NumberMarker&&alpha
+   593,9: unresolved cross reference @NumberMarker&&beta2
+   585,9: unresolved cross reference @NumberMarker&&beta1
+   561,9: unresolved cross reference @NumberMarker&&zeta

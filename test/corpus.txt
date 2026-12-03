@@ -17,16 +17,24 @@
 # - expert prints the day's date (@Moment, in pre_mome), so a run that
 #   crosses midnight differs there.
 # -EPS is left out: the manuals are many pages, and EPS is one.
+#
+# The -runs lines run each manual once a process, as many times as its
+# -r, so that lout.li and the .ld files are compared after every run
+# (PLAN.md, Phase 9), where -r shows only the last.
 
 slides-ps     @DOC@/slides  1  -r2 all
 slides-plain  @DOC@/slides  1  -p -r2 all
 slides-pdf    @DOC@/slides  1  -PDF -r2 all
+slides-runs   @DOC@/slides  2  all
 design-ps     @DOC@/design  1  -r3 all
 design-plain  @DOC@/design  1  -p -r3 all
 design-pdf    @DOC@/design  1  -PDF -r3 all
+design-runs   @DOC@/design  3  all
 expert-ps     @DOC@/expert  1  -r5 all
 expert-plain  @DOC@/expert  1  -p -r5 all
 expert-pdf    @DOC@/expert  1  -PDF -r5 all
+expert-runs   @DOC@/expert  5  all
 user-ps       @DOC@/user    1  -r5 all
 user-plain    @DOC@/user    1  -p -r5 all
 user-pdf      @DOC@/user    1  -PDF -r5 all
+user-runs     @DOC@/user    5  all

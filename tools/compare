@@ -11,7 +11,8 @@
 # <dir> is a directory of Lout source, copied afresh for each side, in
 # which <args> (the command line after the program's name) is run <runs>
 # times, as tools/runcase runs a case; enough runs that the cross
-# references have settled. A run whose args hold -PDF or -Z makes PDF,
+# references have settled; with <runs> more than 1, each run before the
+# last is compared too (runcase's run<i>/). A run whose args hold -PDF or -Z makes PDF,
 # which polout compresses (decision 8), so its reference is the one
 # built with compression, in REFZDIR. "@DOC@" at the start of <dir>
 # stands for upstream's doc/ directory ($LOUTDOC, by default the source
@@ -74,6 +75,10 @@ while read -r name dir runs args; do
     diff -u -a "$o/ref/out" "$o/polout/out"
     diff -u -a "$o/ref/err" "$o/polout/err"
     diff -ru -a "$o/ref/files" "$o/polout/files"
+    # each run before the last, in a line of several runs
+    for r in "$o"/ref/run[0-9]*; do
+      [ -d "$r" ] && diff -ru -a "$r" "$o/polout/$(basename "$r")"
+    done
   } > "$o.diff"
   # qpdf --check on each PDF polout wrote, on standard output or in a
   # file, as written, since normalize hid its offsets; a complaint counts

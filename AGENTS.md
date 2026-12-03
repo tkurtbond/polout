@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-12-03: Phases 1 to 6 are done. The research,
+As of 2026-12-03: Phases 1 to 9 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -71,6 +71,13 @@ without `-s`, and the PostScript of the slides, design and expert
 manuals, with all their runs, the same as the reference's; the User's
 Guide waits for `@Filter` (Phase 12). Free lists (decision 16) are
 kept, 2.4 to 3 times faster; `POLOUT_NO_FREE_LISTS` turns them off.
+Phase 9, cross references and databases, is done (2026-12-03): cases
+of several runs are compared after every run (`run<i>/`), and the
+slides, design and expert manuals match the reference's after each of
+their runs without `-s`; upstream bug 1 is fixed (indexes but
+`lout.li` in byte order); 8 new cases, 91 in all, passing on atla and
+the six BSD hosts, where the 3 cases in `en_US.UTF-8` are skipped,
+since their C libraries don't collate as glibc does.
 Decisions 1–18 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with

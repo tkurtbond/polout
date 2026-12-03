@@ -1,0 +1,15 @@
+@Include { myreport }
+def @Person
+  named @Name {}
+  right @Role
+{ @Role person @Index { @Name, the @Role } }
+@Report
+  @Title { Parameters First }
+  @Author { Nobody }
+//
+@Section
+  @Title { People }
+@Begin
+@PP
+Here is @Person @Name { Kingston } { author }.
+@End @Section

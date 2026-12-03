@@ -1,0 +1,3 @@
+langdef English en { tiny . : ! ? }
+def @Entry named @Tag {} named @Info {} { @Info }
+@SysDatabase @Entry { mydb }

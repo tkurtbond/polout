@@ -406,6 +406,7 @@ TYPE
     leftPos*: LONGINT;        (* 16 bits in the C, which wrap *)
     dbLinesLen*: LONGINT;     (* left_pos *)
     reading*, inMemory*: BOOLEAN;
+    collated*: BOOLEAN;       (* polout's: its index is sorted by strcoll *)
     (* os25: words as font records *)
     fontBboxLly*, fontBboxUry*: INTEGER
   END;

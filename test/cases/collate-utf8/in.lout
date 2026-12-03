@@ -1,0 +1,17 @@
+@Include { myreport }
+@Database @Reference { myrefs }
+@Report
+  @Title { Collation }
+  @Author { Nobody }
+//
+@Section
+  @Title { Keys in Two Cases }
+@Begin
+@PP
+Zebra Zebra @Index { Zebra } aardvark aardvark @Index { aardvark }
+alpha alpha @Index { alpha } Beta Beta @Index { Beta }
+beta beta @Index { beta } Alpha Alpha @Index { Alpha }
+beta.Sub beta.Sub @SubIndex { Sub } beta.sub beta.sub @SubIndex { sub }
+mu20 mu20 @Index { mu20 } mu3 mu3 @Index { mu3 } MU1 MU1 @Index { MU1 }
+cited @Cite { $zeta, $alpha, $beta1, $beta2 }.
+@End @Section

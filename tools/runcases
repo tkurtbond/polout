@@ -6,8 +6,19 @@
 # poprg2lout) as tools/runcase does, in OUTDIR/<name>, and its
 # normalized results are compared with the expected ones beside it:
 # out and err (empty if missing), status (0 if missing) and files/
-# (none if missing). Prints an "ok   - " or "FAIL - " line for each,
+# (none if missing), and in a case of several runs each earlier run's
+# run<i>/, which must be there. Prints an "ok   - " or "FAIL - " line for each,
 # with the differences, and exits 1 if any failed.
+#
+# A case with a locale other than C (a collation case) was made with the
+# reference on atla, by glibc's strcoll; where the C library collates
+# otherwise in that locale its expected order can't come out: NetBSD's
+# and OpenBSD's strcoll is strcmp there, FreeBSD's counts spaces, which
+# glibc's passes over at first (so "10 a" before "1 b", which lout.li's
+# "00symbol 1 ..." and "1&..." lines show), and a missing locale is C.
+# Such a case is skipped, with a "skip - " line, unless sort, which uses
+# strcoll, puts a few lines in glibc's order in that locale (PLAN.md,
+# Phase 9).
 
 if [ $# -lt 2 ]; then
   echo "usage: runcases BINDIR OUTDIR [CASEDIR]" >&2
@@ -21,13 +32,26 @@ mkdir -p "$outdir" || exit 2
 empty=$outdir/.empty
 mkdir -p "$empty" || exit 2
 
+# glibc's order of these lines in a collating locale, as sort gives it
+collates() {
+  [ "$(printf 'Zebra\nbeta\nBeta\naardvark\nalpha\n1 b\n10 a\n' |
+    LC_ALL=$1 sort | tr '\n' '|')" = "10 a|1 b|aardvark|alpha|beta|Beta|Zebra|" ]
+}
+
 failed=0
 total=0
+skipped=0
 for args in "$casedir"/*/args; do
   [ -f "$args" ] || continue
   case=$(dirname "$args")
   name=$(basename "$case")
   out=$outdir/$name
+  if [ -f "$case/locale" ] && [ "$(cat "$case/locale")" != C ] &&
+     ! collates "$(cat "$case/locale")"; then
+    echo "skip - $name (LC_ALL=$(cat "$case/locale") does not collate as glibc does here)"
+    skipped=$((skipped + 1))
+    continue
+  fi
   total=$((total + 1))
   "$here/runcase" "$bindir" polout "$case" "$out" || exit 2
   want=0
@@ -39,6 +63,15 @@ for args in "$casedir"/*/args; do
     diff -u "$( [ -f "$case/out" ] && echo "$case/out" || echo /dev/null)" "$out/out"
     diff -u "$( [ -f "$case/err" ] && echo "$case/err" || echo /dev/null)" "$out/err"
     diff -ru "$files" "$out/files"
+    # each run before the last, as runcase recorded it
+    for r in "$out"/run[0-9]*; do
+      [ -d "$r" ] || continue
+      if [ -d "$case/$(basename "$r")" ]; then
+        diff -ru "$case/$(basename "$r")" "$r"
+      else
+        echo "no expected $(basename "$r")/ in $case"
+      fi
+    done
   } > "$out.diff"
   if [ "$got" = "$want" ] && [ ! -s "$out.diff" ]; then
     echo "ok   - $name"
@@ -48,5 +81,6 @@ for args in "$casedir"/*/args; do
     failed=$((failed + 1))
   fi
 done
-echo "$((total - failed)) of $total case tests passed"
+echo "$((total - failed)) of $total case tests passed$( [ $skipped -gt 0 ] &&
+  echo ", $skipped skipped")"
 [ $failed -eq 0 ]

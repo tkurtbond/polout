@@ -4,7 +4,8 @@
 # Makes a case's expected results with the reference, whose lout and
 # prg2lout are in REFDIR: runs CASE as tools/runcase does and writes
 # beside its inputs out and err (each only if not empty), status (only
-# if not 0) and files/ (only if the runs left any). Check what it wrote
+# if not 0) and files/ (only if the runs left any), and in a case of
+# several runs each earlier run's run<i>/ whole, as runcase made it. Check what it wrote
 # before committing it: the reference is what polout must match, but a
 # case should show what it was made to.
 
@@ -25,9 +26,12 @@ tmp=$(mktemp -d "${TMPDIR:-/usr/local/sw/tmp}/mkcase.XXXXXX") || exit 2
 trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
 
 "$here/runcase" "$1" ref "$case" "$tmp/run" || exit 2
-rm -rf "$case/out" "$case/err" "$case/status" "$case/files"
+rm -rf "$case/out" "$case/err" "$case/status" "$case/files" "$case"/run[0-9]*
 [ -s "$tmp/run/out" ] && cp "$tmp/run/out" "$case/out"
 [ -s "$tmp/run/err" ] && cp "$tmp/run/err" "$case/err"
 [ "$(cat "$tmp/run/status")" = 0 ] || cp "$tmp/run/status" "$case/status"
 [ -n "$(ls -A "$tmp/run/files")" ] && cp -R "$tmp/run/files" "$case/files"
-echo "mkcase: $case:$(for f in out err status files; do [ -e "$case/$f" ] && printf ' %s' $f; done)"
+for r in "$tmp"/run/run[0-9]*; do
+  [ -d "$r" ] && cp -R "$r" "$case/"
+done
+echo "mkcase: $case:$(cd "$case" && for f in out err status files run[0-9]*; do [ -e "$f" ] && printf ' %s' $f; done)"

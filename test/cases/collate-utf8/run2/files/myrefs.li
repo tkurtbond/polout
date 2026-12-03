@@ -1,0 +1,6 @@
+00 @VERSION@ database index file
+00symbol 1 @Reference
+1&alpha	0	00002	117	9	.
+1&beta1	0	00003	239	17	.
+1&beta2	0	00004	359	25	.
+1&zeta	0	00001	0	1	.

@@ -1,0 +1,1 @@
+-x -s -I lib/include -D lib/data -H lib/hyph lib/include/init

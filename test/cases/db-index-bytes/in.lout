@@ -1,0 +1,7 @@
+@SysInclude { doc }
+def @Entry named @Tag {} named @Info {} { @Info }
+@Database @Entry { mydb }
+@Doc @Text @Begin
+{@Entry&&Zeta}, {@Entry&&alpha}, {@Entry&&Beta}, {@Entry&&beta},
+{@Entry&&MU1}, {@Entry&&mu20}, {@Entry&&mu3}.
+@End @Text

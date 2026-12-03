@@ -410,12 +410,21 @@ and listed here and in AGENTS.md. Bad input never halts.
   - optionally `compressed`, empty, to make the expected files with
     the compressing reference (`make case`), as `-V`'s case is, since
     it says whether PDF compression is on (decision 8);
+  - optionally `older`, the names of input files, one to a line, that
+    are dated 2000-01-01 once copied, so they are older than the
+    rest, which neither a checkout nor a copy keeps (an index older
+    than its database);
   - the expected `out`, `err` and `status` of the last run (left out
     when empty or 0);
   - `files/`, the files the runs leave that are compared (`lout.li`,
     `*.ld`, `*.li`, an `-o` file): every file new or changed after the
     runs, normalized; an `-e` file (the first `-e`'s) is normalized as
     standard error is.
+  - for a case of several runs, `run<i>/` for each run `i` before the
+    last, holding the same as the case itself (`out`, `err`, `status`,
+    `files/`) as they stood when that run ended, so that `lout.li`
+    and the `.ld` and `.li` files are compared after every run
+    (Phase 9).
 
   `tools/runcase` copies the case's inputs to `build/cases/<name>`,
   runs it there with standard input from `/dev/null`, and normalizes
@@ -429,7 +438,13 @@ and listed here and in AGENTS.md. Bad input never halts.
   hand, and `mkcase` refuses to remake them.
 - **Locale and names.** Every test runs with `LC_ALL=C` unless the
   case says otherwise (collation cases use a UTF-8 locale), and
-  `LOUTLIB` and `POLOUTLIB` are unset. The reference is run as
+  `LOUTLIB` and `POLOUTLIB` are unset. A case in another locale was
+  made with glibc's `strcoll`, and is skipped, and counted as
+  skipped, where `sort` doesn't order a few lines as glibc does in
+  that locale (`tools/runcases`): OpenBSD and NetBSD sort bytewise in
+  `en_US.UTF-8`, and FreeBSD counts spaces, which glibc passes over at
+  first. The
+  reference is run as
   `lout` and polout as `polout`, each by its bare name from `PATH`.
 - **Normalizing** (`tools/normalize`), applied to everything compared:
   - the `%%CreationDate:` line and the PDF `/CreationDate`;
@@ -494,7 +509,7 @@ is raised with the user before it goes here.
 
 1. **`-M` searches a system database index in the wrong order when
    the locale differs from the installing run's** (found 2026-11-23,
-   reference 3.41; to fix in Phase 9).
+   reference 3.41; fixed in Phase 9).
    - The initializing run sorts each `.li` with `strcoll` in its own
      locale (z33.c `SortFile`, z39.c `strcollcmp`, with `COLLATE = 1`).
      Lookups binary-search it with `strcoll` in the locale of the run
@@ -520,6 +535,20 @@ is raised with the user before it goes here.
      reference's `en_US.UTF-8` library, so a case using `-M` would
      show the bug on the reference's side. The makefile makes
      polout's libraries under `LC_ALL=C`.
+   - Fixed (the user's choice, 2026-12-03: "strcmp for lookups"):
+     every database index but the cross-reference database's
+     (`lout.li`) is sorted and searched by `strcmp`, so its order
+     doesn't depend on any locale (`LoutDb.CompareLines`). Only
+     `lout.li` is read in order, by `DbRetrieveNext` (z10's and z20's
+     sorted galleys and indexes), so only it needs `strcoll`; it is
+     made and read by the same document's runs, in one locale.
+     polout's `.li` files of other databases are in byte order, and
+     differ from lout's where a locale's order differs from it.
+     Tests: the cases `db-library-locale` (a report's abstract and
+     appendix with `-M` under `en_US.UTF-8`, the reference's output,
+     which polout without the fix missed with `??`), `db-index-bytes`
+     (an index made under `en_US.UTF-8`, in byte order) and
+     `collate-utf8` (`lout.li` still collated).
 2. **PDF written to a pipe is damaged** (found 2026-11-23, reference
    3.41, both builds; to fix in Phase 11).
    - The PDF back end takes every xref offset, the `startxref`
@@ -698,8 +727,11 @@ is raised with the user before it goes here.
     closure, which does nothing. polout looks at each child, so a
     closure first in a paragraph is evaluated in its environment
     before it is written, as the others are, and the database entry
-    can be shorter than the reference's. Test: a case comparing a
-    `.ld` file (Phase 9), listed then in `docs/user/differences.md`.
+    can be shorter than the reference's. Test: `ld-first-parameter`
+    (Phase 9), an index entry `{ @Name, the @Role }` in a definition,
+    which lout writes to `in.lout.ld` as `{@@V @Name}, the author` and
+    polout as `Kingston, the author`, 6 bytes shorter, with the same
+    PostScript (2026-12-03).
 21. **The line after `@Verbatim @Begin` is not counted** (found
     2026-11-23, reading z41.c; fixed in Phase 4). `WriteObject`
     writes a newline after `@Begin` and does not add it to the line
@@ -763,8 +795,10 @@ is raised with the user before it goes here.
     `dc > MAX_CHARS`, and error 38.9 says the largest is 256, but the
     mapping's tables have 256 entries, 0 to 255, so code 256 is
     written past their ends. polout gives error 38.9 for 256, saying
-    the largest is 255. Test: a case once fonts are found through
-    databases (Phase 9).
+    the largest is 255. Test: `lcm-code-256` (Phase 9), where the
+    reference, after writing code 256 past its tables, stops with
+    `unknown character idieresis in mapping file ./Mine.LCM (line
+    246)` (2026-12-03).
 30. **A map with no `;` after it loops for ever** (found 2026-11-24,
     reading z38.c, and shown with reference 3.41). In an LCM file,
     `MapLoad` reads each map with `sscanf("%s %[^;];%n")`, which
@@ -827,8 +861,8 @@ is raised with the user before it goes here.
     byte fewer of strings. Each of the 22 `.lp` files polout makes of
     `data/hyph` was compared with the reference's under that
     transform (2026-11-24): each is the same but for exactly one
-    entry the reference lost. Tests: the case `hyph-pack` (its
-    expected `tiny.lp` is polout's), and `LoutHyphTest` (Tiny's
+    entry the reference lost. Tests: the cases `hyph-pack` and
+    `init-library` (their expected `tiny.lp` is polout's), and `LoutHyphTest` (Tiny's
     pattern `f1e`, put in last).
 37. **A 64th language** (found 2026-11-24, reading z43.c).
     `LanguageDefine` numbers languages from 1 with no limit, but
@@ -1336,7 +1370,13 @@ Files, as written (`LoutFiles`, from z03):
 - **An index older than its database is removed** by modification
   time, as the reference's `USE_STAT` build does; `LoutFilesTest`
   can't make one file newer than another within a second, so this
-  waits for the database cases of Phase 9.
+  waited for Phase 9, whose case `db-index-older` dates its stale
+  index 2000-01-01 (the case file `older`). The index has polout's
+  version line, so only its age makes polout rebuild it; the
+  reference rebuilds it for its version, and the two agree. Without
+  the dating polout keeps the stale index (checked 2026-12-03). If
+  polout's version changes, the case's index must say the new one, or
+  it tests only the version.
 - **`OpenIncGraphicFile`** is left for Phase 7 (upstream bug 6).
 - Upstream bug 5 is fixed.
 
@@ -1532,7 +1572,7 @@ Still to do: nothing.
   (the reference's but for bug 36), and hyphenating words.
 - Unit tests for each. The case test of `polout -x` on a copy of the
   library moves to Phase 9, since `-x` writes the databases' index
-  files.
+  files. It is `init-library` there, on a small library of its own.
 
 State, 2026-11-24 (poc 0.15.0, atla):
 
@@ -1782,7 +1822,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
 - `make test` passes, 83 of 83 cases, on atla and on the six BSD
   hosts (2026-12-03, poc 0.16.0).
 
-## Phase 9: Cross references and databases
+## Phase 9: Cross references and databases [done]
 
 - Cross references (z10), databases (z33), the sort they use (z45)
   and time (z35) moved to Phase 7 (decision 18); this phase tests
@@ -1793,6 +1833,34 @@ State, 2026-12-03 (poc 0.16.0, atla):
 - The manuals in `make compare` with every run, until settled. With
   this phase, the User's Guide's five runs should match.
 - Collation cases under a UTF-8 locale.
+
+State, 2026-12-03 (poc 0.16.0, atla):
+
+- **Compared after every run.** A case of several runs keeps, in
+  `run<i>/`, what each run before the last left (Testing), and
+  `tools/compare` compares the corpus's runs the same way. The
+  multi-run cases of Phase 8 (`book-floats`, `columns-headers`,
+  `optimize-book`, `optimize-pages`) gained theirs. The corpus has
+  `slides-runs` (2 runs), `design-runs` (3), `expert-runs` (5) and
+  `user-runs` (5), each without `-s`: the first three are the same as
+  the reference's after every run (`lout.li`, the `.ld` and `.li`
+  files and the PostScript), checked again after the bug 1 fix. The
+  User's Guide halts (106) in each run at its first `@Filter`
+  (Phase 12).
+- **Upstream bug 1 is fixed** (the user's choice, 2026-12-03): every
+  database index but `lout.li` is sorted and searched by `strcmp`.
+- **New cases**, 8, 91 in all: `refs-index` (a report's
+  bibliography and index over 3 runs), `collate-utf8` (`lout.li`'s
+  sorted index and reference list under `en_US.UTF-8`, 3 runs),
+  `db-library-locale` and `db-index-bytes` (bug 1),
+  `ld-first-parameter` (bug 20), `lcm-code-256` (bug 29),
+  `db-index-older` (an index older than its database, with the case
+  file `older`) and `init-library` (`-x` on a small library, its
+  `.lp` polout's, bug 36).
+- **Collation cases** are skipped where `sort` shows the C library
+  doesn't collate as glibc does (Testing): on the six BSD hosts.
+- `make test` passes (91 of 91) on atla, and on the six BSD hosts (88
+  of 88, 3 skipped), 2026-12-03.
 
 ## Phase 10: Plain text
 

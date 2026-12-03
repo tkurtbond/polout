@@ -95,8 +95,9 @@ difference not listed here is a bug (PLAN.md, decision 2).
 - **An LCM file's codes go to 255** (PLAN.md, upstream bug 29).
   lout takes a code of 256, which its error 38.9 gives as the
   largest, and writes it past the end of its tables; polout gives
-  error 38.9 for it, saying the largest is 255. Test: to come once
-  fonts are found through databases (PLAN.md, Phase 9).
+  error 38.9 for it, saying the largest is 255. Test: `lcm-code-256`,
+  a font of the case's own whose mapping ends with code 256, where
+  lout gives a fatal error about a character on another line.
 - **A map with no `;` in an LCM file ends its line** (PLAN.md,
   upstream bug 30), where lout reads it again for ever; and a line
   with a code but no name has no name, where lout takes the line
@@ -127,7 +128,8 @@ difference not listed here is a bug (PLAN.md, decision 2).
   or exception of its `.lh` file. polout's `.lp` files keep it, and
   differ from lout's in a byte at the start of the strings and in
   every string offset, so the two programs' `.lp` files are not
-  interchangeable. Tests: the case `hyph-pack`, `LoutHyphTest`.
+  interchangeable. Tests: the cases `hyph-pack` and `init-library`,
+  `LoutHyphTest`.
 - **The 64th language is fatal error 43.8** (PLAN.md, upstream bug
   37), where lout writes past its tables. Test: the case
   `langdef-too-many`.
@@ -185,6 +187,21 @@ difference not listed here is a bug (PLAN.md, decision 2).
   its header does not give. Test: `db-index-no-newline`, where lout
   loses the entry on the last line; `db-index-unknown-symbol`, where
   lout's output happens to be the same.
+- **Database indexes are in byte order** (PLAN.md, upstream bug 1).
+  lout sorts every index (`.li`) by the collation of the locale it
+  runs in, and searches it, under `-M`, by the collation of the
+  locale the later run is in, though nothing records the first; so
+  a library installed in one locale loses entries under `-M` in
+  another (`@Word&&abstract` printed as `??`). polout sorts and
+  searches every index but the cross reference database's (`lout.li`)
+  by byte, in any locale, so in a collating locale such as
+  `en_US.UTF-8` its `.li` files are in another order than lout's.
+  `lout.li` is sorted by the locale's collation, as lout's is, since
+  its order is that of the index's and the reference list's entries.
+  Tests: `db-index-bytes`, whose index lout writes in another order;
+  `db-library-locale`, `-M` under `en_US.UTF-8` with the build tree's
+  library, installed under `LC_ALL=C`, where polout used to print
+  `??` and now gives lout's output.
 
 ## Cross references
 
@@ -194,6 +211,16 @@ difference not listed here is a bug (PLAN.md, decision 2).
   held, and the tag it generates for it names that file; polout gives
   it the cross reference's position. Nothing shows under `-s`. Test:
   `db-retrieve`, which polout used to stop on.
+- **A parameter first in a paragraph is written as its value**
+  (PLAN.md, upstream bug 20). Writing a closure to a database (`.ld`),
+  lout replaces each parameter of its own that it invokes, and whose
+  value is a word, with that word, but, in a parameter that is a
+  paragraph, misses the first: so `@Index { @Name, the @Role }` inside
+  a definition with `@Name { Kingston }` is written as
+  `{@@V @Name}, the author`, where polout writes `Kingston, the
+  author`. The entry is shorter, and the offsets in `lout.li` and the
+  `.ld` file after it smaller; what is printed is the same. Test:
+  `ld-first-parameter`.
 
 ## PostScript and EPS
 

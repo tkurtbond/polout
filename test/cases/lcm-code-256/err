@@ -1,0 +1,2 @@
+polout file "myfonts.ld" (from "in.lout" line 2):
+    7,16: fatal error: code 256 too large (max is 255) in mapping file (line 295)

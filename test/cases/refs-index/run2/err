@@ -1,0 +1,21 @@
+polout file "in.lout":
+  11,405: unresolved cross reference @NumberMarker&&knuth84
+  15,411: unresolved cross reference @NumberMarker&&wirth92
+  17,444: unresolved cross reference @NumberMarker&&knuth84
+  17,454: unresolved cross reference @NumberMarker&&wirth92
+  19,436: unresolved cross reference @NumberMarker&&knuth84
+  27,411: unresolved cross reference @NumberMarker&&kingston93
+  31,448: unresolved cross reference @NumberMarker&&brooks75
+  33,444: unresolved cross reference @NumberMarker&&knuth84
+  33,454: unresolved cross reference @NumberMarker&&wirth92
+  35,382: unresolved cross reference @NumberMarker&&kingston93
+  43,440: unresolved cross reference @NumberMarker&&wirth92
+  47,398: unresolved cross reference @NumberMarker&&knuth84
+  49,428: unresolved cross reference @NumberMarker&&knuth84
+  49,438: unresolved cross reference @NumberMarker&&wirth92
+  51,437: unresolved cross reference @NumberMarker&&wirth92
+polout file "in.lout.ld" (from "in.lout" line 3):
+   766,9: unresolved cross reference @NumberMarker&&brooks75
+   713,9: unresolved cross reference @NumberMarker&&kingston93
+   363,9: unresolved cross reference @NumberMarker&&knuth84
+   416,9: unresolved cross reference @NumberMarker&&wirth92

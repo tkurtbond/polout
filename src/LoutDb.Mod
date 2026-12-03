@@ -145,17 +145,27 @@ BEGIN
 END Compare;
 
 (* how index lines are ordered: z45's line comparison, by strcollcmp
-   with -l's collation (UseCollate), else by strcmp *)
-PROCEDURE CompareLines(VAR a, b: ARRAY OF CHAR): INTEGER;
+   in the locale's collation unless -l (UseCollate), else by strcmp.
+
+   collate: the index is the cross reference database's. The C collates
+   every index, but an index is sorted in the locale of the run that
+   writes it and searched in the locale of the run that reads it, and
+   nothing records the first: under -M, which searches the index on
+   disk, a library installed in one locale loses entries in another
+   (PLAN.md, upstream bug 1). Only the cross reference database is read
+   in its order (sorted galleys: indexes, reference lists), so only its
+   order need follow the locale; every other index is sorted and
+   searched by strcmp, which is the same in every locale. *)
+PROCEDURE CompareLines(VAR a, b: ARRAY OF CHAR; collate: BOOLEAN): INTEGER;
 BEGIN
-  IF C.useCollate THEN RETURN LoutLibc.CollateLines(a, b)
+  IF collate & C.useCollate THEN RETURN LoutLibc.CollateLines(a, b)
   ELSE RETURN Compare(a, b)
   END
 END CompareLines;
 
 (* TabbedStringLessEqual(a, b) *)
-PROCEDURE LessEqual(VAR a, b: ARRAY OF CHAR): BOOLEAN;
-BEGIN RETURN CompareLines(a, b) <= 0
+PROCEDURE LessEqual(VAR a, b: ARRAY OF CHAR; collate: BOOLEAN): BOOLEAN;
+BEGIN RETURN CompareLines(a, b, collate) <= 0
 END LessEqual;
 
 (* whether line's text before its first tab is key: sscanf's "%[^\t]"
@@ -367,8 +377,9 @@ END WriteLines;
 
 (* SortLines(lines, n): lines[0..n-1] sorted. The C uses qsort; lines
    that compare equal are equal byte for byte (strcollcmp falls back on
-   strcmp), so any sort gives the same result. A merge sort. *)
-PROCEDURE SortLines(lines: N.Lines; n: LONGINT);
+   strcmp), so any sort gives the same result. A merge sort. collate:
+   as CompareLines's. *)
+PROCEDURE SortLines(lines: N.Lines; n: LONGINT; collate: BOOLEAN);
   VAR tmp: N.Lines;
 
   PROCEDURE Sort(lo, hi: LONGINT);  (* lines[lo..hi-1] *)
@@ -379,7 +390,7 @@ PROCEDURE SortLines(lines: N.Lines; n: LONGINT);
       Sort(lo, mid); Sort(mid, hi);
       i := lo; j := mid; k := lo;
       WHILE (i < mid) & (j < hi) DO
-        IF CompareLines(lines[j]^, lines[i]^) < 0 THEN
+        IF CompareLines(lines[j]^, lines[i]^, collate) < 0 THEN
           tmp[k] := lines[j]; INC(j)
         ELSE tmp[k] := lines[i]; INC(i)
         END;
@@ -396,8 +407,8 @@ BEGIN
 END SortLines;
 
 (* SortFile(infile, outfile): the lines of infile, sorted, written to
-   outfile *)
-PROCEDURE SortFile(infile, outfile: ARRAY OF CHAR);
+   outfile; collate: as CompareLines's *)
+PROCEDURE SortFile(infile, outfile: ARRAY OF CHAR; collate: BOOLEAN);
   VAR in, out: LoutIO.File; lines: N.Lines; n: LONGINT; ok: BOOLEAN;
 BEGIN
   in := LoutIO.Open(infile, "r");
@@ -413,7 +424,7 @@ BEGIN
     LoutDiag.S(outfile); LoutDiag.End
   END;
   lines := ReadLines(in, NIL, n);
-  SortLines(lines, n);
+  SortLines(lines, n, collate);
   ok := LoutIO.Close(in);
   WriteLines(out, lines, n);
   ok := LoutIO.Close(out)
@@ -510,7 +521,9 @@ END DbInsert;
 
 (* DbConvert(db, fullName): writable database db made readable, its
    index written and sorted, and db disposed. fullName: the index names
-   its symbols by their full path names. *)
+   its symbols by their full path names, as only the cross reference
+   database's does, so it is sorted in the locale's collation
+   (CompareLines). *)
 PROCEDURE DbConvert*(dbn: Node; fullName: BOOLEAN);
   VAR db: N.Word; old, new: LS.Buffer; link, y: Node; lk: N.Link;
     name: LS.String; ok: BOOLEAN;
@@ -544,7 +557,7 @@ BEGIN
     END;
     ok := LoutIO.Close(db.dbFile); db.dbFile := NIL;
     LS.Clear(new); LS.Append(new, db.text^); LS.Append(new, F.indexSuffix);
-    SortFile(old.s^, new.s^)
+    SortFile(old.s^, new.s^, fullName)
   ELSE ok := LoutLibc.Remove(new.s^)
   END;
   ok := LoutLibc.Remove(old.s^);
@@ -717,6 +730,9 @@ BEGIN
   db := L.MakeWord(N.word, name^, stem.pos);
   db.reading := TRUE;
   db.inMemory := inMem;
+  (* only the cross reference database is loaded for any symbol, and
+     only it is collated (CompareLines) *)
+  db.collated := symbs = NIL;
   db.dbFile := NIL; db.dbLines := NIL; db.dbLinesLen := 0;
   IF symbs # NIL THEN
     ASSERT(symbs.kind = N.acat, broken);
@@ -804,7 +820,7 @@ BEGIN
       first := LS.Result(line);
       db.dbLines := ReadLines(fp, first, n);
       db.dbLinesLen := n;
-      SortLines(db.dbLines, n)
+      SortLines(db.dbLines, n, db.collated)
     END;
     ok := LoutIO.Close(fp)
   ELSE
@@ -815,9 +831,11 @@ END DbLoad;
 
 (* SearchFile(fp, left, right, key, line): whether the index fp, sorted,
    has between left (the start of a line) and right (the end of one) a
-   line whose key is key: the first such, by binary search, in line *)
+   line whose key is key: the first such, by binary search, in line.
+   collate: as CompareLines's, as fp was sorted. *)
 PROCEDURE SearchFile(fp: LoutIO.File; left, right: LONGINT;
-                     key: ARRAY OF CHAR; VAR line: LS.Buffer): BOOLEAN;
+                     key: ARRAY OF CHAR; collate: BOOLEAN;
+                     VAR line: LS.Buffer): BOOLEAN;
   VAR l, r, mid, midEnd: LONGINT; ch: INTEGER; ok: BOOLEAN;
 BEGIN
   l := left; r := right;
@@ -842,7 +860,7 @@ BEGIN
     END;
     ok := LoutIO.ReadLine(fp, line);
     midEnd := LoutIO.Tell(fp) - 1;
-    IF LessEqual(key, line.s^) THEN r := mid - 1
+    IF LessEqual(key, line.s^, collate) THEN r := mid - 1
     ELSE l := midEnd + 1
     END
   END;
@@ -855,16 +873,20 @@ BEGIN
 END SearchFile;
 
 (* SearchLines(lines, left, right, key, lnum): whether lines[left..right],
-   sorted, has a line whose key is key: the first such is lines[lnum] *)
+   sorted, has a line whose key is key: the first such is lines[lnum].
+   collate: as CompareLines's, as lines were sorted. *)
 PROCEDURE SearchLines(lines: N.Lines; left, right: LONGINT;
-                      key: ARRAY OF CHAR; VAR lnum: LONGINT): BOOLEAN;
+                      key: ARRAY OF CHAR; collate: BOOLEAN;
+                      VAR lnum: LONGINT): BOOLEAN;
   VAR l, r, mid: LONGINT;
 BEGIN
   IF right < left THEN RETURN FALSE END;
   l := left; r := right - 1;
   WHILE l <= r DO
     mid := (l + r) DIV 2;
-    IF LessEqual(key, lines[mid]^) THEN r := mid - 1 ELSE l := mid + 1 END
+    IF LessEqual(key, lines[mid]^, collate) THEN r := mid - 1
+    ELSE l := mid + 1
+    END
   END;
   IF KeyIs(lines[l]^, key) THEN lnum := l; RETURN TRUE
   ELSE RETURN FALSE
@@ -907,7 +929,8 @@ BEGIN
   fname := LS.New(key.s^);
 
   IF db.inMemory THEN
-    IF ~SearchLines(db.dbLines, 0, db.dbLinesLen - 1, key.s^, lnum) THEN
+    IF ~SearchLines(db.dbLines, 0, db.dbLinesLen - 1, key.s^, db.collated,
+        lnum) THEN
       RETURN FALSE
     END;
     ParseEntry(db.dbLines[lnum]^, key.len, seq, dfpos, dlnum, fname);
@@ -915,7 +938,7 @@ BEGIN
   ELSE
     ok := LoutIO.Seek(db.dbFile, 0, LoutIO.fromEnd);
     IF ~SearchFile(db.dbFile, db.leftPos, LoutIO.Tell(db.dbFile) - 1,
-        key.s^, line) THEN
+        key.s^, db.collated, line) THEN
       RETURN FALSE
     END;
     ParseEntry(line.s^, key.len, seq, dfpos, dlnum, fname);

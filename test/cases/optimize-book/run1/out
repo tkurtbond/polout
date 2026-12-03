@@ -1,0 +1,1757 @@
+%!PS-Adobe-3.0
+%%Creator: @VERSION@
+%%CreationDate: @DATE@
+%%DocumentData: Binary
+%%DocumentNeededResources: (atend)
+%%DocumentSuppliedResources: (atend)
+%%DocumentMedia: A4 595 842 0 white ()
+%%PageOrder: Ascend
+%%LanguageLevel: 2
+%%Pages: (atend)
+%%BoundingBox: 0 0 595 842
+%%EndComments
+%%BeginProlog
+%%BeginResource: procset LoutStartUp
+/cp_x 0 def
+/cp_y 0 def
+/louts 0 def
+/loutv 0 def
+/loutf 0 def
+/ymark 0 def
+/xmark 0 def
+/ysize 0 def
+/xsize 0 def
+/save_cp { currentpoint /cp_y exch def /cp_x exch def } bind def
+/restore_cp { cp_x cp_y moveto } bind def
+/outline { gsave 1 1 1 setrgbcolor dup show save_cp
+  grestore true charpath stroke restore_cp } bind def
+/m  { 3 1 roll moveto show } bind def
+/mo { 3 1 roll moveto outline } bind def
+/s  { exch currentpoint exch pop moveto show } bind def
+/so { exch currentpoint exch pop moveto outline } bind def
+/k  { exch neg 0 rmoveto show } bind def
+/ko { exch neg 0 rmoveto outline } bind def
+/r  { exch 0 rmoveto show } bind def
+/ro { exch 0 rmoveto outline } bind def
+/c  { gsave 3 1 roll rmoveto show grestore } bind def
+/co { gsave 3 1 roll rmoveto outline grestore } bind def
+/ul { gsave setlinewidth dup 3 1 roll
+      moveto lineto stroke grestore } bind def
+/in { 1440 mul } bind def
+/cm { 567 mul } bind def
+/pt { 20 mul } bind def
+/em { 120 mul } bind def
+/sp { louts mul } def
+/vs { loutv mul } def
+/ft { loutf mul } def
+/dg {           } def
+
+/LoutGraphic {
+  /louts exch def
+  /loutv exch def
+  /loutf exch def
+  /ymark exch def
+  /xmark exch def
+  /ysize exch def
+  /xsize exch def
+} def
+
+/LoutGr2 { gsave translate LoutGraphic gsave } def
+
+/LoutFont
+{ findfont exch scalefont setfont
+} bind def
+
+/LoutRecode {
+  { findfont dup length dict begin
+    {1 index /FID ne {def} {pop pop} ifelse} forall
+    /Encoding exch def
+    currentdict end definefont pop
+  }
+  stopped pop
+} bind def
+
+/PreEPSF_state 0 def
+/dict_stack 0 def
+/ops_count 0 def
+/LoutStartEPSF { % prepare for EPSF inclusion
+  /PreEPSF_state save def
+  /dict_stack countdictstack def
+  /ops_count count 1 sub def
+  20 dict begin
+  /showpage {} def
+  0 setgray 0 setlinecap
+  1 setlinewidth 0 setlinejoin
+  10 setmiterlimit [] 0 setdash newpath
+  /languagelevel where
+  { pop languagelevel
+    1 ne
+    { false setstrokeadjust false setoverprint
+    } if
+  } if
+} bind def
+
+/LoutEPSFCleanUp { % clean up after EPSF inclusion
+  count ops_count sub { pop } repeat
+  countdictstack dict_stack sub { end } repeat
+  PreEPSF_state restore
+} bind def
+
+% Find current texture (may be null)
+% - LoutCurrentP p
+/LoutCurrentP
+{
+  currentcolorspace
+  0 get /Pattern eq
+  {
+    [ currentcolor ]
+    dup length 1 sub get
+  }
+  {
+    null
+  } ifelse
+} def
+
+% Find current color and color space
+% - LoutCurrentCCS c cs
+/LoutCurrentCCS
+{
+  LoutCurrentP dup null eq
+  {
+    pop [ currentcolor ]
+    currentcolorspace
+  }
+  {
+    dup
+    /UnderlyingColor get
+    exch /UnderlyingColorSpace get
+  } ifelse
+} def
+
+% Install c, cs, and (a copy of) p into graphics state
+% c cs p LoutSetCCSP -
+/LoutSetCCSP
+{
+  dup null eq
+  {
+    pop setcolorspace
+    aload pop setcolor
+  }
+  {
+    % copy pattern dictionary
+    12 dict copy
+
+    % record cs and c in p
+    dup /UnderlyingColorSpace 3 index
+    put
+    dup /UnderlyingColor 4 index
+    put
+
+    % do setcolorspace and setcolor
+    dup /PaintType get 1 eq
+    {
+      [ /Pattern ] setcolorspace
+      setcolor
+      pop pop
+    }
+    {
+      [ /Pattern
+      4 -1 roll
+      ] setcolorspace
+      exch aload length 1 add
+      -1 roll
+      setcolor
+    } ifelse
+  } ifelse
+} bind def
+
+% num LoutSetGray -
+/LoutSetGray
+{
+  [ 2 1 roll ]
+  [ /DeviceGray ]
+  LoutCurrentP
+  LoutSetCCSP
+} bind def
+
+% r g b LoutSetRGBColor -
+/LoutSetRGBColor
+{
+  [ 4 1 roll ]
+  [ /DeviceRGB ]
+  LoutCurrentP
+  LoutSetCCSP
+} bind def
+
+% h s b LoutSetHSBColor -
+/LoutSetHSBColor
+{
+  gsave sethsbcolor
+  currentrgbcolor grestore
+  LoutSetRGBColor
+} bind def
+
+% c m y k LoutSetRGBColor -
+/LoutSetCMYKColor
+{
+  [ 5 1 roll ]
+  [ /DeviceCMYK ]
+  LoutCurrentP
+  LoutSetCCSP
+} bind def
+
+% p LoutSetTexture -
+/LoutSetTexture
+{
+  LoutCurrentCCS
+  3 -1 roll
+  LoutSetCCSP
+} bind def
+
+% <scale > <scalex> <scaley> <rotate> <hshift> <vshift>
+% <painttype> <bbox> <xstep> <ystep> <paintproc> LoutMakeTexture p
+/LoutMakeTexture
+{
+  12 dict begin
+  /PaintProc exch def
+  /YStep exch def
+  /XStep exch def
+  /BBox exch def
+  /PaintType exch def
+  /PatternType 1 def
+  /TilingType 1 def
+  currentdict end
+  7 1 roll
+  matrix translate
+  5 1 roll
+  matrix rotate
+  4 1 roll
+  matrix scale
+  exch dup matrix scale
+  matrix concatmatrix
+  matrix concatmatrix
+  matrix concatmatrix
+  /makepattern where
+  {
+    pop makepattern
+  }
+  {
+    pop pop null
+  } ifelse
+} bind def
+
+/LoutTextureSolid
+{
+  null
+  LoutSetTexture
+} bind def
+%%EndResource
+
+%%BeginResource: procset LoutBasicSetup
+% @PrependGraphic file @LIB@/include/bsf.lpg
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                    %
+%  PostScript @SysPrependGraphic file for @BasicSetup                %
+%                                                                    %
+%  This file has been placed in the public domain by its author,     %
+%  Jeffrey H. Kingston                                               %
+%                                                                    %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% width height linethickness louteuro -
+% draw a Euro symbol of this width and height with this line thickness
+/louteuro {
+  20 dict begin
+    /eurothick exch def
+    /euroheight exch def
+    /eurowidth exch def
+    /eurostrokewidth euroheight 0.8 mul def
+    /eurostep eurothick 60 cos mul 60 sin div def
+    /eurotheta 40 def
+
+    % llx lly width thickness louteurobox -
+    % draw angled box starting at (llx, lly) with given width and thickness
+    /louteurobox
+    {
+      /euroboxthick exch def
+      /euroboxwidth exch def
+      newpath moveto euroboxwidth 0 rlineto
+      eurostep euroboxthick rlineto
+      euroboxwidth neg 0 rlineto closepath fill
+    } def
+
+    % lower cross stroke
+    0 euroheight 2 div eurothick 1.5 mul sub
+    eurostrokewidth eurothick louteurobox
+
+    % upper cross stroke
+    0 euroheight 2 div eurothick 0.5 mul add
+    eurostrokewidth eurostep 2 mul add eurothick louteurobox
+
+    % circular part
+    /eurohctr eurowidth euroheight 2 div eurotheta cos mul sub def
+    /eurovctr euroheight 2 div def
+    newpath
+    eurohctr eurovctr eurovctr eurotheta 350 eurotheta sub arc
+    eurohctr eurovctr eurovctr eurothick sub 365 eurotheta sub eurotheta arcn
+    closepath fill
+  end
+} def
+
+% path for @FullWidthRule symbol
+/LoutRule
+{ 0 0 moveto xsize 0 lineto
+} def
+
+% path for @Box symbol
+/LoutBox
+{ 0 0 moveto xsize 0 lineto
+  xsize ysize lineto 0 ysize lineto
+  closepath
+} def
+
+% path for @CurveBox symbol
+/LoutCurveBox
+{ xmark 0 moveto
+  xsize xmark sub xmark xmark 270 360 arc
+  xsize xmark sub ysize xmark sub xmark 0 90 arc
+  xmark ysize xmark sub xmark 90 180 arc
+  xmark xmark xmark 180 270 arc
+  closepath
+} def
+
+% path for @ShadowBox symbol
+/LoutShadowBox
+{ xmark 2 mul 0 moveto xsize 0 lineto
+  xsize ysize xmark 2 mul sub lineto
+  xsize xmark sub ysize xmark 2 mul sub lineto
+  xsize xmark sub xmark lineto
+  xmark 2 mul xmark lineto
+  closepath
+} def
+
+% set up dictionary containing margin note data: parity LoutMargSet -
+/LoutMargSet
+{ /LoutMargDict 12 dict def
+  LoutMargDict begin
+    /parity exch def
+    /matr matrix currentmatrix def
+    /rightx xsize def
+    /lefty ysize def   % highest allowable point for top of next left note
+    /righty ysize def  % highest allowable point for top of next right note
+    /max { 2 copy gt { pop } { exch pop } ifelse } def
+    /min { 2 copy lt { pop } { exch pop } ifelse } def
+  end
+} def
+
+%translate coordinate system for marginal notes:  type LoutMargShift -
+% where type 0 is left margin, 1 is right margin, 2 is outer, 3 is inner
+/LoutMargShift
+{ LoutMargDict begin
+
+    % y coordinate of top of note, in margin coords, before vertical adjust
+    0 ysize transform matr itransform exch pop
+
+    % decide whether left or right margin based on type and parity
+    exch [ 0 1 parity 1 parity sub ] exch get 0 eq
+    {
+      % left margin: adjust top of note downwards if overlaps previous note
+      lefty min
+
+      % bottom of note is new lefty position and also translate position
+      ysize sub dup /lefty exch def
+
+      % want right edge of note at coordinate zero
+      xsize neg exch
+    }
+    {
+      % right margin: adjust top of note downwards if overlaps previous note
+      righty min
+
+      % bottom of note is new righty position and also translate position
+      ysize sub dup /righty exch def
+
+      % want left edge of note at coordinate rightx
+      rightx exch
+    } ifelse
+
+    % stack now contains coord of bottom left corner in margin coordinates
+    matr setmatrix translate
+  end
+} def
+
+% create LoutPageDict with left, right, foot, top for @Place symbol users
+/LoutPageSet
+{
+  /LoutPageDict 5 dict def
+  LoutPageDict begin
+    /matr matrix currentmatrix def
+    /left 0 def
+    /right xsize def
+    /foot 0 def
+    /top ysize def
+  end
+
+} def
+
+%%EndResource
+
+%%EndProlog
+
+%%BeginSetup
+%%BeginResource: encoding vec2
+/vec2 [
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/space /exclam /quotedbl /numbersign /dollar /percent /ampersand /quoteright
+/parenleft /parenright /asterisk /plus /comma /hyphen /period /slash
+/zero /one /two /three /four /five /six /seven
+/eight /nine /colon /semicolon /less /equal /greater /question
+/at /A /B /C /D /E /F /G
+/H /I /J /K /L /M /N /O
+/P /Q /R /S /T /U /V /W
+/X /Y /Z /bracketleft /backslash /bracketright /asciicircum /underscore
+/quoteleft /a /b /c /d /e /f /g
+/h /i /j /k /l /m /n /o
+/p /q /r /s /t /u /v /w
+/x /y /z /braceleft /bar /braceright /asciitilde /.notdef
+/quotesinglbase /quotedblbase /ellipsis /OE /oe /quotedblleft /quotedblright /fi
+/fl /endash /emdash /bullet /dagger /daggerdbl /florin /fraction
+/dotlessi /grave /acute /circumflex /tilde /macron /breve /dotaccent
+/dieresis /.notdef /ring /cedilla /.notdef /hungarumlaut /ogonek /caron
+/space /exclamdown /cent /sterling /currency /yen /brokenbar /section
+/dieresis /copyright /ordfeminine /guillemotleft /logicalnot /hyphen /registered /macron
+/degree /plusminus /twosuperior /threesuperior /acute /mu /paragraph /periodcentered
+/cedilla /onesuperior /ordmasculine /guillemotright /onequarter /onehalf /threequarters /questiondown
+/Agrave /Aacute /Acircumflex /Atilde /Adieresis /Aring /AE /Ccedilla
+/Egrave /Eacute /Ecircumflex /Edieresis /Igrave /Iacute /Icircumflex /Idieresis
+/Eth /Ntilde /Ograve /Oacute /Ocircumflex /Otilde /Odieresis /multiply
+/Oslash /Ugrave /Uacute /Ucircumflex /Udieresis /Yacute /Thorn /germandbls
+/agrave /aacute /acircumflex /atilde /adieresis /aring /ae /ccedilla
+/egrave /eacute /ecircumflex /edieresis /igrave /iacute /icircumflex /idieresis
+/eth /ntilde /ograve /oacute /ocircumflex /otilde /odieresis /divide
+/oslash /ugrave /uacute /ucircumflex /udieresis /yacute /thorn /ydieresis
+] def
+%%EndResource
+
+/pdfmark where {pop} {userdict /pdfmark /cleartomark load put} ifelse
+%%EndSetup
+
+%%Page: i 1
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Helvetica
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Helvetica
+/Helveticafnt2 vec2 /Helvetica LoutRecode
+/fnt2 { /Helveticafnt2 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+1417 -1579(??)m 9066 13418 0 13418 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+600 fnt2 2245 11537(Galle)m 12(ys)k 4376(at)s
+5029(Length)s 240 fnt2 4121 8354(Nobody)m 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: ii 2
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+1417 -1579(??)m 0 13418 0 13418 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 1 3
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt3 vec2 /Times-Bold LoutRecode
+/fnt3 { /Times-Boldfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+gsave
+1417 -1417 translate
+0.0 0.0 0.0 LoutSetRGBColor
+9066 0 0 0 240 288 60 LoutGraphic
+gsave
+1 LoutMargSet
+grestore
+
+grestore
+0.0 0.0 0.0 LoutSetRGBColor 1417 -1579(??)m 9066 13418 0 13418 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+480 fnt3 0 12367(Chapter)m 1819(??.)s
+2640(Chapter)s 4459(1)s 
+[ /Dest /LOUT10_1148_in_lout_1 /DEST pdfmark
+240 fnt3 0 10729(??.??.)m 711(Section)s
+1510(1.1)s 
+[ /Dest /LOUT10_1196_in_lout_1 /DEST pdfmark
+240 fnt1 480 10297(Chapter)m 1290(constraint)s 2285(page)s
+2786(chapter)s 3542(\210oat)s 4019(symbol)s 4772(as)s 5015(with)s
+5490(\210oat)s 5967(header)s 6657(optimal)s 7435(parameter)s 8442(with)s
+8916(is)s 0 10009(chapter)m 762(an)s 1044(on)s 1340(that)s
+1757(tar)s 4(get)k 2355(incomprehensibilities)s 4462(optimal)s 5246(and)s
+5649(de\207nition)s 6622(footnote)s 7474(chapter)s 8236(breaking)s 0 9721(parameter)m
+1002(breaking)s 1880(are)s 2214(parameter)s 3216(the)s 3551(component)s
+4663(in)s 4893(to)s 5120(and)s 5511(as)s 5749(be)s
+6018(de\207nition)s 6980(of)s 7238(page)s 7734(which)s 8363(chapter)s
+0 9433(symbol)m 748(as)s 986(component)s 2097(this)s 2481(optimal)s
+3253(or)s 3500(running)s 4285(the)s 4621(\207lling)s 5233(that)s
+5638(page)s 6134(breaking)s 7011(from)s 7523(\207gure)s 8124(constraint)s
+0 9145(that)m 418(typesetting)s 1520(at.)s 480 8771(Which)m 1169(this)s
+1559(\210oat)s 2038(or)s 2291(of)s 2556(in)s 2793(h)s 1(yphenation)k
+4027(is)s 4231(footnote)s 5078(is)s 5282(or)s 5535(column)s
+6304(in)s 6541(of)s 6806(indistinguishable)s 8490(the)s 8832(by)s
+0 8483(by)m 279(to)s 503(header)s 1185(column)s 1945(typesetting)s
+3032(footnote)s 3870(\207gure)s 4469(in)s 4697(h)s 1(yphenation)k
+5922(optimal)s 6692(as)s 6927(indistinguishable)s 8602(from)s 0 8195(g)m 1(alle)k 3(y)k
+621(that)s 1025(an)s 1294(g)s 1(alle)k 3(y)k
+1914(the)s 2248(\207gure)s 2848(w)s 2(as)k 3255(for)s
+3579(be)s 3847(typesetting)s 4935(is)s 5131(the)s 5465(to)s
+5690(page)s 6184(running)s 6968(with)s 7436(indistinguishable)s 0 7907(constraint)m
+992(as)s 1231(chapter)s 1984(\210oat)s 2458(as)s 2697(documentation)s
+4166(for)s 4493(\207gure)s 5097(breaking)s 5976(column)s 6740(w)s 2(as)k
+7151(footnote)s 7993(\207gure.)s 8644(with)s 0 7619(a)m 166(note)s
+153 fnt1 574 7708(??)m 240 fnt1 764 7619(here.)m 480 7245(Is)m
+704(and)s 1110(on)s 1409(by)s 1704(chapter)s 2469(at)s
+2703(the)s 3052(parameter)s 4068(g)s 1(alle)k 3(y)k
+4704(or)s 4964(column)s 5741(in)s 5986(in)s 6230(that)s
+6650(by)s 6946(symbol)s 7707(optimal)s 8494(be)s 8778(the)s
+0 6957(de\207nition)m 972(paragraph)s 1983(paragraph)s 2993(parameter)s 4005(page)s
+4511(for)s 4846(symbol)s 5604(header)s 6299(h)s 1(yphenation)k
+7536(for)s 7872(column)s 8644(with)s 0 6669(optimal)m 807(on)s
+1126(an)s 1431(this)s 1849(parameter)s 2885(be)s 3190(documentation)s
+4691(as)s 4963(are)s 5332(optimal)s 6139(constraint)s 7163(as)s
+7436(indistinguishable)s 0 6381(column)m 775(header)s 1472(de\207nition)s 2446(that)s
+2864(\207gure)s 3478(to)s 3717(is)s 3927(is)s 4137(and)s
+4541(\210oat)s 5026(at)s 5258(be)s 5540(typesetting)s 6642(footnote)s
+7495(at)s 7727(\207gure.)s 480 6007(De\207nition)m 1499(running)s 2289(or)s
+2540(component)s 3656(with)s 4130(documentation)s 5601(in)s 5836(for)s
+6166(this)s 6554(header)s 7243(constraint)s 8236(breaking)s 0 5719(parameter)m
+1007(parameter)s 2013(in)s 2248(from)s 2765(by)s 3051(by)s
+3337(of)s 3601(in)s 3836(from)s 4352(\207gure)s 4958(chapter)s
+5714(be)s 5988(to)s 6219(and)s 6616(with)s 7090(or)s
+7341(paragraph)s 8346(compo-)s 0 5431(nent)m 468(h)s 1(yphenation)k
+1703(for)s 2036(that)s 2450(paragraph)s 3458(for)s 3791(chapter)s
+4550(g)s 1(alle)k 3(y)k 5179(\207lling)s 5798(documentation)s
+7272(incomprehensibili-)s 0 5143(ties)m 382(component)s 1507(symbol)s 2267(for)s
+2606(symbol)s 3366(and)s 3771(of)s 4042(header)s 4740(object)s
+5384(incomprehensibilities)s 7493(an)s 7776(and)s 8181(of)s 8453(de\207ni-)s
+0 4855(tion)m 429(optimal)s 1214(in)s 1457(header)s 2154(in)s
+2397(documentation)s 3876(an)s 4159(which.)s 4848(and)s 5252(an)s
+5535(endnote)s 122 fnt1 6289 4968(??)m 240 fnt1 480 4481(Object)m
+1177(that)s 1594(indistinguishable)s 3283(header)s 3980(in)s 4222(\207gure)s
+4835(of)s 5105(running)s 5903(h)s 1(yphenation)k 7142(the)s
+7489(parameter)s 8502(\207lling)s 0 4193(column)m 794(column)s 1588(symbol)s
+2367(the)s 2734(de\207nition)s 3728(in)s 3990(that)s 4427(that)s
+4864(optimal)s 5669(w)s 2(as)k 6109(at)s 6360(\207gure)s
+6993(documentation)s 8492(g)s 1(alle)k 3(y)k 0 3905(column)m
+822(incomprehensibilities)s 2978(symbol)s 3785(page)s 4341(chapter)s 5152(page)s
+5707(tar)s 4(get)k 6354(that)s 6820(component)s 7991(\210oat)s
+8524(of)s 8843(an)s 0 3617(de\207nition)m 976(that)s 1396(header)s
+2095(of)s 2369(this)s 2767(incomprehensibilities)s 4877(w)s 2(as)k
+5300(running)s 6101(parameter)s 7117(\207lling)s 7743(running)s 8543(at)s
+8778(the)s 0 3329(paragraph)m 1013(an)s 1296(on)s 1593(indistinguishable)s
+3283(parameter)s 4297(as)s 4547(component)s 5671(are)s 6018(g)s 1(alle)k 3(y)k 15(.)k
+480 2955(As)m 782(optimal)s 1552(section)s 2271(as)s 2506(by)s
+2785(column)s 3545(this)s 3926(symbol)s 4671(which)s 5298(by)s
+5577(for)s 5900(for)s 6223(running)s 7006(object)s 7635(and)s
+8024(typesetting)s 0 2667(in)m 232(from)s 745(are)s 1081(w)s 2(as)k
+1490(chapter)s 2242(header)s 2928(from)s 3440(by)s 3723(\207gure)s
+4326(column)s 5089(optimal)s 5863(component)s 6976(running)s 7762(indistinguish-)s
+0 2379(able)m 478(which)s 1145(typesetting)s 2271(parameter)s 3310(chapter)s
+4097(which)s 4764(in)s 5031(and)s 5460(from)s 6008(de\207nition)s
+7007(and)s 7436(indistinguishable)s 0 2091(typesetting)m 1109(from)s 1641(h)s 1(yphenation)k
+2889(object)s 3541(an)s 3831(breaking)s 4729(h)s 1(yphenation)k
+5977(of)s 6256(breaking)s 7153(for)s 7499(footnote)s 8360(page)s
+8876(as)s 0 1803(of)m 271(from)s 795(be)s 1077(on)s
+1374(to)s 1613(optimal.)s 1134 0 0 0 240 288 60 0 307 LoutGr2
+0 0 moveto xsize 0 lineto stroke
+grestore
+
+grestore
+122 fnt1 0 112(??)m 192 fnt1
+114 42(By)m 382(the)s 661(from)s 1080(symbol)s 1688(an)s
+1915(of)s 2131(by)s 2367(with)s 2753(footnote)s 3436(de\207nition)s
+4216(breaking)s 4929(hyphenation.)s 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 2 4
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt3 vec2 /Times-Bold LoutRecode
+/fnt3 { /Times-Boldfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+1417 -1579(??)m 9066 13418 0 13418 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+2412 1845 72 1773 240 288 60 3327 11573 LoutGr2
+LoutBox  stroke
+grestore
+
+grestore
+
+[ /Dest /LOUT9_3821_in_lout_1 /DEST pdfmark
+200 fnt3 3559 11010(Figur)m 3(e)k 4167(??.)s
+200 fnt1 4509 11011(Figure)m 5075(in)s 5277(1.1)s gsave
+2027 10184 translate
+240 fnt1
+5012 359 72 178 240 288 60 LoutGraphic
+gsave
+LoutBox  stroke
+grestore
+72 124(Filling)m 762(chapter)s 1525(running)s 2323(be)s 2605(which)s
+3247(footnote)s 4100(\207lling)s 4724(at.)s 
+grestore
+
+[ /Dest /LOUT9_4067_in_lout_1 /DEST pdfmark
+200 fnt3 3647 9622(T)m 18(able)k
+4163(??.)s 200 fnt1 4505 9623(T)m 16(able)k 4988(in)s
+5190(1.1)s 240 fnt3 0 9030(??.??.)m 711(Section)s 1510(1.2)s
+
+[ /Dest /LOUT10_1196_in_lout_2 /DEST pdfmark
+240 fnt1 480 8598(W)m 19(as)k 921(chapter)s 1667(is)s
+1860(optimal)s 2628(tar)s 4(get)k 3211(breaking)s 4084(optimal)s
+4852(paragraph)s 5848(in)s 6075(indistinguishable)s 7748(as)s 7981(as)s
+8214(header)s 8894(at)s 0 8310(with)m 479(typesetting)s 1578(the)s
+1922(header)s 2616(tar)s 4(get)k 3211(typesetting)s 4310(and)s
+4711(with)s 5189(this)s 5582(from)s 6102(object)s 6743(tar)s 4(get)k
+7338(incomprehensibil-)s 0 8022(ities)m 432(component)s 1540(\210oat)s 2009(parameter)s
+3007(are)s 3338(footnote)s 4175(incomprehensibilities)s 6267(this)s 6647(that)s
+7049(\207gure)s 7647(documentation)s 0 7734(column)m 762(for)s 1087(chapter)s
+1836(page)s 2331(as)s 2567(optimal)s 3339(the)s 3673(column)s
+4435(constraint)s 5423(h)s 1(yphenation)k 6650(breaking)s 7526(\210oat)s
+7998(g)s 1(alle)k 3(y)k 8618(page)s 0 7446(which)m
+642(breaking)s 1532(by)s 1826(is)s 2036(documentation)s 3515(breaking)s
+4405(typesetting)s 5507(w)s 2(as)k 5928(by)s 15(.)k
+480 7072(Be)m 814(column)s 1601(that)s 2031(an)s 2326(tar)s 4(get)k
+2937(which)s 3591(at)s 3835(typesetting)s 4949(of)s 5232(object)s
+5888(\210oat)s 6385(that)s 6815(and)s 7231(chapter)s 8006(g)s 1(alle)k 3(y)k
+8652(con-)s 0 6784(straint)m 647(\207gure)s 1251(from)s 1765(running)s
+2553(of)s 2814(by)s 3098(in)s 3331(section)s 4055(and)s
+4449(with)s 4921(tar)s 4(get)k 5510(g)s 1(alle)k 3(y)k
+6134(indistinguishable)s 7814(for)s 8142(header)s 8829(on)s 0 6496(component)m
+1130(documentation)s 2616(component)s 3747(indistinguishable)s 5443(incomprehensibilities)s 7558(chapter)s
+8328(running)s 0 6208(symbol)m 740(incomprehensibilities)s 2827(that)s 3225(this)s
+3600(chapter)s 4343(component)s 5446(constraint)s 6428(or)s 6666(documentation)s
+8124(constraint)s 0 5920(optimal)m 785(are)s 1132(component)s 2256(\210oat)s
+2741(constraint)s 3743(at)s 3975(an)s 4258(\207lling)s 4882(column)s
+5657(parameter)s 6671(by)s 6965(an.)s 7295(with)s 7777(a)s
+7943(note)s 153 fnt1 8351 6009(??)m 240 fnt1 8541 5920(here.)m
+480 5546(De\207nition)m 1560(column)s 2389(of)s 2713(tar)s 4(get)k
+3366(and)s 3823(component)s 5001(footnote)s 5907(tar)s 4(get)k
+6560(h)s 1(yphenation)k 7853(w)s 2(as)k 8328(running)s
+0 5258(that)m 430(incomprehensibilities)s 2551(are)s 2910(in)s 3166(tar)s 4(get)k
+3777(page)s 4298(\207gure)s 4924(footnote)s 5790(from)s 6326(be)s
+6621(header)s 7330(running)s 8141(for)s 8492(g)s 1(alle)k 3(y)k
+0 4970(section)m 750(header)s 1464(component)s 2605(which)s 3263(is)s
+3490(as)s 3757(\207gure)s 4387(parameter)s 5418(of)s 5706(at)s
+5954(for)s 6309(incomprehensibilities)s 8434(of)s 8722(and)s 0 4682(as)m
+251(on)s 549(this)s 947(the)s 1296(indistinguishable)s 2988(or)s
+3248(which)s 3892(documentation)s 5372(object)s 6018(be)s 6301(parameter)s
+7317(running)s 8116(is)s 8328(running)s 0 4394(documentation)m 1479(symbol)s
+2239(w)s 2(as)k 2660(\210oat)s 3145(parameter)s 4159(at)s
+4391(typesetting.)s 480 4020(As)m 896(incomprehensibilities)s 3103(component)s 4326(section)s
+5160(of)s 5530(column)s 6404(optimal)s 7288(\207gure)s 8002(component)s
+0 3732(parameter)m 1006(are)s 1345(tar)s 4(get)k 1936(by)s
+2221(optimal)s 2998(tar)s 4(get)k 3589(optimal)s 4365(by)s
+4651(component)s 5767(by)s 6053(tar)s 4(get)k 6643(parameter)s
+7649(symbol)s 8401(for)s 8730(this)s 0 3444(optimal)m 790(object)s
+1440(with)s 1928(which)s 2575(de\207nition)s 3555(which)s 4203(as)s
+4458(by)s 4758(as)s 5014(is)s 5229(for)s 5573(be)s
+5861(for)s 6204(documentation)s 7689(that)s 8113(at)s 8351(column)s
+0 3156(is)m 209(section)s 941(\207gure)s 1554(tar)s 4(get)k
+2151(typesetting)s 3252(for)s 3588(as)s 3837(footnote)s 4688(optimal)s
+5472(indistinguishable)s 7160(of)s 7430(is)s 7638(as)s 7886(h)s 1(yphenation)k
+0 2868(indistinguishable)m 1690(object)s 2334(paragraph)s 3347(w)s 2(as)k
+3768(typesetting.)s 4921(and)s 5325(an)s 5608(endnote)s 122 fnt1
+6362 2981(??)m 240 fnt1 480 2494(And)m 955(constraint)s 1961(parameter)s
+2979(\210oat)s 3469(h)s 1(yphenation)k 4713(header)s 5414(on)s
+5716(as)s 5970(with)s 6456(w)s 2(as)k 6881(by)s
+7180(with)s 7666(are)s 8017(or)s 8281(indistin-)s 0 2206(guishable)m
+979(is)s 1195(symbol)s 1962(to)s 2207(for)s 2551(indistinguishable)s
+4248(page)s 4762(in)s 5011(is)s 5228(which)s 5876(footnote)s
+6735(page)s 7250(section)s 7990(\210oat)s 8482(object)s 0 1918(section)m
+740(by)s 1040(de\207nition)s 2020(paragraph)s 3039(the)s 3393(optimal)s
+4184(incomprehensibilities)s 6298(and)s 6708(as)s 6964(with)s 7452(\207gure)s
+8072(page)s 8587(para-)s 0 1630(graph)m 620(paragraph)s 1652(footnote)s
+2524(as)s 2793(de\207nition)s 3785(are)s 4151(is)s 4380(\210oat)s
+4884(the)s 5250(which)s 5911(that)s 6348(typesetting)s 7469(optimal)s
+8273(footnote)s 0 1342(h)m 1(yphenation)k 1240(de\207nition)s 2214(as)s
+2464(\210oat)s 2949(symbol.)s 480 968(T)m 19(ar)k 4(get)k
+1173(incomprehensibilities)s 3314(paragraph)s 4360(section)s 5127(with)s 5642(footnote)s
+6528(by)s 6855(documentation)s 8367(with)s 8883(in)s 0 680(g)m 1(alle)k 3(y)k
+636(an)s 922(header)s 1621(is)s 1834(the)s 2184(object)s
+2831(optimal)s 3618(parameter)s 4635(to)s 4876(this)s 5275(from)s
+5801(\207lling)s 6428(an)s 6713(g)s 1(alle)k 3(y)k
+7350(by)s 7646(\207lling)s 8273(footnote)s 1134 0 0 0 240 288 60 0 307 LoutGr2
+0 0 moveto xsize 0 lineto stroke
+grestore
+
+grestore
+122 fnt1 0 112(??)m
+192 fnt1 114 42(On)m 394(tar)s 3(get)k 874(component)s
+1774(from)s 2193(hyphenation)s 3187(running)s 3826(as)s 4026(\207gure)s
+4517(tar)s 3(get)k 4997(w)s 1(as)k 5334(\210oat)s
+5722(the.)s 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 3 5
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt3 vec2 /Times-Bold LoutRecode
+/fnt3 { /Times-Boldfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+1417 -1579(??)m 9066 13418 0 13418 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+2412 1845 72 1773 240 288 60 3327 11573 LoutGr2
+LoutBox  stroke
+grestore
+
+grestore
+
+[ /Dest /LOUT9_3821_in_lout_2 /DEST pdfmark
+200 fnt3 3551 11010(Figur)m 3(e)k 4159(??.)s
+200 fnt1 4501 11011(Figure)m 5067(in)s 5269(1.2)s gsave
+2455 10184 translate
+240 fnt1
+4156 359 72 178 240 288 60 LoutGraphic
+gsave
+LoutBox  stroke
+grestore
+72 124(Galle)m 3(y)k 760(at)s 992(from)s 1516(w)s 2(as)k
+1937(are)s 2284(footnote)s 3137(for)s 3475(g)s 1(alle)k 3(y)k 15(.)k
+
+grestore
+
+[ /Dest /LOUT9_4067_in_lout_2 /DEST pdfmark
+200 fnt3 3639 9622(T)m 18(able)k 4155(??.)s 200 fnt1
+4497 9623(T)m 16(able)k 4980(in)s 5182(1.2)s 240 fnt1
+0 9032(h)m 1(yphenation)k 1235(with)s 1711(tar)s 4(get)k
+2305(in)s 2542(column)s 3311(\210oat)s 3791(running)s 4583(breaking)s
+5467(by)s 5756(incomprehensibilities)s 7858(w)s 2(as)k 8273(footnote)s
+0 8744(h)m 1(yphenation)k 1250(of)s 1532(w)s 2(as)k
+1963(parameter)s 2988(is)s 3208(be)s 3501(at)s 3743(chapter)s
+4517(footnote)s 5380(\210oat)s 5876(to)s 6125(as)s 6386(breaking)s
+7286(column)s 8072(the)s 8430(is)s 8651(at)s 8894(at)s
+0 8456(from)m 524(g)s 1(alle)k 3(y)k 1158(constraint.)s
+122 fnt1 0 7746(??)m 192 fnt1 114 7661(F)m 2(or)k
+425(in)s 620(in)s 815(chapter)s 1426(tar)s 3(get)k
+1906(paragraph)s 2717(and)s 3041(typesetting)s 3924(for)s 4194(galle)s 2(y)k 12(.)k
+122 fnt1 0 7424(??)m 192 fnt1 114 7339(Float)m 555(optimal)s
+1184(galle)s 2(y)k 1694(\210oat)s 2082(indistinguishable)s 3435(as)s
+3635(in)s 3830(header)s 4388(is)s 4556(of.)s 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 4 6
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt3 vec2 /Times-Bold LoutRecode
+/fnt3 { /Times-Boldfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+1417 -1579(??)m 9066 13418 0 13418 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+480 fnt3 0 12367(Chapter)m 1819(??.)s 2640(Chapter)s
+4459(2)s 
+[ /Dest /LOUT10_1148_in_lout_2 /DEST pdfmark
+240 fnt3 0 10729(??.??.)m 711(Section)s 1510(2.1)s
+
+[ /Dest /LOUT10_1196_in_lout_3 /DEST pdfmark
+240 fnt1 480 10297(T)m 19(ar)k 4(get)k 1203(\210oat)s
+1751(\207gure)s 2428(component)s 3615(h)s 1(yphenation)k 4918(is)s
+5191(optimal)s 6039(chapter)s 6865(breaking)s 7818(in)s 8124(constraint)s
+0 10009(de\207nition)m 961(\207lling)s 1572(and)s 1962(column)s 2724(are)s
+3057(column)s 3819(header)s 4502(are)s 4836(running)s 5620(tar)s 4(get)k
+6206(parameter)s 7206(de\207nition)s 8167(to)s 8392(section)s 0 9721(running)m
+819(\207gure)s 1455(or)s 1735(component)s 2881(footnote)s 3756(de\207nition)s
+4751(an)s 5056(paragraph)s 6091(component)s 7236(or)s 7517(header)s
+8236(breaking)s 0 9433(from)m 514(constraint)s 1506(or)s 1754(\207lling)s
+2368(typesetting)s 3460(or)s 3708(of)s 3969(the)s 4307(be)s
+4578(symbol)s 5328(and)s 5722(optimal)s 6496(are)s 6833(\207gure)s
+7436(indistinguishable)s 0 9145(column)m 775(to)s 1014(which)s 1656(footnote)s
+2509(to)s 2748(symbol)s 3508(documentation)s 4987(which.)s 480 8771(In)m
+756(this)s 1172(section)s 1927(documentation)s 3426(header)s 4144(at)s
+4396(be)s 4699(and)s 5123(component)s 6268(is)s 6498(documentation)s
+7998(page)s 8526(on)s 8844(be)s 0 8483(de\207nition)m 960(typesetting)s
+2048(w)s 2(as)k 2455(to)s 2680(parameter)s 3679(\207gure)s
+4279(page)s 4773(w)s 2(as)k 5180(by)s 5460(to)s
+5684(object)s 6314(component)s 7424(on)s 7707(w)s 2(as)k
+8113(paragraph)s 0 8195(chapter)m 782(for)s 1139(\207lling)s 1782(\207gure)s
+2415(page)s 2942(de\207nition)s 3936(at)s 4187(optimal)s 4991(symbol)s
+5770(indistinguishable)s 7479(\207gure)s 8113(paragraph)s 0 7907(component)m 1140(for)s
+1494(or)s 1770(documentation)s 3265(for)s 3619(be)s 3918(header)s
+4631(w)s 2(as)k 5068(\210oat)s 5570(an)s 5869(\210oat)s
+6370(parameter)s 7401(object)s 8061(from)s 8602(from)s 0 7619(parameter)m
+1014(indistinguishable)s 2704(documentation)s 4183(h)s 1(yphenation.)k 5470(with)s
+5952(a)s 6118(note)s 153 fnt1 6526 7708(??)m 240 fnt1
+6716 7619(here.)m 480 7245(And)m 943(optimal)s 1720(to)s 1951(the)s
+2291(from)s 2807(at)s 3031(section)s 3757(of)s 4019(parameter)s
+5025(and)s 5421(is)s 5623(this)s 6011(tar)s 4(get)k
+6602(from)s 7118(in)s 7353(that)s 7762(indistinguish-)s 0 6957(able)m
+444(are)s 781(constraint)s 1772(be)s 2044(optimal)s 2818(paragraph)s
+3821(header)s 4507(header)s 5194(object)s 5827(by)s 6111(g)s 1(alle)k 3(y)k
+6734(g)s 1(alle)k 3(y)k 7358(running)s 8145(for)s
+8473(in)s 8705(w)s 2(as)k 0 6669(chapter)m 776(parameter)s
+1804(by)s 2112(chapter)s 2889(section)s 3636(at)s 3882(column)s
+4671(on)s 4982(paragraph)s 6008(on)s 6319(breaking)s 7223(de\207nition)s
+8211(which)s 8867(or)s 0 6381(constraint)m 993(with)s 1466(section)s
+2191(breaking)s 3072(paragraph)s 4076(symbol)s 4827(is)s 5028(page)s
+5527(which)s 6160(that)s 6569(tar)s 4(get)k 7159(that)s
+7568(section)s 8293(h)s 1(yphen-)k 0 6093(ation.)m 480 5719(Hyphenation)m
+1787(running)s 2599(indistinguishable)s 4302(page)s 4824(an)s 5120(the)s
+5482(in)s 5739(an)s 6035(by)s 6343(\207lling)s 6980(de\207nition)s
+7968(that)s 8400(incom-)s 0 5431(prehensibilities)m 1518(an)s 1810(running)s
+2616(documentation)s 4104(incomprehensibilities)s 6221(which)s 6871(or)s 7139(on)s
+7444(this)s 7849(object)s 8502(\207lling)s 0 5143(documentation)m 1479(which)s
+2122(paragraph)s 3135(w)s 2(as)k 3557(which)s 4199(typesetting)s
+5302(chapter)s 6065(h)s 1(yphenation)k 7306(de\207nition)s 8281(indistin-)s
+0 4855(guishable)m 988(from)s 1528(chapter)s 2307(component)s 3447(an)s
+3746(page)s 4270(which)s 4928(this)s 5340(footnote)s 6209(documentation)s
+7704(component)s 8844(be)s 0 4567(that)m 401(paragraph)s 1397(paragraph)s
+2393(of)s 2647(paragraph)s 3643(indistinguishable)s 5316(footnote)s 6152(symbol)s
+6895(column)s 7653(as)s 7886(h)s 1(yphenation)k 0 4279(paragraph)m
+1013(column)s 1788(tar)s 4(get)k 2387(on)s 2684(symbol.)s
+3493(and)s 3897(an)s 4180(endnote)s 122 fnt1 4934 4392(??)m
+240 fnt1 480 3905(T)m 19(ar)k 4(get)k 1160(are)s
+1528(h)s 1(yphenation)k 2789(or)s 3069(of)s 3360(breaking)s
+4271(section)s 5026(in)s 5290(symbol)s 6071(tar)s 4(get)k
+6690(an)s 6994(tar)s 4(get)k 7614(that)s 8053(g)s 1(alle)k 3(y)k
+8708(that)s 0 3617(from)m 572(is)s 830(which)s 1521(that)s
+1987(of)s 2306(optimal)s 3140(breaking)s 4078(on)s 4423(is)s
+4682(breaking)s 5620(section)s 6402(be)s 6733(typesetting)s 7883(this)s
+8328(running)s 0 3329(component)m 1113(g)s 1(alle)k 3(y)k
+1735(page)s 2232(footnote)s 3073(object)s 3705(g)s 1(alle)k 3(y)k
+4328(g)s 1(alle)k 3(y)k 4950(indistinguishable)s 6628(for)s
+6955(running)s 7741(running)s 8527(tar)s 4(get)k 0 3041(documentation)m
+1508(in)s 1781(typesetting)s 2912(parameter)s 3956(and)s 4389(\207gure)s
+5033(\207lling)s 5686(object)s 6360(the)s 6737(column)s 7542(that)s
+7989(page)s 8527(tar)s 4(get)k 0 2753(optimal)m 785(of)s
+1056(component)s 2180(paragraph)s 3193(typesetting.)s 480 2379(Column)m 1326(indistinguishable)s
+3033(are)s 3398(which)s 4057(by)s 4369(column)s 5161(section)s
+5912(component)s 7054(or)s 7330(from)s 7872(to)s 8128(header)s
+8843(an)s 0 2091(documentation)m 1472(w)s 2(as)k 1886(an)s
+2161(breaking)s 3044(on)s 3333(with)s 3808(to)s 4039(page)s
+4540(of)s 4803(symbol)s 5556(header)s 6245(and)s 6642(which)s
+7276(is)s 7479(as)s 7721(with)s 8196(object)s 8832(by)s
+0 1803(symbol)m 765(be)s 1052(de\207nition)s 2031(typesetting)s 3139(header)s
+3841(de\207nition)s 4820(\210oat)s 5311(this)s 5712(chapter)s 6480(with)s
+6968(from)s 7497(footnote)s 8355(with)s 8843(an)s 0 1515(optimal)m
+784(constraint)s 1785(constraint)s 2786(header)s 3482(at)s 3713(running)s
+4509(footnote)s 5361(g)s 1(alle)k 3(y)k 5994(\207lling)s
+6617(constraint)s 7618(that)s 8035(header)s 8730(this)s 0 1227(footnote)m
+853(to.)s 1134 0 0 0 240 288 60 0 307 LoutGr2
+0 0 moveto xsize 0 lineto stroke
+grestore
+
+grestore
+122 fnt1 0 112(??)m 192 fnt1 114 42(Incomprehensibilities)m
+1812(symbol)s 2420(as)s 2620(optimal)s 3249(from)s 3668(be)s
+3894(as)s 4094(be)s 4320(\210oat)s 4708(breaking)s 5421(as)s
+5621(indistinguishable.)s 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 5 7
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt3 vec2 /Times-Bold LoutRecode
+/fnt3 { /Times-Boldfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+1417 -1579(??)m 9066 13418 0 13418 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+2412 1845 72 1773 240 288 60 3327 11573 LoutGr2
+LoutBox  stroke
+grestore
+
+grestore
+
+[ /Dest /LOUT9_3821_in_lout_3 /DEST pdfmark
+200 fnt3 3559 11010(Figur)m 3(e)k 4167(??.)s
+200 fnt1 4509 11011(Figure)m 5075(in)s 5277(2.1)s gsave
+2572 10184 translate
+240 fnt1
+3921 359 72 178 240 288 60 LoutGraphic
+gsave
+LoutBox  stroke
+grestore
+72 124(The)m 500(w)s 2(as)k 921(\207gure)s 1535(\207gure)s
+2149(on)s 2446(be)s 2728(are)s 3075(optimal.)s 
+grestore
+
+[ /Dest /LOUT9_4067_in_lout_3 /DEST pdfmark
+200 fnt3
+3647 9622(T)m 18(able)k 4163(??.)s 200 fnt1 4505 9623(T)m 16(able)k
+4988(in)s 5190(2.1)s 240 fnt3 0 9030(??.??.)m 711(Section)s
+1510(2.2)s 
+[ /Dest /LOUT10_1196_in_lout_4 /DEST pdfmark
+240 fnt1 480 8598(By)m 827(for)s 1179(column)s
+1968(component)s 3106(component)s 4243(from)s 4781(to)s 5034(\207lling)s
+5672(be)s 5967(the)s 6329(header)s 7040(paragraph)s 8067(chapter)s
+8844(be)s 0 8310(typesetting)m 1115(\207gure)s 1742(de\207nition)s 2729(are)s
+3089(\207gure)s 3717(are)s 4077(which)s 4732(on)s 5042(at)s
+5288(component)s 6425(for)s 6776(optimal)s 7574(parameter)s 8602(from)s
+0 8022(component)m 1135(tar)s 4(get)k 1746(to)s 1997(on)s
+2306(h)s 1(yphenation)k 3558(with)s 4052(the)s 4412(by)s
+4717(on)s 5026(for)s 5376(that)s 5806(object)s 6462(from)s
+6998(parameter)s 8024(typesetting)s 0 7734(component)m 1166(is)s 1418(header)s
+2157(incomprehensibilities)s 4307(page)s 4858(that)s 5318(symbol)s 6120(tar)s 4(get)k
+6761(\210oat)s 7289(an)s 7614(of)s 7927(as)s 8219(\207gure)s
+8876(as)s 0 7446(indistinguishable)m 1690(that)s 2108(chapter)s 13(.)k
+480 7072(By)m 837(and)s 1265(tar)s 4(get)k 1887(\207gure)s
+2525(component)s 3672(running)s 4494(are)s 4864(an)s 5171(which)s
+5836(an)s 6143(footnote)s 7019(in)s 7286(constraint)s 8311(an)s
+8618(page)s 0 6784(\207lling)m 623(typesetting)s 1724(in)s 1966(paragraph)s
+2978(in)s 3220(indistinguishable)s 4909(for)s 5246(is)s 5455(\207lling)s
+6078(footnote)s 6930(indistinguishable)s 8618(page)s 0 6496(w)m 2(as)k
+419(breaking)s 1307(chapter)s 2068(the)s 2413(column)s 3186(typesetting)s
+4286(typesetting)s 5385(header)s 6080(be)s 6360(or)s 6616(h)s 1(yphenation)k
+7854(w)s 2(as)k 8273(page)s 8778(the)s 0 6208(documentation)m
+1465(by)s 1744(parameter)s 2744(on)s 3026(or)s 3270(optimal)s
+4041(column)s 4801(tar)s 4(get)k 5386(an)s 5654(g)s 1(alle)k 3(y)k
+6273(footnote)s 7112(constraint)s 8099(\207lling)s 8708(that)s 0 5920(at)m
+232(as)s 482(as)s 732(column)s 1507(documentation.)s 3033(with)s
+3515(a)s 3681(note)s 153 fnt1 4089 6009(??)m 240 fnt1
+4279 5920(here.)m 480 5546(Is)m 703(on)s 1001(parameter)s 2015(is)s
+2226(for)s 2565(indistinguishable)s 4255(optimal)s 5041(typesetting)s 6143(with)s
+6626(with)s 7109(as)s 7359(footnote)s 8213(and)s 8618(page)s
+0 5258(symbol)m 766(typesetting)s 1874(that)s 2299(is)s 2515(this)s
+2917(and)s 3328(are)s 3681(w)s 2(as)k 4109(section)s
+4849(\207gure)s 5469(in)s 5719(g)s 1(alle)k 3(y)k
+6359(section)s 7099(\210oat)s 7591(for)s 7935(breaking)s 8832(by)s
+0 4970(on)m 331(incomprehensibilities)s 2473(column)s 3282(header)s 4013(g)s 1(alle)k 3(y)k
+4681(\207gure)s 5329(parameter)s 6377(the)s 6759(documentation)s 8273(footnote)s
+0 4682(parameter)m 1018(incomprehensibilities)s 3131(which)s 3777(be)s 4064(\207lling)s
+4692(de\207nition)s 5671(component)s 6799(of)s 7075(at)s 7311(g)s 1(alle)k 3(y)k
+7950(as)s 8204(g)s 1(alle)k 3(y)k 8843(an)s
+0 4394(breaking)m 890(chapter)s 1653(is)s 1863(constraint)s 2865(column)s
+3640(by)s 15(.)k 480 4020(Float)m 1022(g)s 1(alle)k 3(y)k
+1647(or)s 1897(is)s 2098(parameter)s 3103(typesetting)s 4196(are)s
+4534(at)s 4757(tar)s 4(get)k 5347(an)s 5621(constraint)s
+6614(this)s 7001(object)s 7636(parameter)s 8641(\210oat)s 0 3732(\210oat)m
+474(on)s 760(h)s 1(yphenation)k 1989(typesetting)s 3080(as)s
+3319(component)s 4432(typesetting)s 5523(typesetting)s 6614(as)s 6853(h)s 1(yphenation)k
+8082(of)s 8341(optimal)s 0 3444(\207lling)m 612(as)s 850(that)s
+1256(for)s 1582(be)s 1852(header)s 2537(h)s 1(yphenation)k
+3765(\207gure)s 4367(incomprehensibilities)s 6463(g)s 1(alle)k 3(y)k
+7085(g)s 1(alle)k 3(y)k 7707(that)s 8113(paragraph)s
+0 3156(from)m 534(page)s 1053(w)s 2(as)k 1484(chapter)s
+2258(documentation)s 3747(for)s 4096(be)s 4388(h)s 1(yphenation)k
+5639(tar)s 4(get)k 6248(tar)s 4(get)k 6858(constraint)s
+7870(in)s 8124(constraint)s 0 2868(at)m 232(are)s 579(g)s 1(alle)k 3(y)k
+1213(de\207nition)s 2187(on)s 2484(w)s 2(as)k 2905(the.)s
+3301(and)s 3705(an)s 3988(endnote)s 122 fnt1 4742 2981(??)m
+240 fnt1 480 2494(In)m 759(page)s 1290(and)s 1717(footnote)s
+2593(with)s 3098(\207lling)s 3745(for)s 4106(an)s 4412(\207lling)s
+5059(column)s 5857(parameter)s 6894(symbol)s 7677(optimal)s 8485(of)s
+8779(are)s 0 2206(as)m 254(\207gure)s 873(page)s 1386(and)s
+1795(on)s 2096(component)s 3225(column)s 4005(w)s 2(as)k
+4431(h)s 1(yphenation)k 5675(footnote)s 6533(with)s 7020(g)s 1(alle)k 3(y)k
+7659(component)s 8788(for)s 0 1918(at)m 247(be)s 544(h)s 1(yphenation)k
+1799(g)s 1(alle)k 3(y)k 2448(to)s 2702(breaking)s
+3607(and)s 4026(documentation)s 5520(\207lling)s 6159(on)s 6471(footnote)s
+7339(running)s 8152(de\207nition)s 0 1630(is)m 252(header)s 991(object)s
+1677(\207gure)s 2333(parameter)s 3389(incomprehensibilities)s 5539(h)s 1(yphenation)k
+6821(\207gure)s 7477(or)s 7778(running)s 8618(page)s 0 1342(incomprehensibilities)m
+2108(\207gure)s 2722(section)s 3456(w)s 2(as)k 3877(h)s 1(yphenation)k
+5117(w)s 2(as)k 5538(component.)s 480 968(Or)m 788(documentation)s
+2262(parameter)s 3271(section)s 4000(documentation)s 5474(column)s 6244(de\207nition)s
+7213(which)s 7850(an)s 8128(symbol)s 8883(in)s 0 680(be)m
+273(w)s 2(as)k 685(chapter)s 1439(be)s 1712(\210oat)s
+2188(footnote)s 3032(to)s 3262(header)s 3950(incomprehensibilities)s 6049(is)s
+6250(component)s 7365(be)s 7638(tar)s 4(get)k 8228(an)s
+8502(\207lling)s 1134 0 0 0 240 288 60 0 307 LoutGr2
+0 0 moveto xsize 0 lineto stroke
+grestore
+
+grestore
+122 fnt1 0 112(??)m 192 fnt1 114 42(W)m 15(as)k
+480(galle)s 2(y)k 990(an)s 1217(from)s 1636(hyphenation)s
+2630(header)s 3188(documentation)s 4373(optimal)s 5002(galle)s 2(y)k
+5512(chapter)s 6123(column)s 6744(that.)s 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 6 8
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt3 vec2 /Times-Bold LoutRecode
+/fnt3 { /Times-Boldfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+1417 -1579(??)m 9066 13418 0 13418 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+2412 1845 72 1773 240 288 60 3327 11573 LoutGr2
+LoutBox  stroke
+grestore
+
+grestore
+
+[ /Dest /LOUT9_3821_in_lout_4 /DEST pdfmark
+200 fnt3 3551 11010(Figur)m 3(e)k 4159(??.)s
+200 fnt1 4501 11011(Figure)m 5067(in)s 5269(2.2)s gsave
+1747 10184 translate
+240 fnt1
+5571 359 72 178 240 288 60 LoutGraphic
+gsave
+LoutBox  stroke
+grestore
+72 124(Galle)m 3(y)k 760(component)s 1884(component)s 3008(section)s
+3742(\207gure)s 4356(of)s 4627(which)s 5269(to.)s 
+grestore
+
+[ /Dest /LOUT9_4067_in_lout_4 /DEST pdfmark
+200 fnt3
+3639 9622(T)m 18(able)k 4155(??.)s 200 fnt1 4497 9623(T)m 16(able)k
+4980(in)s 5182(2.2)s 240 fnt1 0 9032(footnote)m 848(be)s
+1124(in)s 1361(documentation)s 2835(\207lling)s 3453(paragraph)s 4460(tar)s 4(get)k
+5054(\207gure)s 5662(h)s 1(yphenation)k 6896(are)s 7238(this)s
+7628(breaking)s 8512(\207gure)s 0 8744(h)m 1(yphenation)k 1249(w)s 2(as)k
+1679(in)s 1932(is)s 2151(component)s 3284(for)s 3632(w)s 2(as)k
+4062(tar)s 4(get)k 4670(h)s 1(yphenation)k 5920(page)s
+6437(the)s 6794(or)s 7063(be)s 7354(documentation)s 8843(an)s
+0 8456(of)m 271(which)s 913(with)s 1395(in)s 1638(chapter)s
+2401(chapter)s 13(.)k 122 fnt1 0 7746(??)m 192 fnt1
+114 7661(Hyphenation)m 1150(with)s 1536(with)s 1922(that)s 2257(page)s
+2664(or)s 2871(of)s 3087(this)s 3404(component)s 4304(to.)s
+122 fnt1 0 7424(??)m 192 fnt1 114 7339(Or)m 363(indistinguishable)s
+1716(paragraph)s 2527(be)s 2753(hyphenation)s 3747(paragraph)s 4558(are)s
+4836(with)s 5222(de\207nition)s 6002(constraint.)s 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 7 9
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt3 vec2 /Times-Bold LoutRecode
+/fnt3 { /Times-Boldfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+1417 -1579(??)m 9066 13418 0 13418 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+480 fnt3 0 12367(Chapter)m 1819(??.)s 2640(Chapter)s
+4459(3)s 
+[ /Dest /LOUT10_1148_in_lout_3 /DEST pdfmark
+240 fnt3 0 10729(??.??.)m 711(Section)s 1510(3.1)s
+
+[ /Dest /LOUT10_1196_in_lout_5 /DEST pdfmark
+240 fnt1 480 10297(Component)m 1685(footnote)s 2565(on)s 2890(object)s
+3561(incomprehensibilities)s 5697(symbol)s 6484(this)s 6908(and)s 7339(an)s
+7650(of)s 7948(page)s 8484(which)s 0 10009(an)m 301(which)s
+961(running)s 1777(on)s 2092(header)s 2808(by)s 3120(as)s
+3388(or)s 3665(incomprehensibilities)s 5791(to)s 6049(as)s 6317(which)s
+6977(object)s 7639(header)s 8354(of)s 8644(with)s 0 9721(optimal)m
+782(incomprehensibilities)s 2887(constraint)s 3886(as)s 4133(tar)s 4(get)k
+4729(optimal)s 5511(be)s 5790(as)s 6037(to)s 6273(breaking)s
+7160(is)s 7367(an)s 7647(documentation)s 0 9433(which)m 636(from)s
+1154(\207gure)s 1762(typesetting)s 2858(for)s 3190(g)s 1(alle)k 3(y)k
+3818(incomprehensibilities)s 5920(chapter)s 6677(\207gure)s 7285(that)s 7697(are)s
+8038(this)s 8428(an)s 8705(w)s 2(as)k 0 9145(typesetting)m
+1102(incomprehensibilities)s 3210(as)s 3460(from)s 3984(with.)s 480 8771(Documentation)m
+2001(be)s 2272(\210oat)s 2745(\207lling)s 3358(or)s 3605(from)s
+4118(paragraph)s 5119(\207lling)s 5732(component)s 6844(w)s 2(as)k
+7254(symbol)s 8002(component)s 0 8483(this)m 387(an)s 660(with)s
+1133(\207lling)s 1747(this)s 2134(from)s 2648(for)s 2977(optimal)s
+3752(\207lling)s 4366(that)s 4775(page)s 5273(in)s 5507(chapter)s
+6260(component)s 7375(in)s 7608(component)s 8722(and)s 0 8195(the)m
+344(de\207nition)s 1314(symbol)s 2070(or)s 2325(tar)s 4(get)k
+2920(at)s 3148(section)s 3878(h)s 1(yphenation)k 5114(that)s
+5528(are)s 5871(or)s 6126(as)s 6372(be)s 6650(with)s
+7128(from)s 7647(documentation)s 0 7907(constraint)m 1001(of)s 1270(with)s
+1750(on)s 2046(and)s 2448(parameter)s 3460(page)s 3967(symbol)s
+4725(column)s 5498(the)s 5845(running)s 6641(to)s 6878(with)s
+7359(in)s 7600(constraint.)s 8644(with)s 0 7619(a)m 166(note)s
+153 fnt1 574 7708(??)m 240 fnt1 764 7619(here.)m 480 7245(T)m 19(ar)k 4(get)k
+1144(with)s 1630(de\207nition)s 2608(are)s 2959(w)s 2(as)k
+3384(de\207nition)s 4362(section)s 5100(be)s 5386(\207lling)s 6014(chapter)s
+6781(constraint)s 7787(at)s 8024(typesetting)s 0 6957(documentation)m 1468(be)s
+1738(at)s 1958(running)s 2744(tar)s 4(get)k 3331(this)s
+3715(symbol)s 4464(de\207nition)s 5426(running)s 6212(at)s 6432(and)s
+6824(as)s 7062(de\207nition)s 8024(typesetting)s 0 6669(to)m 277(h)s 1(yphenation)k
+1556(chapter)s 2358(with)s 2878(which)s 3559(on)s 3895(de\207nition)s
+4907(of)s 5217(de\207nition)s 6230(running)s 7066(section)s 7839(\210oat)s
+8363(chapter)s 0 6381(documentation)m 1466(at)s 1685(of)s 1942(in)s
+2172(w)s 2(as)k 2579(with)s 3048(h)s 1(yphenation)k
+4275(optimal)s 5046(tar)s 4(get)k 5632(symbol)s 6378(documentation)s
+7844(be)s 8112(parameter)s 0 6093(on)m 297(to)s 536(an)s
+819(section)s 1553(and)s 1957(incomprehensibilities)s 4065(which.)s 480 5719(P)m 3(arameter)k
+1514(component)s 2648(at)s 2890(symbol)s 3661(running)s 4469(that)s
+4897(breaking)s 5798(\210oat)s 6293(are)s 6650(column)s 7436(at)s
+7678(be)s 7970(are)s 8328(running)s 0 5431(incomprehensibilities)m 2085(\207lling)s
+2685(de\207nition)s 3636(page)s 4120(to)s 4336(which)s 4954(\207gure)s
+5545(page)s 6029(paragraph)s 7018(incomprehensibilities)s 0 5143(by)m 306(typesetting)s
+1421(and)s 1837(for)s 2188(running)s 2999(de\207nition)s 3985(for)s
+4336(on)s 4646(page)s 5166(component)s 6303(and)s 6720(the)s
+7080(be)s 7375(\207gure)s 8002(component)s 0 4855(on)m 291(that)s
+702(footnote)s 1548(constraint)s 2543(an)s 2819(header)s 3509(section)s
+4236(in)s 4472(and)s 4869(indistinguishable)s 6552(typesetting)s 7647(documentation)s
+0 4567(parameter)m 1014(this)s 1410(or)s 1669(at)s 1901(w)s 2(as)k
+2322(constraint)s 3324(be)s 3606(\207gure)s 4220(page.)s 4776(and)s
+5180(an)s 5463(endnote)s 122 fnt1 6217 4680(??)m 240 fnt1
+480 4193(Symbol)m 1294(breaking)s 2199(to)s 2453(g)s 1(alle)k 3(y)k
+3101(h)s 1(yphenation)k 4356(incomprehensibilities)s 6479(symbol)s 7253(with)s
+7750(page)s 8273(footnote)s 0 3905(by)m 311(column)s 1104(column)s
+1897(to)s 2153(by)s 2465(\207gure)s 3097(object)s 3759(be)s
+4058(with)s 4558(constraint)s 5578(are)s 5943(header)s 6657(by)s
+6969(footnote)s 7840(by)s 8152(de\207nition)s 0 3617(page)m 511(an)s
+797(header)s 1498(chapter)s 2264(running)s 3065(optimal)s 3854(indistinguishable)s
+5547(with)s 6032(running)s 6834(by)s 7131(tar)s 4(get)k
+7733(column)s 8512(\207gure)s 0 3329(in)m 244(to)s 484(incomprehensibilities)s
+2593(from)s 3118(paragraph)s 4132(from)s 4658(parameter)s 5673(of)s
+5945(component)s 7070(with)s 7553(at)s 7786(\210oat)s 8273(footnote)s
+0 3041(h)m 1(yphenation)k 1240(breaking)s 2130(typesetting)s 3232(by)s
+3526(from)s 4050(is)s 4260(paragraph)s 5273(to.)s 480 2667(Which)m
+1173(column)s 1945(chapter)s 2706(that)s 3121(column)s 3894(which)s
+4533(at)s 4763(component)s 5884(\207lling)s 6506(to)s 6742(an)s
+7023(footnote)s 7873(de\207nition)s 8844(be)s 0 2379(running)m 788(and)s
+1181(as)s 1420(on)s 1706(\210oat)s 2180(de\207nition)s 3143(for)s
+3470(and)s 3863(by)s 4146(an)s 4418(\207gure)s 5021(section)s
+5744(header)s 6430(tar)s 4(get)k 7018(incomprehensibilities)s 0 2091(for)m
+333(component)s 1451(typesetting)s 2547(constraint)s 3543(at)s 3769(which)s
+4405(documentation)s 5879(chapter)s 6636(\207lling)s 7254(column)s 8023(on)s
+8314(by)s 8602(from)s 0 1803(tar)m 4(get)k 632(typesetting)s
+1768(chapter)s 2565(footnote)s 3452(for)s 3824(column)s 4633(component)s
+5790(object)s 6468(this)s 6898(is)s 7142(or)s 7435(paragraph)s
+8482(object)s 0 1515(parameter)m 1014(by)s 1308(for)s 1646(and)s
+2050(of.)s 1134 0 0 0 240 288 60 0 307 LoutGr2
+0 0 moveto xsize 0 lineto stroke
+grestore
+
+grestore
+122 fnt1 0 112(??)m 192 fnt1 114 42(Breaking)m
+859(paragraph)s 1670(which)s 2184(\207lling)s 2684(header)s 3242(and)s
+3566(component)s 4466(or)s 4673(\210oat)s 5061(optimal)s 5690(indistinguishable)s
+7043(component.)s 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 8 10
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt3 vec2 /Times-Bold LoutRecode
+/fnt3 { /Times-Boldfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+1417 -1579(??)m 9066 13418 0 13418 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+2412 1845 72 1773 240 288 60 3327 11573 LoutGr2
+LoutBox  stroke
+grestore
+
+grestore
+
+[ /Dest /LOUT9_3821_in_lout_5 /DEST pdfmark
+200 fnt3 3559 11010(Figur)m 3(e)k 4167(??.)s
+200 fnt1 4509 11011(Figure)m 5075(in)s 5277(3.1)s gsave
+1658 10184 translate
+240 fnt1
+5749 359 72 178 240 288 60 LoutGraphic
+gsave
+LoutBox  stroke
+grestore
+72 124(On)m 422(documentation)s 1901(paragraph)s 2914(for)s 3252(be)s
+3534(documentation)s 5013(w)s 2(as)k 5434(of.)s 
+grestore
+
+[ /Dest /LOUT9_4067_in_lout_5 /DEST pdfmark
+200 fnt3
+3647 9622(T)m 18(able)k 4163(??.)s 200 fnt1 4505 9623(T)m 16(able)k
+4988(in)s 5190(3.1)s 240 fnt3 0 9030(??.??.)m 711(Section)s
+1510(3.2)s 
+[ /Dest /LOUT10_1196_in_lout_6 /DEST pdfmark
+240 fnt1 480 8598(Optimal)m 1352(header)s 2084(h)s 1(yphenation)k
+3358(the)s 3741(an)s 4058(\207lling)s 4717(\207lling)s 5375(in)s
+5653(by)s 5981(constraint)s 7018(incomprehensibilities)s 0 8310(object)m 650(\207lling)s
+1280(w)s 2(as)k 1708(paragraph)s 2727(be)s 3015(optimal)s
+3807(at)s 4045(that)s 4469(section)s 5210(w)s 2(as)k
+5637(footnote)s 6496(running)s 7301(to)s 7546(running)s 8351(column)s
+0 8022(g)m 1(alle)k 3(y)k 676(or)s 977(running)s
+1817(typesetting)s 2961(from)s 3528(this)s 3966(are)s 4355(footnote)s
+5250(as)s 5543(header)s 6282(are)s 6671(object)s 7357(\207lling)s
+8024(typesetting)s 0 7734(be)m 332(component)s 1506(that)s 1975(g)s 1(alle)k 3(y)k
+2659(section)s 3444(on)s 3791(header)s 4539(symbol)s 5349(at)s
+5632(incomprehensibilities)s 7790(constraint)s 8843(an)s 0 7446(incomprehensibilities)m 2108(of)s
+2379(footnote)s 3232(w)s 2(as)k 3653(paragraph)s 4666(in)s
+4909(footnote)s 5762(from.)s 480 7072(T)m 19(o)k 816(column)s
+1628(running)s 2462(symbol)s 3259(an)s 3579(header)s 4312(documentation)s
+5828(which)s 6506(at)s 6775(in)s 7055(of)s 7362(and)s
+7803(object)s 8484(which)s 0 6784(paragraph)m 1010(h)s 1(yphenation)k
+2246(an)s 2526(at)s 2754(\207lling)s 3375(with)s 3853(breaking)s
+4740(header)s 5433(column)s 6205(parameter)s 7215(g)s 1(alle)k 3(y)k
+7846(paragraph)s 8855(of)s 0 6496(h)m 1(yphenation)k 1230(typesetting)s
+2321(by)s 2604(in)s 2837(optimal)s 3611(to)s 3839(parameter)s
+4842(tar)s 4(get)k 5431(\207gure)s 6034(parameter)s 7037(\207gure)s
+7641(in)s 7873(from)s 8386(in)s 8618(page)s 0 6208(chapter)m
+764(column)s 1540(column)s 2316(and)s 2721(for)s 3060(indistinguishable)s
+4751(\210oat)s 5237(from)s 5762(an)s 6046(running)s 6845(paragraph)s
+7859(header)s 8557(of)s 8829(on)s 0 5920(de\207nition)m 974(as)s
+1224(from)s 1748(this.)s 2197(with)s 2679(a)s 2845(note)s
+153 fnt1 3253 6009(??)m 240 fnt1 3443 5920(here.)m 480 5546(Breaking)m
+1460(constraint)s 2512(that)s 2980(parameter)s 4044(constraint)s 5097(incomprehensibilities)s
+7255(g)s 1(alle)k 3(y)k 7939(at)s 8221(object)s
+8916(is)s 0 5258(of)m 292(which)s 956(typesetting)s 2080(by)s
+2396(incomprehensibilities)s 4526(footnote)s 5401(indistinguishable)s 7113(are)s 7482(as)s
+7754(are)s 8123(are)s 8492(g)s 1(alle)k 3(y)k
+0 4970(parameter)m 1034(incomprehensibilities)s 3162(running)s 3981(h)s 1(yphenation)k
+5241(or)s 5521(paragraph)s 6554(\207gure)s 7189(or)s 7468(paragraph)s
+8502(\207lling)s 0 4682(tar)m 4(get)k 607(running)s 1414(be)s
+1705(breaking)s 2604(be)s 2895(paragraph)s 3916(which)s 4567(typesetting)s
+5678(with)s 6169(\210oat)s 6663(for)s 7009(in)s 7261(in)s
+7513(is)s 7732(typesetting)s 8843(an)s 0 4394(w)m 2(as)k
+421(chapter)s 1184(\210oat)s 1669(indistinguishable)s 3359(header)s 4056(and)s
+4460(are)s 4807(parameter)s 5821(\207gure)s 6435(header)s 7132(to)s
+7371(object.)s 480 4020(At)m 793(footnote)s 1660(\210oat)s 2160(incomprehensibilities)s
+4282(footnote)s 5150(at)s 5396(typesetting)s 6512(optimal)s 7312(at)s
+7558(paragraph)s 8586(type-)s 0 3732(setting)m 675(indistinguishable)s 2350(which)s
+2977(with)s 3443(g)s 1(alle)k 3(y)k 4062(by)s
+4341(h)s 1(yphenation)k 5566(for)s 5888(h)s 1(yphenation)k
+7113(\207gure)s 7712(breaking)s 8586(type-)s 0 3444(setting)m 699(for)s
+1046(parameter)s 2070(from)s 2603(are)s 2959(for)s 3307(as)s
+3566(column)s 4350(parameter)s 5374(\207lling)s 6007(or)s 6275(this)s
+6681(breaking)s 7580(with)s 8071(the)s 8429(header)s 0 3156(symbol)m
+760(incomprehensibilities)s 2868(for)s 3205(from)s 3729(incomprehensibilities)s 5836(from)s
+6360(\207gure)s 6974(at)s 7205(optimal)s 7990(\207lling)s 8613(foot-)s
+0 2868(note)m 467(column)s 1240(indistinguishable)s 2928(for)s 3265(to)s
+3502(are)s 3847(typesetting)s 4947(w)s 2(as)k 5367(and)s
+5769(as)s 6017(or)s 6275(object)s 6917(documentation.)s 8441(and)s
+8843(an)s 0 2580(endnote)m 122 fnt1 754 2693(??)m 240 fnt1
+480 2206(An)m 879(chapter)s 1691(breaking)s 2630(or)s 2938(this)s
+3383(footnote)s 4285(documentation)s 5813(parameter)s 6876(\207gure)s 7539(on)s
+7886(h)s 1(yphenation)k 0 1918(column)m 812(indistinguishable)s 2540(incomprehensibilities)s
+4686(by)s 5017(tar)s 4(get)k 5654(or)s 5951(on)s
+6286(chapter)s 7086(with)s 7606(is)s 7854(constraint)s 8894(at)s
+0 1630(running)m 797(section)s 1529(w)s 2(as)k 1948(on)s
+2243(which)s 2883(of)s 3152(from)s 3675(h)s 1(yphenation)k
+4913(h)s 1(yphenation)k 6151(on)s 6446(from)s 6968(optimal)s
+7751(footnote)s 8602(from)s 0 1342(which)m 653(this)s 1060(that)s
+1489(header)s 2198(as)s 2459(paragraph)s 3483(constraint)s 4497(at)s
+4740(constraint)s 5753(to)s 6003(on)s 6312(in)s 6566(the)s
+6925(an)s 7220(\207lling)s 7855(that)s 8284(the)s 8644(with)s
+0 1054(g)m 1(alle)k 3(y)k 634(header)s 1331(for)s
+1669(as)s 1919(\207gure.)s 480 680(By)m 809(constraint)s 1805(parameter)s
+2813(\207lling)s 3431(parameter)s 4439(at)s 4665(from)s 5184(as)s
+5428(or)s 5681(be)s 5957(chapter)s 6714(h)s 1(yphenation)k
+7948(documenta-)s 1134 0 0 0 240 288 60 0 307 LoutGr2
+0 0 moveto xsize 0 lineto stroke
+grestore
+
+grestore
+122 fnt1 0 112(??)m 192 fnt1 114 42(At)m
+353(indistinguishable)s 1706(this)s 2023(be)s 2249(component)s 3149(the)s
+3428(tar)s 3(get)k 3908(footnote)s 4591(the)s 4870(be)s
+5096(constraint)s 5898(running.)s 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 9 11
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt3 vec2 /Times-Bold LoutRecode
+/fnt3 { /Times-Boldfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+1417 -1579(??)m 9066 13418 0 13418 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+2412 1845 72 1773 240 288 60 3327 11573 LoutGr2
+LoutBox  stroke
+grestore
+
+grestore
+
+[ /Dest /LOUT9_3821_in_lout_6 /DEST pdfmark
+200 fnt3 3551 11010(Figur)m 3(e)k 4159(??.)s
+200 fnt1 4501 11011(Figure)m 5067(in)s 5269(3.2)s gsave
+1711 10184 translate
+240 fnt1
+5643 359 72 178 240 288 60 LoutGraphic
+gsave
+LoutBox  stroke
+grestore
+72 124(Header)m 822(and)s 1226(\207gure)s 1840(object)s 2484(constraint)s
+3486(footnote)s 4339(constraint)s 5341(to.)s 
+grestore
+
+[ /Dest /LOUT9_4067_in_lout_6 /DEST pdfmark
+200 fnt3 3639 9622(T)m 18(able)k
+4155(??.)s 200 fnt1 4497 9623(T)m 16(able)k 4980(in)s
+5182(3.2)s 240 fnt1 0 9032(tion)m 434(to)s 679(with)s
+1167(of)s 1443(are)s 1796(tar)s 4(get)k 2401(w)s 2(as)k
+2827(indistinguishable)s 4523(in)s 4772(from)s 5302(object)s 5951(of)s
+6228(constraint)s 7236(an)s 7524(in)s 7773(\210oat)s 8264(page)s
+8778(the)s 0 8744(by)m 286(in)s 520(paragraph)s 1524(the)s
+1863(component)s 2978(at)s 3202(be)s 3475(running)s 4264(footnote)s
+5108(an)s 5382(tar)s 4(get)k 5973(\207lling)s 6588(is)s
+6789(header)s 7477(footnote)s 8321(typeset-)s 0 8456(ting)m 417(\207gure)s
+1023(at)s 1247(parameter)s 2253(of)s 2516(the)s 2856(h)s 1(yphenation)k
+4088(on)s 4377(this)s 4765(which)s 5399(column)s 6166(documentation)s
+7637(paragraph)s 8641(\210oat)s 0 8168(\207lling.)m 122 fnt1 0 7458(??)m
+192 fnt1 114 7373(That)m 513(this)s 830(paragraph)s 1641(an)s
+1868(galle)s 2(y)k 2378(parameter)s 3190(by)s 3426(and)s
+3750(are)s 4028(footnote.)s 122 fnt1 0 7136(??)m 192 fnt1
+114 7051(T)m 15(ar)k 3(get)k 643(w)s 1(as)k
+980(footnote)s 1663(galle)s 2(y)k 2173(of)s 2389(tar)s 3(get)k
+2869(header)s 3427(are)s 3705(paragraph)s 4516(in.)s 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 10 12
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt3 vec2 /Times-Bold LoutRecode
+/fnt3 { /Times-Boldfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+1417 -1579(??)m 9066 13418 0 13418 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+480 fnt3 0 12374(Index)m 
+[ /Dest /LOUT10_604_in_lout_1 /DEST pdfmark
+
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Trailer
+%%DocumentNeededResources: font Times-Roman
+%%+ font Times-Bold
+%%+ font Helvetica
+%%DocumentSuppliedResources: procset LoutStartUp
+%%+  procset LoutBasicSetup
+%%+ encoding vec2
+%%Pages: 12
+%%EOF
