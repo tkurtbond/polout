@@ -1,0 +1,111 @@
+@SysInclude { report }
+@Report
+  @Title { A Longer Report }
+  @Author { Somebody }
+//
+@Section
+  @Title { Introduction }
+@Begin
+@PP
+Paragraph 1 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 1. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 2 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 2. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 3 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 3. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 4 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 4. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 5 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 5. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 6 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 6. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 7 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 7. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 8 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 8. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 9 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 9. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 10 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 10. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 11 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 11. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 12 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 12. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 13 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 13. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 14 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 14. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 15 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 15. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 16 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 16. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 17 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 17. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 18 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 18. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 19 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 19. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+Paragraph 20 of the report, which goes on for some time so that the
+text fills more than one page, with a footnote here @FootNote { Footnote
+number 20. } and some more words after it to fill the line out nicely.
+Here is a sentence. And another one, which ends a paragraph.
+@PP
+The end.
+@End @Section

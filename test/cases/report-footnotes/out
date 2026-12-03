@@ -1,0 +1,920 @@
+%!PS-Adobe-3.0
+%%Creator: @VERSION@
+%%CreationDate: @DATE@
+%%DocumentData: Binary
+%%DocumentNeededResources: (atend)
+%%DocumentSuppliedResources: (atend)
+%%DocumentMedia: A4 595 842 0 white ()
+%%PageOrder: Ascend
+%%LanguageLevel: 2
+%%Pages: (atend)
+%%BoundingBox: 0 0 595 842
+%%EndComments
+%%BeginProlog
+%%BeginResource: procset LoutStartUp
+/cp_x 0 def
+/cp_y 0 def
+/louts 0 def
+/loutv 0 def
+/loutf 0 def
+/ymark 0 def
+/xmark 0 def
+/ysize 0 def
+/xsize 0 def
+/save_cp { currentpoint /cp_y exch def /cp_x exch def } bind def
+/restore_cp { cp_x cp_y moveto } bind def
+/outline { gsave 1 1 1 setrgbcolor dup show save_cp
+  grestore true charpath stroke restore_cp } bind def
+/m  { 3 1 roll moveto show } bind def
+/mo { 3 1 roll moveto outline } bind def
+/s  { exch currentpoint exch pop moveto show } bind def
+/so { exch currentpoint exch pop moveto outline } bind def
+/k  { exch neg 0 rmoveto show } bind def
+/ko { exch neg 0 rmoveto outline } bind def
+/r  { exch 0 rmoveto show } bind def
+/ro { exch 0 rmoveto outline } bind def
+/c  { gsave 3 1 roll rmoveto show grestore } bind def
+/co { gsave 3 1 roll rmoveto outline grestore } bind def
+/ul { gsave setlinewidth dup 3 1 roll
+      moveto lineto stroke grestore } bind def
+/in { 1440 mul } bind def
+/cm { 567 mul } bind def
+/pt { 20 mul } bind def
+/em { 120 mul } bind def
+/sp { louts mul } def
+/vs { loutv mul } def
+/ft { loutf mul } def
+/dg {           } def
+
+/LoutGraphic {
+  /louts exch def
+  /loutv exch def
+  /loutf exch def
+  /ymark exch def
+  /xmark exch def
+  /ysize exch def
+  /xsize exch def
+} def
+
+/LoutGr2 { gsave translate LoutGraphic gsave } def
+
+/LoutFont
+{ findfont exch scalefont setfont
+} bind def
+
+/LoutRecode {
+  { findfont dup length dict begin
+    {1 index /FID ne {def} {pop pop} ifelse} forall
+    /Encoding exch def
+    currentdict end definefont pop
+  }
+  stopped pop
+} bind def
+
+/PreEPSF_state 0 def
+/dict_stack 0 def
+/ops_count 0 def
+/LoutStartEPSF { % prepare for EPSF inclusion
+  /PreEPSF_state save def
+  /dict_stack countdictstack def
+  /ops_count count 1 sub def
+  20 dict begin
+  /showpage {} def
+  0 setgray 0 setlinecap
+  1 setlinewidth 0 setlinejoin
+  10 setmiterlimit [] 0 setdash newpath
+  /languagelevel where
+  { pop languagelevel
+    1 ne
+    { false setstrokeadjust false setoverprint
+    } if
+  } if
+} bind def
+
+/LoutEPSFCleanUp { % clean up after EPSF inclusion
+  count ops_count sub { pop } repeat
+  countdictstack dict_stack sub { end } repeat
+  PreEPSF_state restore
+} bind def
+
+% Find current texture (may be null)
+% - LoutCurrentP p
+/LoutCurrentP
+{
+  currentcolorspace
+  0 get /Pattern eq
+  {
+    [ currentcolor ]
+    dup length 1 sub get
+  }
+  {
+    null
+  } ifelse
+} def
+
+% Find current color and color space
+% - LoutCurrentCCS c cs
+/LoutCurrentCCS
+{
+  LoutCurrentP dup null eq
+  {
+    pop [ currentcolor ]
+    currentcolorspace
+  }
+  {
+    dup
+    /UnderlyingColor get
+    exch /UnderlyingColorSpace get
+  } ifelse
+} def
+
+% Install c, cs, and (a copy of) p into graphics state
+% c cs p LoutSetCCSP -
+/LoutSetCCSP
+{
+  dup null eq
+  {
+    pop setcolorspace
+    aload pop setcolor
+  }
+  {
+    % copy pattern dictionary
+    12 dict copy
+
+    % record cs and c in p
+    dup /UnderlyingColorSpace 3 index
+    put
+    dup /UnderlyingColor 4 index
+    put
+
+    % do setcolorspace and setcolor
+    dup /PaintType get 1 eq
+    {
+      [ /Pattern ] setcolorspace
+      setcolor
+      pop pop
+    }
+    {
+      [ /Pattern
+      4 -1 roll
+      ] setcolorspace
+      exch aload length 1 add
+      -1 roll
+      setcolor
+    } ifelse
+  } ifelse
+} bind def
+
+% num LoutSetGray -
+/LoutSetGray
+{
+  [ 2 1 roll ]
+  [ /DeviceGray ]
+  LoutCurrentP
+  LoutSetCCSP
+} bind def
+
+% r g b LoutSetRGBColor -
+/LoutSetRGBColor
+{
+  [ 4 1 roll ]
+  [ /DeviceRGB ]
+  LoutCurrentP
+  LoutSetCCSP
+} bind def
+
+% h s b LoutSetHSBColor -
+/LoutSetHSBColor
+{
+  gsave sethsbcolor
+  currentrgbcolor grestore
+  LoutSetRGBColor
+} bind def
+
+% c m y k LoutSetRGBColor -
+/LoutSetCMYKColor
+{
+  [ 5 1 roll ]
+  [ /DeviceCMYK ]
+  LoutCurrentP
+  LoutSetCCSP
+} bind def
+
+% p LoutSetTexture -
+/LoutSetTexture
+{
+  LoutCurrentCCS
+  3 -1 roll
+  LoutSetCCSP
+} bind def
+
+% <scale > <scalex> <scaley> <rotate> <hshift> <vshift>
+% <painttype> <bbox> <xstep> <ystep> <paintproc> LoutMakeTexture p
+/LoutMakeTexture
+{
+  12 dict begin
+  /PaintProc exch def
+  /YStep exch def
+  /XStep exch def
+  /BBox exch def
+  /PaintType exch def
+  /PatternType 1 def
+  /TilingType 1 def
+  currentdict end
+  7 1 roll
+  matrix translate
+  5 1 roll
+  matrix rotate
+  4 1 roll
+  matrix scale
+  exch dup matrix scale
+  matrix concatmatrix
+  matrix concatmatrix
+  matrix concatmatrix
+  /makepattern where
+  {
+    pop makepattern
+  }
+  {
+    pop pop null
+  } ifelse
+} bind def
+
+/LoutTextureSolid
+{
+  null
+  LoutSetTexture
+} bind def
+%%EndResource
+
+%%BeginResource: procset LoutBasicSetup
+% @PrependGraphic file @LIB@/include/bsf.lpg
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                    %
+%  PostScript @SysPrependGraphic file for @BasicSetup                %
+%                                                                    %
+%  This file has been placed in the public domain by its author,     %
+%  Jeffrey H. Kingston                                               %
+%                                                                    %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% width height linethickness louteuro -
+% draw a Euro symbol of this width and height with this line thickness
+/louteuro {
+  20 dict begin
+    /eurothick exch def
+    /euroheight exch def
+    /eurowidth exch def
+    /eurostrokewidth euroheight 0.8 mul def
+    /eurostep eurothick 60 cos mul 60 sin div def
+    /eurotheta 40 def
+
+    % llx lly width thickness louteurobox -
+    % draw angled box starting at (llx, lly) with given width and thickness
+    /louteurobox
+    {
+      /euroboxthick exch def
+      /euroboxwidth exch def
+      newpath moveto euroboxwidth 0 rlineto
+      eurostep euroboxthick rlineto
+      euroboxwidth neg 0 rlineto closepath fill
+    } def
+
+    % lower cross stroke
+    0 euroheight 2 div eurothick 1.5 mul sub
+    eurostrokewidth eurothick louteurobox
+
+    % upper cross stroke
+    0 euroheight 2 div eurothick 0.5 mul add
+    eurostrokewidth eurostep 2 mul add eurothick louteurobox
+
+    % circular part
+    /eurohctr eurowidth euroheight 2 div eurotheta cos mul sub def
+    /eurovctr euroheight 2 div def
+    newpath
+    eurohctr eurovctr eurovctr eurotheta 350 eurotheta sub arc
+    eurohctr eurovctr eurovctr eurothick sub 365 eurotheta sub eurotheta arcn
+    closepath fill
+  end
+} def
+
+% path for @FullWidthRule symbol
+/LoutRule
+{ 0 0 moveto xsize 0 lineto
+} def
+
+% path for @Box symbol
+/LoutBox
+{ 0 0 moveto xsize 0 lineto
+  xsize ysize lineto 0 ysize lineto
+  closepath
+} def
+
+% path for @CurveBox symbol
+/LoutCurveBox
+{ xmark 0 moveto
+  xsize xmark sub xmark xmark 270 360 arc
+  xsize xmark sub ysize xmark sub xmark 0 90 arc
+  xmark ysize xmark sub xmark 90 180 arc
+  xmark xmark xmark 180 270 arc
+  closepath
+} def
+
+% path for @ShadowBox symbol
+/LoutShadowBox
+{ xmark 2 mul 0 moveto xsize 0 lineto
+  xsize ysize xmark 2 mul sub lineto
+  xsize xmark sub ysize xmark 2 mul sub lineto
+  xsize xmark sub xmark lineto
+  xmark 2 mul xmark lineto
+  closepath
+} def
+
+% set up dictionary containing margin note data: parity LoutMargSet -
+/LoutMargSet
+{ /LoutMargDict 12 dict def
+  LoutMargDict begin
+    /parity exch def
+    /matr matrix currentmatrix def
+    /rightx xsize def
+    /lefty ysize def   % highest allowable point for top of next left note
+    /righty ysize def  % highest allowable point for top of next right note
+    /max { 2 copy gt { pop } { exch pop } ifelse } def
+    /min { 2 copy lt { pop } { exch pop } ifelse } def
+  end
+} def
+
+%translate coordinate system for marginal notes:  type LoutMargShift -
+% where type 0 is left margin, 1 is right margin, 2 is outer, 3 is inner
+/LoutMargShift
+{ LoutMargDict begin
+
+    % y coordinate of top of note, in margin coords, before vertical adjust
+    0 ysize transform matr itransform exch pop
+
+    % decide whether left or right margin based on type and parity
+    exch [ 0 1 parity 1 parity sub ] exch get 0 eq
+    {
+      % left margin: adjust top of note downwards if overlaps previous note
+      lefty min
+
+      % bottom of note is new lefty position and also translate position
+      ysize sub dup /lefty exch def
+
+      % want right edge of note at coordinate zero
+      xsize neg exch
+    }
+    {
+      % right margin: adjust top of note downwards if overlaps previous note
+      righty min
+
+      % bottom of note is new righty position and also translate position
+      ysize sub dup /righty exch def
+
+      % want left edge of note at coordinate rightx
+      rightx exch
+    } ifelse
+
+    % stack now contains coord of bottom left corner in margin coordinates
+    matr setmatrix translate
+  end
+} def
+
+% create LoutPageDict with left, right, foot, top for @Place symbol users
+/LoutPageSet
+{
+  /LoutPageDict 5 dict def
+  LoutPageDict begin
+    /matr matrix currentmatrix def
+    /left 0 def
+    /right xsize def
+    /foot 0 def
+    /top ysize def
+  end
+
+} def
+
+%%EndResource
+
+%%EndProlog
+
+%%BeginSetup
+%%BeginResource: encoding vec2
+/vec2 [
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/space /exclam /quotedbl /numbersign /dollar /percent /ampersand /quoteright
+/parenleft /parenright /asterisk /plus /comma /hyphen /period /slash
+/zero /one /two /three /four /five /six /seven
+/eight /nine /colon /semicolon /less /equal /greater /question
+/at /A /B /C /D /E /F /G
+/H /I /J /K /L /M /N /O
+/P /Q /R /S /T /U /V /W
+/X /Y /Z /bracketleft /backslash /bracketright /asciicircum /underscore
+/quoteleft /a /b /c /d /e /f /g
+/h /i /j /k /l /m /n /o
+/p /q /r /s /t /u /v /w
+/x /y /z /braceleft /bar /braceright /asciitilde /.notdef
+/quotesinglbase /quotedblbase /ellipsis /OE /oe /quotedblleft /quotedblright /fi
+/fl /endash /emdash /bullet /dagger /daggerdbl /florin /fraction
+/dotlessi /grave /acute /circumflex /tilde /macron /breve /dotaccent
+/dieresis /.notdef /ring /cedilla /.notdef /hungarumlaut /ogonek /caron
+/space /exclamdown /cent /sterling /currency /yen /brokenbar /section
+/dieresis /copyright /ordfeminine /guillemotleft /logicalnot /hyphen /registered /macron
+/degree /plusminus /twosuperior /threesuperior /acute /mu /paragraph /periodcentered
+/cedilla /onesuperior /ordmasculine /guillemotright /onequarter /onehalf /threequarters /questiondown
+/Agrave /Aacute /Acircumflex /Atilde /Adieresis /Aring /AE /Ccedilla
+/Egrave /Eacute /Ecircumflex /Edieresis /Igrave /Iacute /Icircumflex /Idieresis
+/Eth /Ntilde /Ograve /Oacute /Ocircumflex /Otilde /Odieresis /multiply
+/Oslash /Ugrave /Uacute /Ucircumflex /Udieresis /Yacute /Thorn /germandbls
+/agrave /aacute /acircumflex /atilde /adieresis /aring /ae /ccedilla
+/egrave /eacute /ecircumflex /edieresis /igrave /iacute /icircumflex /idieresis
+/eth /ntilde /ograve /oacute /ocircumflex /otilde /odieresis /divide
+/oslash /ugrave /uacute /ucircumflex /udieresis /yacute /thorn /ydieresis
+] def
+%%EndResource
+
+/pdfmark where {pop} {userdict /pdfmark /cleartomark load put} ifelse
+%%EndSetup
+
+%%Page: i 1
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+%%+ font Times-Italic
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt2 vec2 /Times-Bold LoutRecode
+/fnt2 { /Times-Boldfnt2 LoutFont } def
+%%IncludeResource: font Times-Italic
+/Times-Italicfnt3 vec2 /Times-Italic LoutRecode
+/fnt3 { /Times-Italicfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+gsave
+1417 -15423 translate
+0.0 0.0 0.0 LoutSetRGBColor
+9066 14006 0 14006 240 288 60 LoutGraphic
+gsave
+1 LoutMargSet
+grestore
+240 fnt2 3660 12401(A)m 3886(Longer)s 4689(Report)s 240 fnt3
+4042 11901(Somebody)m 
+grestore
+gsave
+1417 -15423 translate
+0.0 0.0 0.0 LoutSetRGBColor 0 0 0 0 240 288 60 LoutGraphic
+gsave
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 1 2
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+%%+ font Times-Italic
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt2 vec2 /Times-Bold LoutRecode
+/fnt2 { /Times-Boldfnt2 LoutFont } def
+%%IncludeResource: font Times-Italic
+/Times-Italicfnt3 vec2 /Times-Italic LoutRecode
+/fnt3 { /Times-Italicfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+gsave
+1417 -15423 translate
+0.0 0.0 0.0 LoutSetRGBColor
+9066 14006 0 14006 240 288 60 LoutGraphic
+gsave
+1 LoutMargSet
+grestore
+240 fnt2 3660 12401(A)m 3886(Longer)s 4689(Report)s 240 fnt3
+4042 11901(Somebody)m 240 fnt2 0 10973(??.)m 411(Intr)s 4(oduction)k
+
+[ /Dest /LOUT10_694_in_lout_1 /DEST pdfmark
+240 fnt1 480 10542(P)m 3(aragraph)k 1508(1)s 1668(of)s
+1944(the)s 2297(report,)s 2979(which)s 3626(goes)s 4121(on)s
+4423(for)s 4766(some)s 5332(time)s 5817(so)s 6088(that)s
+6511(the)s 6864(te)s 3(xt)k 7284(\207lls)s 7698(more)s
+8250(than)s 8724(one)s 0 10254(page,)m 578(with)s 1080(a)s
+1266(footnote)s 2139(here)s 153 fnt1 2546 10343(??)m 240 fnt1
+2756 10254(and)m 3180(some)s 3761(more)s 4328(w)s 2(ords)k
+4982(after)s 5498(it)s 5710(to)s 5969(\207ll)s 6309(the)s
+6677(line)s 7111(out)s 7497(nicely)s 15(.)k 8190(Here)s
+8730(is)s 8960(a)s 0 9966(sentence.)m 927(And)s 1398(another)s
+2175(one,)s 2628(which)s 3270(ends)s 3760(a)s 3926(paragraph.)s
+480 9592(P)m 3(aragraph)k 1506(2)s 1684(of)s 1959(the)s
+2311(report,)s 2992(which)s 3638(goes)s 4132(on)s 4433(for)s
+4775(some)s 5340(time)s 5824(so)s 6094(that)s 6516(the)s
+6868(te)s 3(xt)k 7287(\207lls)s 7700(more)s 8251(than)s
+8724(one)s 0 9304(page,)m 578(with)s 1080(a)s 1266(footnote)s
+2139(here)s 153 fnt1 2546 9393(??)m 240 fnt1 2756 9304(and)m
+3180(some)s 3761(more)s 4328(w)s 2(ords)k 4982(after)s
+5498(it)s 5710(to)s 5969(\207ll)s 6309(the)s 6677(line)s
+7111(out)s 7497(nicely)s 15(.)k 8190(Here)s 8730(is)s
+8960(a)s 0 9016(sentence.)m 927(And)s 1398(another)s 2175(one,)s
+2628(which)s 3270(ends)s 3760(a)s 3926(paragraph.)s 480 8642(P)m 3(aragraph)k
+1507(3)s 1676(of)s 1951(the)s 2304(report,)s 2985(which)s
+3632(goes)s 4126(on)s 4428(for)s 4770(some)s 5336(time)s
+5820(so)s 6091(that)s 6513(the)s 6866(te)s 3(xt)k
+7285(\207lls)s 7699(more)s 8250(than)s 8724(one)s 0 8354(page,)m
+578(with)s 1080(a)s 1266(footnote)s 2139(here)s 153 fnt1
+2546 8443(??)m 240 fnt1 2756 8354(and)m 3180(some)s 3761(more)s
+4328(w)s 2(ords)k 4982(after)s 5498(it)s 5710(to)s
+5969(\207ll)s 6309(the)s 6677(line)s 7111(out)s 7497(nicely)s 15(.)k
+8190(Here)s 8730(is)s 8960(a)s 0 8066(sentence.)m 927(And)s
+1398(another)s 2175(one,)s 2628(which)s 3270(ends)s 3760(a)s
+3926(paragraph.)s 480 7692(P)m 3(aragraph)k 1506(4)s 1684(of)s
+1959(the)s 2311(report,)s 2992(which)s 3638(goes)s 4132(on)s
+4433(for)s 4775(some)s 5340(time)s 5824(so)s 6094(that)s
+6516(the)s 6868(te)s 3(xt)k 7287(\207lls)s 7700(more)s
+8251(than)s 8724(one)s 0 7404(page,)m 578(with)s 1080(a)s
+1266(footnote)s 2139(here)s 153 fnt1 2546 7493(??)m 240 fnt1
+2756 7404(and)m 3180(some)s 3761(more)s 4328(w)s 2(ords)k
+4982(after)s 5498(it)s 5710(to)s 5969(\207ll)s 6309(the)s
+6677(line)s 7111(out)s 7497(nicely)s 15(.)k 8190(Here)s
+8730(is)s 8960(a)s 0 7116(sentence.)m 927(And)s 1398(another)s
+2175(one,)s 2628(which)s 3270(ends)s 3760(a)s 3926(paragraph.)s
+480 6742(P)m 3(aragraph)k 1507(5)s 1677(of)s 1953(the)s
+2305(report,)s 2986(which)s 3633(goes)s 4127(on)s 4429(for)s
+4771(some)s 5336(time)s 5821(so)s 6091(that)s 6514(the)s
+6866(te)s 3(xt)k 7285(\207lls)s 7699(more)s 8250(than)s
+8724(one)s 0 6454(page,)m 578(with)s 1080(a)s 1266(footnote)s
+2139(here)s 153 fnt1 2546 6543(??)m 240 fnt1 2756 6454(and)m
+3180(some)s 3761(more)s 4328(w)s 2(ords)k 4982(after)s
+5498(it)s 5710(to)s 5969(\207ll)s 6309(the)s 6677(line)s
+7111(out)s 7497(nicely)s 15(.)k 8190(Here)s 8730(is)s
+8960(a)s 0 6166(sentence.)m 927(And)s 1398(another)s 2175(one,)s
+2628(which)s 3270(ends)s 3760(a)s 3926(paragraph.)s 480 5792(P)m 3(aragraph)k
+1507(6)s 1684(of)s 1959(the)s 2311(report,)s 2992(which)s
+3638(goes)s 4132(on)s 4433(for)s 4775(some)s 5340(time)s
+5824(so)s 6094(that)s 6516(the)s 6868(te)s 3(xt)k
+7287(\207lls)s 7700(more)s 8251(than)s 8724(one)s 0 5504(page,)m
+578(with)s 1080(a)s 1266(footnote)s 2139(here)s 153 fnt1
+2546 5593(??)m 240 fnt1 2756 5504(and)m 3180(some)s 3761(more)s
+4328(w)s 2(ords)k 4982(after)s 5498(it)s 5710(to)s
+5969(\207ll)s 6309(the)s 6677(line)s 7111(out)s 7497(nicely)s 15(.)k
+8190(Here)s 8730(is)s 8960(a)s 0 5216(sentence.)m 927(And)s
+1398(another)s 2175(one,)s 2628(which)s 3270(ends)s 3760(a)s
+3926(paragraph.)s 480 4842(P)m 3(aragraph)k 1507(7)s 1679(of)s
+1954(the)s 2307(report,)s 2988(which)s 3634(goes)s 4128(on)s
+4430(for)s 4772(some)s 5337(time)s 5822(so)s 6092(that)s
+6514(the)s 6866(te)s 3(xt)k 7286(\207lls)s 7699(more)s
+8250(than)s 8724(one)s 0 4554(page,)m 578(with)s 1080(a)s
+1266(footnote)s 2139(here)s 153 fnt1 2546 4643(??)m 240 fnt1
+2756 4554(and)m 3180(some)s 3761(more)s 4328(w)s 2(ords)k
+4982(after)s 5498(it)s 5710(to)s 5969(\207ll)s 6309(the)s
+6677(line)s 7111(out)s 7497(nicely)s 15(.)k 8190(Here)s
+8730(is)s 8960(a)s 0 4266(sentence.)m 927(And)s 1398(another)s
+2175(one,)s 2628(which)s 3270(ends)s 3760(a)s 3926(paragraph.)s
+480 3892(P)m 3(aragraph)k 1507(8)s 1678(of)s 1954(the)s
+2306(report,)s 2987(which)s 3634(goes)s 4128(on)s 4429(for)s
+4772(some)s 5337(time)s 5821(so)s 6092(that)s 6514(the)s
+6866(te)s 3(xt)k 7286(\207lls)s 7699(more)s 8250(than)s
+8724(one)s 0 3604(page,)m 578(with)s 1080(a)s 1266(footnote)s
+2139(here)s 153 fnt1 2546 3693(??)m 240 fnt1 2756 3604(and)m
+3180(some)s 3761(more)s 4328(w)s 2(ords)k 4982(after)s
+5498(it)s 5710(to)s 5969(\207ll)s 6309(the)s 6677(line)s
+7111(out)s 7497(nicely)s 15(.)k 8190(Here)s 8730(is)s
+8960(a)s 0 3316(sentence.)m 927(And)s 1398(another)s 2175(one,)s
+2628(which)s 3270(ends)s 3760(a)s 3926(paragraph.)s 480 2942(P)m 3(aragraph)k
+1507(9)s 1682(of)s 1957(the)s 2309(report,)s 2990(which)s
+3636(goes)s 4130(on)s 4431(for)s 4774(some)s 5339(time)s
+5823(so)s 6093(that)s 6515(the)s 6867(te)s 3(xt)k
+7286(\207lls)s 7699(more)s 8250(than)s 8724(one)s 0 2654(page,)m
+578(with)s 1080(a)s 1266(footnote)s 2139(here)s 153 fnt1
+2546 2743(??)m 240 fnt1 2756 2654(and)m 3180(some)s 3761(more)s
+4328(w)s 2(ords)k 4982(after)s 5498(it)s 5710(to)s
+5969(\207ll)s 6309(the)s 6677(line)s 7111(out)s 7497(nicely)s 15(.)k
+8190(Here)s 8730(is)s 8960(a)s 1134 0 0 0 240 288 60 0 2136 LoutGr2
+0 0 moveto xsize 0 lineto stroke
+grestore
+
+grestore
+122 fnt1 0 1941(??)m
+192 fnt1 114 1871(F)m 2(ootnote)k 838(number)s 1471(1.)s
+122 fnt1 0 1674(??)m 192 fnt1 114 1604(F)m 2(ootnote)k
+838(number)s 1471(2.)s 122 fnt1 0 1407(??)m 192 fnt1
+114 1337(F)m 2(ootnote)k 838(number)s 1471(3.)s 122 fnt1
+0 1140(??)m 192 fnt1 114 1070(F)m 2(ootnote)k 838(number)s
+1471(4.)s 122 fnt1 0 873(??)m 192 fnt1 114 803(F)m 2(ootnote)k
+838(number)s 1471(5.)s 122 fnt1 0 606(??)m 192 fnt1
+114 536(F)m 2(ootnote)k 838(number)s 1471(6.)s 122 fnt1
+0 339(??)m 192 fnt1 114 269(F)m 2(ootnote)k 838(number)s
+1471(7.)s 122 fnt1 0 72(??)m 192 fnt1 114 2(F)m 2(ootnote)k
+838(number)s 1471(8.)s 
+grestore
+gsave
+1417 -15423 translate
+0.0 0.0 0.0 LoutSetRGBColor 0 0 0 0 240 288 60 LoutGraphic
+gsave
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 2 3
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+5765 -1579(-)m 5893(2)s 6067(-)s 9066 13419 0 13310 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+0 13256(sentence.)m 927(And)s
+1398(another)s 2175(one,)s 2628(which)s 3270(ends)s 3760(a)s
+3926(paragraph.)s 480 12882(P)m 3(aragraph)k 1523(10)s 1839(of)s
+2131(the)s 2499(report,)s 3197(which)s 3860(goes)s 4370(on)s
+4688(for)s 5047(some)s 5629(time)s 6129(so)s 6416(that)s
+6855(the)s 7223(te)s 3(xt)k 7659(\207lls)s 8089(more)s
+8657(than)s 0 12594(one)m 401(page,)s 959(with)s 1440(a)s
+1605(footnote)s 2457(here)s 153 fnt1 2864 12683(??)m 240 fnt1
+3053 12594(and)m 3455(some)s 4015(more)s 4561(w)s 2(ords)k
+5194(after)s 5689(it)s 5880(to)s 6118(\207ll)s 6436(the)s
+6783(line)s 7196(out)s 7561(nicely)s 15(.)k 8233(Here)s
+8752(is)s 8960(a)s 0 12306(sentence.)m 927(And)s 1398(another)s
+2175(one,)s 2628(which)s 3270(ends)s 3760(a)s 3926(paragraph.)s
+480 11932(P)m 3(aragraph)k 1524(11)s 1821(of)s 2114(the)s
+2484(report,)s 3183(which)s 3847(goes)s 4359(on)s 4678(for)s
+5037(some)s 5620(time)s 6122(so)s 6410(that)s 6850(the)s
+7220(te)s 3(xt)k 7657(\207lls)s 8088(more)s 8657(than)s
+0 11644(one)m 401(page,)s 959(with)s 1440(a)s 1605(footnote)s
+2457(here)s 153 fnt1 2864 11733(??)m 240 fnt1 3053 11644(and)m
+3455(some)s 4015(more)s 4561(w)s 2(ords)k 5194(after)s
+5689(it)s 5880(to)s 6118(\207ll)s 6436(the)s 6783(line)s
+7196(out)s 7561(nicely)s 15(.)k 8233(Here)s 8752(is)s
+8960(a)s 0 11356(sentence.)m 927(And)s 1398(another)s 2175(one,)s
+2628(which)s 3270(ends)s 3760(a)s 3926(paragraph.)s 480 10982(P)m 3(aragraph)k
+1523(12)s 1838(of)s 2130(the)s 2499(report,)s 3196(which)s
+3859(goes)s 4370(on)s 4688(for)s 5046(some)s 5628(time)s
+6129(so)s 6416(that)s 6854(the)s 7223(te)s 3(xt)k
+7659(\207lls)s 8089(more)s 8657(than)s 0 10694(one)m 401(page,)s
+959(with)s 1440(a)s 1605(footnote)s 2457(here)s 153 fnt1
+2864 10783(??)m 240 fnt1 3053 10694(and)m 3455(some)s 4015(more)s
+4561(w)s 2(ords)k 5194(after)s 5689(it)s 5880(to)s
+6118(\207ll)s 6436(the)s 6783(line)s 7196(out)s 7561(nicely)s 15(.)k
+8233(Here)s 8752(is)s 8960(a)s 0 10406(sentence.)m 927(And)s
+1398(another)s 2175(one,)s 2628(which)s 3270(ends)s 3760(a)s
+3926(paragraph.)s 480 10032(P)m 3(aragraph)k 1524(13)s 1829(of)s
+2122(the)s 2491(report,)s 3189(which)s 3853(goes)s 4364(on)s
+4682(for)s 5042(some)s 5624(time)s 6125(so)s 6413(that)s
+6852(the)s 7221(te)s 3(xt)k 7658(\207lls)s 8088(more)s
+8657(than)s 0 9744(one)m 401(page,)s 959(with)s 1440(a)s
+1605(footnote)s 2457(here)s 153 fnt1 2864 9833(??)m 240 fnt1
+3053 9744(and)m 3455(some)s 4015(more)s 4561(w)s 2(ords)k
+5194(after)s 5689(it)s 5880(to)s 6118(\207ll)s 6436(the)s
+6783(line)s 7196(out)s 7561(nicely)s 15(.)k 8233(Here)s
+8752(is)s 8960(a)s 0 9456(sentence.)m 927(And)s 1398(another)s
+2175(one,)s 2628(which)s 3270(ends)s 3760(a)s 3926(paragraph.)s
+480 9082(P)m 3(aragraph)k 1523(14)s 1838(of)s 2130(the)s
+2499(report,)s 3196(which)s 3859(goes)s 4370(on)s 4688(for)s
+5046(some)s 5628(time)s 6129(so)s 6416(that)s 6854(the)s
+7223(te)s 3(xt)k 7659(\207lls)s 8089(more)s 8657(than)s
+0 8794(one)m 401(page,)s 959(with)s 1440(a)s 1605(footnote)s
+2457(here)s 153 fnt1 2864 8883(??)m 240 fnt1 3053 8794(and)m
+3455(some)s 4015(more)s 4561(w)s 2(ords)k 5194(after)s
+5689(it)s 5880(to)s 6118(\207ll)s 6436(the)s 6783(line)s
+7196(out)s 7561(nicely)s 15(.)k 8233(Here)s 8752(is)s
+8960(a)s 0 8506(sentence.)m 927(And)s 1398(another)s 2175(one,)s
+2628(which)s 3270(ends)s 3760(a)s 3926(paragraph.)s 480 8132(P)m 3(aragraph)k
+1524(15)s 1831(of)s 2123(the)s 2492(report,)s 3191(which)s
+3854(goes)s 4365(on)s 4683(for)s 5043(some)s 5625(time)s
+6126(so)s 6413(that)s 6853(the)s 7222(te)s 3(xt)k
+7658(\207lls)s 8088(more)s 8657(than)s 0 7844(one)m 401(page,)s
+959(with)s 1440(a)s 1605(footnote)s 2457(here)s 153 fnt1
+2864 7933(??)m 240 fnt1 3053 7844(and)m 3455(some)s 4015(more)s
+4561(w)s 2(ords)k 5194(after)s 5689(it)s 5880(to)s
+6118(\207ll)s 6436(the)s 6783(line)s 7196(out)s 7561(nicely)s 15(.)k
+8233(Here)s 8752(is)s 8960(a)s 0 7556(sentence.)m 927(And)s
+1398(another)s 2175(one,)s 2628(which)s 3270(ends)s 3760(a)s
+3926(paragraph.)s 480 7182(P)m 3(aragraph)k 1523(16)s 1837(of)s
+2129(the)s 2498(report,)s 3196(which)s 3858(goes)s 4369(on)s
+4687(for)s 5046(some)s 5628(time)s 6129(so)s 6415(that)s
+6854(the)s 7223(te)s 3(xt)k 7659(\207lls)s 8089(more)s
+8657(than)s 0 6894(one)m 401(page,)s 959(with)s 1440(a)s
+1605(footnote)s 2457(here)s 153 fnt1 2864 6983(??)m 240 fnt1
+3053 6894(and)m 3455(some)s 4015(more)s 4561(w)s 2(ords)k
+5194(after)s 5689(it)s 5880(to)s 6118(\207ll)s 6436(the)s
+6783(line)s 7196(out)s 7561(nicely)s 15(.)k 8233(Here)s
+8752(is)s 8960(a)s 0 6606(sentence.)m 927(And)s 1398(another)s
+2175(one,)s 2628(which)s 3270(ends)s 3760(a)s 3926(paragraph.)s
+480 6232(P)m 3(aragraph)k 1524(17)s 1833(of)s 2125(the)s
+2494(report,)s 3192(which)s 3855(goes)s 4366(on)s 4684(for)s
+5044(some)s 5626(time)s 6127(so)s 6414(that)s 6853(the)s
+7222(te)s 3(xt)k 7658(\207lls)s 8088(more)s 8657(than)s
+0 5944(one)m 401(page,)s 959(with)s 1440(a)s 1605(footnote)s
+2457(here)s 153 fnt1 2864 6033(??)m 240 fnt1 3053 5944(and)m
+3455(some)s 4015(more)s 4561(w)s 2(ords)k 5194(after)s
+5689(it)s 5880(to)s 6118(\207ll)s 6436(the)s 6783(line)s
+7196(out)s 7561(nicely)s 15(.)k 8233(Here)s 8752(is)s
+8960(a)s 0 5656(sentence.)m 927(And)s 1398(another)s 2175(one,)s
+2628(which)s 3270(ends)s 3760(a)s 3926(paragraph.)s 480 5282(P)m 3(aragraph)k
+1524(18)s 1832(of)s 2124(the)s 2493(report,)s 3191(which)s
+3855(goes)s 4366(on)s 4684(for)s 5043(some)s 5625(time)s
+6126(so)s 6414(that)s 6853(the)s 7222(te)s 3(xt)k
+7658(\207lls)s 8088(more)s 8657(than)s 0 4994(one)m 401(page,)s
+959(with)s 1440(a)s 1605(footnote)s 2457(here)s 153 fnt1
+2864 5083(??)m 240 fnt1 3053 4994(and)m 3455(some)s 4015(more)s
+4561(w)s 2(ords)k 5194(after)s 5689(it)s 5880(to)s
+6118(\207ll)s 6436(the)s 6783(line)s 7196(out)s 7561(nicely)s 15(.)k
+8233(Here)s 8752(is)s 8960(a)s 0 4706(sentence.)m 927(And)s
+1398(another)s 2175(one,)s 2628(which)s 3270(ends)s 3760(a)s
+3926(paragraph.)s 480 4332(P)m 3(aragraph)k 1523(19)s 1835(of)s
+2127(the)s 2496(report,)s 3194(which)s 3857(goes)s 4368(on)s
+4686(for)s 5045(some)s 5627(time)s 6128(so)s 6415(that)s
+6854(the)s 7223(te)s 3(xt)k 7659(\207lls)s 8089(more)s
+8657(than)s 0 4044(one)m 401(page,)s 959(with)s 1440(a)s
+1605(footnote)s 2457(here)s 153 fnt1 2864 4133(??)m 240 fnt1
+3053 4044(and)m 3455(some)s 4015(more)s 4561(w)s 2(ords)k
+5194(after)s 5689(it)s 5880(to)s 6118(\207ll)s 6436(the)s
+6783(line)s 7196(out)s 7561(nicely)s 15(.)k 8233(Here)s
+8752(is)s 8960(a)s 0 3756(sentence.)m 927(And)s 1398(another)s
+2175(one,)s 2628(which)s 3270(ends)s 3760(a)s 3926(paragraph.)s
+480 3382(P)m 3(aragraph)k 1523(20)s 1839(of)s 2131(the)s
+2499(report,)s 3197(which)s 3860(goes)s 4370(on)s 4688(for)s
+5047(some)s 5629(time)s 6129(so)s 6416(that)s 6855(the)s
+7223(te)s 3(xt)k 7659(\207lls)s 8089(more)s 8657(than)s
+1134 0 0 0 240 288 60 0 2941 LoutGr2
+0 0 moveto xsize 0 lineto stroke
+grestore
+
+grestore
+122 fnt1 0 2746(??)m 192 fnt1 114 2676(F)m 2(ootnote)k
+838(number)s 1471(9.)s 122 fnt1 0 2477(??)m 192 fnt1
+114 2407(F)m 2(ootnote)k 838(number)s 1471(10.)s 122 fnt1
+0 2210(??)m 192 fnt1 114 2140(F)m 2(ootnote)k 838(number)s
+1471(11.)s 122 fnt1 0 1943(??)m 192 fnt1 114 1873(F)m 2(ootnote)k
+838(number)s 1471(12.)s 122 fnt1 0 1676(??)m 192 fnt1
+114 1606(F)m 2(ootnote)k 838(number)s 1471(13.)s 122 fnt1
+0 1409(??)m 192 fnt1 114 1339(F)m 2(ootnote)k 838(number)s
+1471(14.)s 122 fnt1 0 1142(??)m 192 fnt1 114 1072(F)m 2(ootnote)k
+838(number)s 1471(15.)s 122 fnt1 0 875(??)m 192 fnt1
+114 805(F)m 2(ootnote)k 838(number)s 1471(16.)s 122 fnt1
+0 608(??)m 192 fnt1 114 538(F)m 2(ootnote)k 838(number)s
+1471(17.)s 122 fnt1 0 341(??)m 192 fnt1 114 271(F)m 2(ootnote)k
+838(number)s 1471(18.)s 122 fnt1 0 74(??)m 192 fnt1
+114 4(F)m 2(ootnote)k 838(number)s 1471(19.)s 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 3 4
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+5770 -1579(-)m 5898(3)s 6062(-)s 9066 13416 0 13278 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+0 13224(one)m 401(page,)s
+959(with)s 1440(a)s 1605(footnote)s 2457(here)s 153 fnt1
+2864 13313(??)m 240 fnt1 3053 13224(and)m 3455(some)s 4015(more)s
+4561(w)s 2(ords)k 5194(after)s 5689(it)s 5880(to)s
+6118(\207ll)s 6436(the)s 6783(line)s 7196(out)s 7561(nicely)s 15(.)k
+8233(Here)s 8752(is)s 8960(a)s 0 12936(sentence.)m 927(And)s
+1398(another)s 2175(one,)s 2628(which)s 3270(ends)s 3760(a)s
+3926(paragraph.)s 480 12562(The)m 908(end.)s 1134 0 0 0 240 288 60 0 267 LoutGr2
+0 0 moveto xsize 0 lineto stroke
+grestore
+
+grestore
+122 fnt1 0 72(??)m
+192 fnt1 114 2(F)m 2(ootnote)k 838(number)s 1471(20.)s
+
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Trailer
+%%DocumentNeededResources: font Times-Roman
+%%+ font Times-Bold
+%%+ font Times-Italic
+%%DocumentSuppliedResources: procset LoutStartUp
+%%+  procset LoutBasicSetup
+%%+ encoding vec2
+%%Pages: 4
+%%EOF

@@ -96,6 +96,16 @@ record the answer here with its date.
      ("This executable compiled:    15:26:58 Nov 23 2026", C's
      `__TIME__` and `__DATE__`, the day padded with a space).
      `tools/mkconfig` writes the time into `LoutConfig`.
+   - A database index's first line (z33.c `DbConvert`) is "00 "
+     plus the version string plus " database index file", and an
+     index whose first line, from its fourth byte, does not begin with
+     the version string is out of date and made again (`DbLoad`). So
+     polout writes its own string there too (2026-12-03, Phase 7), and
+     `tools/normalize` replaces both. The line sorts before every
+     entry in either program. An index lout made is therefore out of
+     date to polout, and one polout made to lout: each makes the
+     other's again, as lout 3.41 does with 3.40's, which its unchanged
+     `LOUT_VERSION` hides.
    - The rest of `-V` keeps lout's lines, with its credits to
      Kingston and its values (directories, the defaults, PDF
      compression, debugging), but for the closing notice, which
@@ -221,6 +231,41 @@ record the answer here with its date.
     are kept. The hazard they bring back (a node used after its
     `Dispose`) is then guarded by a debugging switch that turns them
     off, so a difference between the two shows such a use.
+    (2026-12-03: the measurement needs the corpus, which first runs
+    in Phase 8, so it is made there; see decision 17.)
+17. **Galleys move into Phase 7** (decided 2026-12-03). lout prints
+    only through its galleys: `TransferComponent` and `TransferEnd`
+    (z18) call `FlushGalley` (z20) and `Promote` (z22), which calls
+    `FixAndPrintObject` (z23) and the back end's page operations, so
+    even a one-page `-EPS` document needs z18 to z22. Phase 7
+    therefore ports them with the printer and the PostScript back
+    end, and ends with byte-identical single-page cases; Phase 8
+    keeps vertical hyphenation (z44), optimal galleys (z46) and the
+    multi-page cases. The other choices were a Phase 7 of the back
+    end alone, tested by unit tests only, and one phase of both.
+    Later (2026-12-03, while porting): z44 came into Phase 7 too,
+    since `AttachGalley` and `FlushGalley` (z19, z20) call
+    `VerticalHyphenate` on every horizontal (`HCAT`) component they
+    flush, before its size is checked. It is in `LoutGalleys`, with
+    z44's `ConvertGalleyList` and `BuildEnclose`.
+18. **Databases and time move into Phase 7; its cases use `-s`**
+    (decided 2026-12-03). Fonts come only from `@FontDef` entries of
+    databases, so no page is printed without z33's `DbLoad` and
+    `DbRetrieve`, and the PostScript header's `%%CreationDate` needs
+    z35's `TimeString`. Phase 7 therefore ports z33, with z45's
+    sorting, and z35. Without
+    `-s`, every run ends in z10's `CrossClose`, which writes `lout.li`;
+    Phase 7's cases run with `-s`, and cross references (z10) stay in
+    Phase 9. The other choices were z10 in Phase 7 as well, and z33
+    tested by unit tests alone.
+    Later (2026-12-03, while porting): z10 came into Phase 7 after
+    all. `-s` does not keep a document from it: `Manifest` calls
+    `CrossAddTag` for every closure whose symbol has a `@Tag`, which
+    the packages' sections, headings and pages have, and
+    `CrossExpand` for every `&&`, so no package document is printed
+    without z10. All of z10 is ported, `CrossSequence` and
+    `CrossClose` with it; their multi-run cases, which write and read
+    `lout.li`, stay in Phase 9.
 
 ## Design
 
@@ -342,7 +387,7 @@ and listed here and in AGENTS.md. Bad input never halts.
 | 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
 | 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
 | 105 | LoutList | the object graph is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
-| 106 | LoutHooks | an operation a later phase ports (`@Filter`, cross references, reading an environment from a database, `@IncludeGraphic`'s bounding box), reached before that phase |
+| 106 | LoutHooks, LoutBackEnd | an operation a later phase ports (optimal galleys, z46; `@Filter`; plain text and PDF output), reached before that phase |
 | 107 | LoutFonts | an operation of the abstract `Font`, which each kind of font overrides |
 
 ## Testing
@@ -520,15 +565,18 @@ is raised with the user before it goes here.
    never shows it. polout reopens by `FullFileName`. Test:
    `LoutFilesTest` ("is reopened with .lt").
 6. **`@IncludeGraphic` of a compressed file runs an unquoted shell
-   command** (found 2026-11-23, reading z03.c; to fix in Phase 7).
+   command** (found 2026-11-23, reading z03.c; fixed in Phase 7).
    `OpenIncGraphicFile` writes `gunzip -c %s > lout.eps` with the
    file's full name into a 512-byte buffer, with `sprintf`, and gives
    it to `system`: a name with a space or a shell character breaks
    it or runs what it says, and a long one overruns the buffer.
-   polout will run `gunzip -c` itself (pounix, `UnixProcesses`), with
+   polout runs `gunzip -c` itself (pounix, `UnixProcesses`), with
    the name as one argument and its output to `lout.eps`; warning
-   3.17 under `-S` still shows the command as lout writes it. Test: a
-   case with a compressed EPS file whose name has a space.
+   3.17 under `-S` still shows the command as lout writes it. Test:
+   `eps-gz-space`, `my pic.eps.gz`, which lout leaves out ("EPS file
+   ignored (file is empty)") and polout includes; polout's output is
+   the reference's for the same file uncompressed, but for the name
+   and bug 50 (2026-12-03).
 7. **"-" alone defines standard input twice** (found 2026-11-23,
    reading z01.c; fixed in Phase 2, no output changes). `run` doesn't
    count `-` as a source file, so after the command line it defines
@@ -843,6 +891,88 @@ is raised with the user before it goes here.
     which for an empty word is the byte before its text. polout takes
     no character, so nothing is kerned. Test: none yet; the C's
     result depends on memory.
+46. **A database index's last line is lost if it has no newline**
+    (found 2026-12-03, reading z45.c). `ReadLines` ends a line only
+    at a newline, so a last line without one is dropped when an index
+    is read into memory or sorted. Indexes lout writes always end with
+    a newline, so only one made or edited by hand shows it. polout
+    keeps the line. Test: `db-index-no-newline`, where lout drops
+    the last entry (checked with an index naming lout's version,
+    2026-12-03).
+47. **Database fields too narrow** (found 2026-12-03, reading
+    externs.h and z33.c). A symbol's number in a database is an
+    `unsigned char` (`number(link)`), so in a database of more than
+    255 symbols (the cross reference database of a large document) two
+    symbols share a number and their entries are confused. The
+    position of an index's first entry (`left_pos`) and the count of
+    its lines in memory (`db_lineslen`) are `unsigned short`, so an
+    index of more than 65535 lines loses the rest, and one whose
+    header is longer than 65535 bytes is searched from the wrong place
+    under `-M`. polout keeps each in a `LONGINT`. Test: none; the
+    inputs are large.
+48. **Database files left open** (found 2026-12-03, reading z33.c).
+    `DbLoad` never closes an index it reads into memory, nor one it
+    finds out of date before removing it; a document with many
+    databases can run out of file descriptors. polout closes both.
+    Nothing shows in output.
+49. **Damaged index files** (found 2026-12-03, reading z33.c). The C
+    trusts an index's lines. A header line without its number leaves
+    the number unset; one with a trailing or doubled space reads the
+    previous name again; a full name whose first part is unknown makes
+    `PushScope(nilobj)`. An entry whose symbol number the header did
+    not give reaches `NumToSym`'s assert, and with asserts off an
+    unset symbol. `SearchFile` loops for ever if the index's last line
+    has no newline (under `-M`). An entry missing its file name takes
+    the search key as the file's name. polout warns 33.13 for a bad
+    header line, as for an unknown symbol, skips an entry with an
+    unknown symbol in `DbRetrieveNext`, and stops `SearchFile` at the
+    end of the file; the last it keeps. Test:
+    `db-index-unknown-symbol`. With indexes damaged in each of these
+    ways, the reference's output was the same as polout's on
+    2026-12-03, its undefined behaviour happening to come out right,
+    and under `-M` it did not loop on an index whose last line has no
+    newline, searching for a key before it or past it.
+50. **An EPS file's needed resources keep their line ending** (found
+    2026-12-03, reading z49.c). `PS_PrintEPSFile` copies the rest of
+    a `%%DocumentNeededResources:` or `%%+` line, line ending and
+    all, into the list of resources it writes in the trailer, so the
+    trailer has an empty line after the last of them. polout leaves
+    the line ending out. Test: `eps-needs-resources`.
+51. **`@PrependGraphic` lines cut at 2047 bytes** (found 2026-12-03,
+    reading z49.c). The prepend files are copied with `fgets` into a
+    `MAX_BUFF` buffer, so a longer line is broken in two, which can
+    split a PostScript token or string. polout copies each line
+    whole. Test: `prepend-long-line`, a 3016-byte line that the
+    reference breaks after 2047.
+52. **A cut EPS line left without its end** (found 2026-12-03,
+    reading z49.c). `ReadOneBinaryLine` stops at `MAX_LINE` bytes
+    without a terminating null, so the tests of the line's beginning
+    and `StringContains(..., "(atend)")` read on into what an earlier
+    line left, and past the buffer. polout ends the line. Test: none;
+    what lout reads there depends on memory.
+53. **The graphics state stack overflows** (found 2026-12-03, reading
+    z49.c). `PS_SaveTranslateDefineSave`'s short way pushes two
+    states when it has checked for room for one, writing past
+    `gs_stack`. polout takes it only when there is room for both, and
+    otherwise the long way, which gives error 49.7. Test:
+    `graphic-too-deep`, 46 nested `@Graphic`s, where the reference
+    crashes (status 139) and polout reports 49.7; at 45 the two agree
+    (2026-12-03).
+54. **`AttachGalley` disposes of the wrong galleys** (found
+    2026-12-03, reading z19.c). Removing a non-blocking `RECEIVING`
+    index below the galley, the loop takes `Child(tmp, Down(y))`, the
+    component's first child, where it means each galley `z` holds;
+    since it never empties `z`, it either loops or kills what is not
+    a galley. polout takes `Down(z)`. Test: none yet; the inputs
+    that reach it are to be found with Phase 8's galleys.
+55. **An unresolved cross reference's stand-in has no position**
+    (found 2026-12-03, polout halting on a case). `CrossExpand` makes
+    a `CLOSURE` for an unresolved cross reference with `New`, which
+    leaves its file position as recycled memory had it, and when the
+    closure's symbol has a `@Tag`, `CrossAddTag` generates a tag from
+    that position's file. polout halted here (`FileName` of file 0);
+    it now gives the closure the cross reference's position. Test:
+    `db-retrieve`; under `-s` the tag does not show in output.
 
 ## Phase 1: The repository, the harness and the spikes [done]
 
@@ -1527,9 +1657,20 @@ State, 2026-12-03 (poc 0.16.0, atla):
 
 Still to do: nothing.
 
-## Phase 7: The PostScript back end and the galley printer
+## Phase 7: The PostScript back end, the galley printer and galleys [done]
 
+- **Galley transfer, attaching, flushing, the galley maker and galley
+  service** (z18–z22), moved here from Phase 8 (decision 17), since
+  nothing is printed without them.
 - **The galley printer** (z23) and **print service** (z24).
+- **Databases** (z33), with **the sort** they use (z45), and **time**
+  (z35), moved here from Phase 9
+  (decision 18): fonts come from `@FontDef` databases. The cases run
+  with `-s`.
+- **Cross references** (z10), moved here from Phase 9 (decision 18,
+  later): every package document reaches `CrossAddTag`.
+- **Vertical hyphenation** (z44), moved here from Phase 8 (decision
+  17, later).
 - **PostScript** (z49): headers, fonts and encodings, pages,
   `@Graphic`, `@IncludeGraphic` (including gunzip), `@PrependGraphic`,
   `@IncludeGraphicRepeated`, links.
@@ -1540,19 +1681,54 @@ Still to do: nothing.
   and fill; and error 36.17, a packed hyphenation file cut short,
   read when a word is hyphenated.
 
+State, 2026-12-03 (poc 0.16.0, atla):
+
+- **Galleys** (`LoutGalleys`: z18 to z22 and z44), **the galley
+  printer** (`LoutPrint`: z23, with z24's print service), **the back
+  end** (`LoutBackEnd`, abstract, and `LoutPostScript`: z49),
+  **databases** (`LoutDb`: z33, with z45's sorting), **time**
+  (`LoutTime`: z35) and **cross references** (`LoutCross`: z10) are
+  written. `LoutHooks` still stands in, halting 106, for optimal
+  galleys (z46) and filters, so a run without `-s` halts in
+  `FindOptimize` until Phase 8.
+- Upstream bugs 6, 46 and 49 now have cases, and 50 to 55 are found
+  and fixed (above).
+- 16 new cases, 79 in all, pass with `make test`. Those made with the
+  reference: `doc-hello`, `doc-paragraphs` (hyphenated),
+  `doc-tbl-rotate`, `doc-eq`, `illustration-eps` (`-EPS`),
+  `report-footnotes` (four pages, with footnotes and unresolved cross
+  references), `graphic-repeated-links` (`@IncludeGraphicRepeated`,
+  links) and `db-retrieve`. Those marked `differs`, each checked
+  against the reference by hand: `eps-needs-resources`,
+  `prepend-long-line`, `graphic-too-deep`, `eps-gz-space`,
+  `hyph-packed-short`, `db-index-no-newline`,
+  `db-index-other-version` and `db-index-unknown-symbol`.
+- `tools/normalize` makes a database index's version line the same
+  for both programs, and changes the date in the marker that ends an
+  `@IncludeGraphicRepeated` form (`Lout_Marker_<date>`). The makefile leaves out of `cases.passed`'s
+  prerequisites a case file whose name has a space, which make would
+  split.
+- `gmake test` passes, 79 of 79 cases, on the six BSD hosts
+  (alerik, rackhir, artos, yishana, jherek, cymoril), poc 0.16.0,
+  2026-12-03, after pounix, argparser, ropes, podatetime and polibz
+  were rebuilt there with 0.16.0 (each after its own tests passed),
+  since poc 0.16.0 refuses a library 0.15.0 wrote.
+
 ## Phase 8: Galleys
 
-- **Galley transfer, attaching, flushing, the galley maker and galley
-  service** (z18–z22), **vertical hyphenation** (z44), and **optimal
-  galleys** (z46).
+- **Optimal galleys** (z46); z18 to z22 and vertical hyphenation
+  (z44) moved to Phase 7 (decision 17). Until z46, a run without
+  `-s` halts (106) in `FindOptimize`.
+- Decision 16's measurement of free lists, over the corpus.
 - Cases grow from one page to multi-page documents with footnotes,
   floats, columns and running headers.
 - The manuals in `make compare`, with `-s` (no cross references).
 
 ## Phase 9: Cross references and databases
 
-- **Cross references** (z10), **databases** (z33), **the external
-  sort** (z45), **time** (z35).
+- Cross references (z10), databases (z33), the sort they use (z45)
+  and time (z35) moved to Phase 7 (decision 18); this phase tests
+  them over several runs.
 - Multi-run cases: `lout.li` and the `.ld` and `.li` files compared
   with the reference's after each run. Bibliographies, indexes, sorted
   galleys, `@Merge`, `@OptimizePages`.

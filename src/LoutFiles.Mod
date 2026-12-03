@@ -44,7 +44,7 @@ MODULE LoutFiles;
    GNU General Public License for more details (COPYING). *)
 
 IMPORT LoutLibc, LoutIO, LoutDiag, LS := LoutStrings, N := LoutNodes,
-  L := LoutList;
+  L := LoutList, UnixErrors, UnixFiles, UnixProcesses;
 
 CONST
   noFile* = LoutDiag.noFile;
@@ -505,6 +505,76 @@ BEGIN
   END;
   RETURN fp
 END OpenFile;
+
+(* Gunzip(name, out): whether "gunzip -c name" was run, with its output
+   written to file out. The C gives "gunzip -c %s > %s" to system(), so
+   a name with a space or a shell character breaks the command or runs
+   what it says (upstream bug 6); polout runs gunzip itself, with the
+   name as one argument and no shell. As the shell's redirection does,
+   out is made (empty) even if gunzip fails or can't be run; gunzip's
+   own messages go to standard error. *)
+PROCEDURE Gunzip(name, out: ARRAY OF CHAR): BOOLEAN;
+  CONST bufLen = 8192;
+  VAR cmd: UnixProcesses.Command; p: UnixProcesses.Process;
+    err: UnixErrors.Error; fp: LoutIO.File; buf: ARRAY bufLen OF CHAR;
+    n: LONGINT; ok, started: BOOLEAN;
+BEGIN
+  fp := LoutIO.Open(out, "wb");
+  IF fp = NIL THEN RETURN FALSE END;
+  cmd := UnixProcesses.NewCommand("gunzip");
+  UnixProcesses.Add(cmd, "-c"); UnixProcesses.Add(cmd, name);
+  UnixProcesses.SetOutput(cmd, UnixProcesses.pipe);
+  started := UnixProcesses.Start(cmd, p, err);
+  IF started THEN
+    WHILE UnixFiles.Read(p.out, buf, 0, bufLen, n, err) & (n > 0) DO
+      LoutIO.Bytes(fp, buf, 0, n)
+    END;
+    UnixProcesses.Close(p);
+    ok := UnixProcesses.Wait(p, err)
+  END;
+  ok := LoutIO.Close(fp);
+  RETURN started
+END Gunzip;
+
+(* OpenIncGraphicFile(str, sys, safe, fullName, pos, compressed): the
+   @IncludeGraphic (or, with sys, @SysIncludeGraphic) file str opened
+   for reading, or NIL; pos is where its name is. fullName is the name
+   it was found by. A compressed file (by its suffix) is uncompressed
+   into lout.eps, which is opened instead, and compressed set; under
+   -S (safe) that is refused, with warning 3.17, and NIL returned. *)
+PROCEDURE OpenIncGraphicFile*(str: ARRAY OF CHAR; sys, safe: BOOLEAN;
+    VAR fullName: N.Word; pos: LoutDiag.Pos;
+    VAR compressed: BOOLEAN): LoutIO.File;
+  CONST louteps = "lout.eps";
+  VAR fp: LoutIO.File; p: INTEGER; used, ok: BOOLEAN; b: LS.Buffer;
+
+  PROCEDURE IsCompressed(name: ARRAY OF CHAR): BOOLEAN;
+  BEGIN
+    RETURN LS.EndsWith(name, ".gz") OR LS.EndsWith(name, "-gz")
+      OR LS.EndsWith(name, ".z") OR LS.EndsWith(name, "-z")
+      OR LS.EndsWith(name, "_z") OR LS.EndsWith(name, ".Z")
+  END IsCompressed;
+
+BEGIN
+  IF sys THEN p := sysIncludePath ELSE p := includePath END;
+  fp := SearchPath(str, paths[p], FALSE, FALSE, fullName, pos, used);
+  IF fullName = NIL THEN fullName := L.MakeWord(N.word, str, pos) END;
+  compressed := FALSE;
+  IF (fp # NIL) & IsCompressed(fullName.text^) THEN
+    ok := LoutIO.Close(fp); fp := NIL;
+    IF safe THEN
+      LS.Clear(b); LS.Append(b, "gunzip -c "); LS.Append(b, fullName.text^);
+      LS.Append(b, " > "); LS.Append(b, louteps);
+      LoutDiag.Begin(3, 17, "safe execution prohibiting command: %s",
+        LoutDiag.warn, pos);
+      LoutDiag.S(b.s^); LoutDiag.End
+    ELSIF Gunzip(fullName.text^, louteps) THEN
+      fp := LoutIO.Open(louteps, "r");
+      compressed := TRUE
+    END
+  END;
+  RETURN fp
+END OpenIncGraphicFile;
 
 (* Files written *)
 

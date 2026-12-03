@@ -140,9 +140,8 @@ difference not listed here is a bug (PLAN.md, decision 2).
   on: `(benef-icent)`, where polout gives `(benefi-cent)`. Test:
   `LoutHyphTest`.
 - **A packed hyphenation file that is cut short or broken is error
-  36.17**, where lout reads on. Test: a case once polout prints
-  documents, since a packed file is read when a paragraph is broken
-  (PLAN.md, Phases 6 and 7).
+  36.17**, where lout reads on and hyphenates from what it read.
+  Test: `hyph-packed-short`.
 
 ## Sizes, breaking and filling
 
@@ -160,4 +159,58 @@ difference not listed here is a bug (PLAN.md, decision 2).
   character, a margin-kerned word takes its hyphenation from the word
   it is cut from, and unset style fields are 0 and false. lout's
   results here depend on what memory held, so there is no fixed
-  output to differ from. Test: to come once polout prints documents.
+  output to differ from. Test: none shows a difference; the cases
+  that break and fill paragraphs (`doc-paragraphs`, `doc-tbl-rotate`)
+  give lout's output.
+
+## Databases
+
+- **Index files name polout** (PLAN.md, decision 6). A database
+  index (`.li`) begins `00 polout Version 0.1.0 (Basser Lout 3.41)
+  database index file` where lout's begins `00 Basser Lout Version
+  3.40 (June 2013) database index file`. Each program takes an index
+  whose first line names another version as out of date and makes it
+  again from its data file, so polout and lout each rebuild the
+  other's indexes. `tools/normalize` makes the line the same for
+  comparing. Test: `db-index-other-version`, whose index lout wrote,
+  and which polout makes again.
+- **Large databases** (PLAN.md, upstream bug 47). lout numbers a
+  database's symbols in 8 bits and counts its index's lines in 16, so
+  a database of more than 255 symbols, or an index of more than 65,535
+  lines, goes wrong; polout's have no such limits.
+- **Damaged indexes** (PLAN.md, upstream bugs 46 and 49). polout keeps
+  an index's last line when it has no newline, which lout drops; warns
+  `undefined symbol in database file` for a header line it cannot
+  read, where lout reads past it; and skips an entry naming a symbol
+  its header does not give. Test: `db-index-no-newline`, where lout
+  loses the entry on the last line; `db-index-unknown-symbol`, where
+  lout's output happens to be the same.
+
+## Cross references
+
+- **An unresolved cross reference's tag names its own file**
+  (PLAN.md, upstream bug 55). lout gives the stand-in for an
+  unresolved cross reference whatever file position its memory last
+  held, and the tag it generates for it names that file; polout gives
+  it the cross reference's position. Nothing shows under `-s`. Test:
+  `db-retrieve`, which polout used to stop on.
+
+## PostScript and EPS
+
+- **A compressed graphic's name is one argument to gunzip** (PLAN.md,
+  upstream bug 6). lout runs `gunzip -c` through the shell with the
+  name unquoted, so a name with a space or a shell character fails
+  or runs what it says; polout runs gunzip itself. Test:
+  `eps-gz-space`, where lout prints no graphic.
+- **No empty line after an EPS file's needed resources** (PLAN.md,
+  upstream bug 50). lout keeps the line ending of the last
+  `%%DocumentNeededResources:` or `%%+` line of an included EPS file
+  in the resource's name, so the trailer has an empty line after it.
+  Test: `eps-needs-resources`.
+- **`@PrependGraphic` lines are not cut** (PLAN.md, upstream bug 51).
+  lout breaks a line of a prepended file after 2,047 bytes; polout
+  copies it whole. Test: `prepend-long-line`.
+- **Graphics nested too deeply are error 49.7** (PLAN.md, upstream bug
+  53). lout writes past the end of its graphics state stack, and
+  crashes, at 46 nested `@Graphic`s; polout reports the error. Test:
+  `graphic-too-deep`.

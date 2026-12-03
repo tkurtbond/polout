@@ -25,11 +25,28 @@ IMPORT LoutLibc, LoutDiag, N := LoutNodes, F := LoutFiles,
   S := LoutSymbols, T := LoutTokens, Lex := LoutLex, C := LoutCommand,
   H := LoutHooks, Predef := LoutPredef, P := LoutParser,
   E := LoutEnv, Col := LoutColour, Maps := LoutMaps, Fonts := LoutFonts,
-  Lang := LoutLanguages, Hyph := LoutHyph;
+  Lang := LoutLanguages, Hyph := LoutHyph, Time := LoutTime, Db := LoutDb,
+  OIO := LoutObjectIO, B := LoutBackEnd, PS := LoutPostScript,
+  Gall := LoutGalleys, Cross := LoutCross;
 
-(* One run: what the C's run does, as far as polout does it yet: the
-   command line, the predefined symbols, and the input read, its
-   definitions into the symbol table *)
+(* The back end: the real one on the last run, which writes the output,
+   and a null one before it, as the C's PS_NullBackEnd for PostScript
+   and PDF alike *)
+PROCEDURE SelectBackEnd(runNum: INTEGER);
+  VAR b: B.BackEnd;
+BEGIN
+  IF runNum = C.runs THEN
+    IF C.backEnd = C.postScript THEN b := PS.New()
+    ELSE b := B.Pending(C.backEnd)
+    END
+  ELSIF C.backEnd = C.plain THEN b := B.Null(C.plain)
+  ELSE b := B.Null(C.postScript)
+  END;
+  B.Select(b);
+  b.PrintInitialize(C.out, C.encapsulated)
+END SelectBackEnd;
+
+(* One run: what the C's run does *)
 PROCEDURE Run(runNum: INTEGER);
   VAR t, res: N.Node;
 BEGIN
@@ -38,19 +55,37 @@ BEGIN
   Lex.Init;
   F.Init;
   C.Parse(runNum);
+  SelectBackEnd(runNum);
   Col.Init(C.useTexture);
   Predef.Init;
   Lang.Init;
   Maps.Init;
   Fonts.Init;
+  Time.Init;
   Hyph.Init;
+  Db.Init;
+  Cross.Init;
   E.Init;
+  OIO.Init;
+  Gall.PromoteInit;
   S.PushScope(S.startSym, FALSE, FALSE);
   Lex.Push(F.FirstFile(F.sourceFile), 0, F.sourceFile, 1, FALSE);
   P.InitParser(C.crossDbName^);
   t := T.NewToken(N.begin, LoutDiag.none, 0, 0, N.beginPrec, S.startSym);
   res := H.parse(t, S.startSym, TRUE, TRUE);
   H.TransferEnd(res);
+  Gall.TransferClose;
+
+  B.current.PrintAfterLastPage;
+  B.current.LinkCheck;
+  Cross.CrossClose;
+  OIO.CloseFiles;
+  H.FilterScavenge(TRUE);
+  IF C.wordCount & (runNum = C.runs) THEN
+    LoutDiag.Begin(1, 29, "total of all words printed: %d", LoutDiag.warn,
+      LoutDiag.none);
+    LoutDiag.I(B.totalWordCount); LoutDiag.End
+  END;
   LoutDiag.CheckErrorBlocks
 END Run;
 

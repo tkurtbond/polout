@@ -1,0 +1,8 @@
+@SysInclude { doc }
+@IncludeGraphicRepeated { g.eps }
+@Doc @Text @Begin
+Twice: @IncludeGraphic g.eps and @IncludeGraphic g.eps
+@PP
+@LinkSource { place } { a link } and @URLLink { "http://example.org/" } { a url }
+@LinkDest { place } { the target }
+@End @Text

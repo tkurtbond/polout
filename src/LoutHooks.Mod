@@ -116,6 +116,23 @@ VAR
   SetTarget*, ClearHeaders*: PROCEDURE (hd: Node);
   BuildEnclose*: PROCEDURE (hd: Node): Node;
 
+  (* z45's @Optimize, for the galley modules: FindOptimize(x, env),
+     SetOptimize(hd, style), GazumpOptimize(hd, dest),
+     CalculateOptimize(hd); reached only with cross references *)
+  FindOptimize*: PROCEDURE (x, env: Node): BOOLEAN;
+  SetOptimize*: PROCEDURE (hd: Node; VAR style: N.Style);
+  GazumpOptimize*: PROCEDURE (hd, dest: Node);
+  CalculateOptimize*: PROCEDURE (hd: Node);
+
+  (* z10's CrossSequence(x) and GallTargEval(sym, pos), reached only
+     with cross references *)
+  CrossSequence*: PROCEDURE (x: Node);
+  GallTargEval*: PROCEDURE (sym: Node; pos: LoutDiag.Pos): Node;
+
+  (* z40's FilterScavenge(all): remove the filter files no longer
+     needed; until @Filter is ported there are none *)
+  FilterScavenge*: PROCEDURE (all: BOOLEAN);
+
   (* the back end's PrintLength(buff, length, length_dim), appending to
      b; PostScript's, which PDF's is too, until the back ends set it *)
   PrintLength*: PROCEDURE (VAR b: LS.Buffer; length, dim: INTEGER);
@@ -248,6 +265,25 @@ PROCEDURE NoBuildEnclose(hd: Node): Node;
 BEGIN HALT(notYet)
 END NoBuildEnclose;
 
+PROCEDURE NoFindOptimize(x, env: Node): BOOLEAN;
+BEGIN HALT(notYet)
+END NoFindOptimize;
+
+PROCEDURE NoSetOptimize(hd: Node; VAR style: N.Style);
+BEGIN HALT(notYet)
+END NoSetOptimize;
+
+PROCEDURE NoGazumpOptimize(hd, dest: Node);
+BEGIN HALT(notYet)
+END NoGazumpOptimize;
+
+PROCEDURE NoGallTargEval(sym: Node; pos: LoutDiag.Pos): Node;
+BEGIN HALT(notYet)
+END NoGallTargEval;
+
+PROCEDURE NoScavenge(all: BOOLEAN);
+END NoScavenge;
+
 BEGIN
   TransferInit := Nothing; TransferComponent := Nothing;
   TransferEnd := Nothing;
@@ -269,6 +305,10 @@ BEGIN
   LanguageSentenceEnds := NoSentenceEnds;
   FilterSetFileNames := NoNode; FilterExecute := NoFilterExecute;
   SetTarget := NoNode; ClearHeaders := NoNode; BuildEnclose := NoBuildEnclose;
+  FindOptimize := NoFindOptimize; SetOptimize := NoSetOptimize;
+  GazumpOptimize := NoGazumpOptimize; CalculateOptimize := NoNode;
+  CrossSequence := NoNode; GallTargEval := NoGallTargEval;
+  FilterScavenge := NoScavenge;
   PrintLength := Centimetres;
   fractionalSpacing := TRUE; scaleAvail := TRUE
 END LoutHooks.

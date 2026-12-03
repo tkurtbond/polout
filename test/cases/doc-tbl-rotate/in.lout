@@ -1,0 +1,12 @@
+@SysInclude { tbl }
+@SysInclude { doc }
+@Doc @Text @Begin
+@Tbl
+  aformat { @Cell A | @Cell B | @Cell C }
+{
+@Rowa A { one } B { two } C { three }
+@Rowa A { four } B { five } C { six }
+}
+@DP
+@Box { boxed } @Box margin { 1c } { 30d @Rotate { rotated } }
+@End @Text

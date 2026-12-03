@@ -1,0 +1,2 @@
+polout file "in.lout":
+   3,726: fatal error: rotations, graphics etc. too deeply nested (max is 50)

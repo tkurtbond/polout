@@ -1,0 +1,2 @@
+@SysInclude { picture }
+@Illustration { @Box { An illustration } //1c 30d @Rotate { a rotated word } }

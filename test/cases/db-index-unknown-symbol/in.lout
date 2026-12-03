@@ -1,0 +1,6 @@
+@SysInclude { doc }
+def @Entry named @Tag {} named @Info {} { @Info }
+@Database @Entry { mydb }
+@Doc @Text @Begin
+Entry: {@Entry&&one}. Other: {@Entry&&two}. Missing: {@Entry&&three}.
+@End @Text

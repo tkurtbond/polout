@@ -58,13 +58,23 @@ the size finder, object breaking, filling, constraints, adjustment
 and rotation, with a unit test whose lines are the reference's,
 passing on atla and the six BSD hosts; upstream bugs 40 and 42 to 45
 are fixed. Its cases move to Phase 7, since nothing can be printed
-before it. Phase 7 is next. Decisions 1–16 are answered.
+before it. Phase 7, the PostScript back end, the galley printer and
+galleys, is done (2026-12-03): galleys with vertical hyphenation
+(z18–z22, z44), the printer (z23, z24), PostScript and EPS (z49),
+databases (z33, z45), time (z35) and cross references (z10, moved in
+from Phase 9 since every package document reaches it), with 16 new
+cases, 79 in all, of PostScript byte-identical to the reference's
+under `-s` but where a fix differs; upstream bugs 50 to 55 are fixed;
+passing on atla and the six BSD hosts. A run without `-s` halts (106) in optimal galleys (z46), Phase 8,
+which is next. Decisions 1–18 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all
 seven. pounix, Ropes, podatetime and polibz are installed for `-OC`
 on atla and the six hosts: a program importing a module of each
 built and ran on all seven with poc 0.15.0 (39d2137), 2026-11-23.
+On the six hosts they were installed again with poc 0.16.0 (with
+argparser, which ropes' tests use), 2026-12-03.
 With poc 0.16.0 (8f7c2ec1), on all seven since 2026-12-03, a clean
 build passes `make test` (63 of 63 cases) on atla and the six hosts,
 2026-12-03. poc 0.16.0 no longer takes `-trap-heap-exhausted`, and it
@@ -251,5 +261,5 @@ to 99, so polout's start at 100.
 | 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
 | 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
 | 105 | LoutList | the object graph is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
-| 106 | LoutHooks | an operation a later phase ports (`@Filter`, cross references, reading an environment from a database, `@IncludeGraphic`'s bounding box), reached before that phase |
+| 106 | LoutHooks, LoutBackEnd | an operation a later phase ports (optimal galleys, z46; `@Filter`; plain text and PDF output), reached before that phase |
 | 107 | LoutFonts | an operation of the abstract `Font`, which each kind of font overrides |

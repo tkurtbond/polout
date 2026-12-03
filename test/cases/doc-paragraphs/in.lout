@@ -1,0 +1,15 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@Display @Heading { A Small Test }
+This paragraph has @I { italic }, @B { bold } and @F { fixed } words,
+and it is long enough that it must be broken into several lines by
+the paragraph breaker, which hyphenates where it can: indistinguishable
+incomprehensibilities.
+@PP
+A second paragraph, with a list:
+@BulletList
+@ListItem { first }
+@ListItem { second }
+@EndList
+@CentredDisplay { centred display }
+@End @Text

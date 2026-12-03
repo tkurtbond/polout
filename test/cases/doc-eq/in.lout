@@ -1,0 +1,5 @@
+@SysInclude { eq }
+@SysInclude { doc }
+@Doc @Text @Begin
+@CentredDisplay @Eq { x sup 2 + y sub i = { a + b } over { c - d } }
+@End @Text

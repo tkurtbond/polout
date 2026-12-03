@@ -1,0 +1,4 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@IncludeGraphic { "my pic.eps.gz" }
+@End @Text

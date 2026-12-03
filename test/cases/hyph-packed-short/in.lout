@@ -1,0 +1,4 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@Display 3c @Wide { Internationalization incomprehensibilities }
+@End @Text

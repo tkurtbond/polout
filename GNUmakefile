@@ -162,8 +162,11 @@ $(BUILD)/test/%.passed: test/%.Mod test/%.expected $$(wildcard test/$$*.errors) 
 	diff -u $(or $(wildcard test/$*.errors),/dev/null) $(BUILD)/test/$*.err
 	touch $@
 
+# make splits a name with a space in it (eps-gz-space's "my pic.eps.gz"),
+# so such a file stands only by its case's other files.
 $(BUILD)/cases.passed: $(PROGRAMS:%=$(BUILD)/bin/%) $(LIB_STAMP) \
-  $$(shell find test/cases -type f) tools/runcases tools/runcase tools/normalize
+  $$(shell find test/cases -type f ! -name '* *') tools/runcases \
+  tools/runcase tools/normalize
 	tools/runcases $(BUILD)/bin $(BUILD)/cases
 	touch $@
 

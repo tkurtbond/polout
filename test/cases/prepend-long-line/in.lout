@@ -1,0 +1,5 @@
+@SysInclude { doc }
+@PrependGraphic { long.lpg }
+@Doc @Text @Begin
+Hello.
+@End @Text

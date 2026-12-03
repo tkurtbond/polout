@@ -13,10 +13,12 @@
 #   reference's) or ".../lib/polout/" (polout's, built or installed)
 #   becomes "@LIB@/", as in -V's directories and the PostScript comment
 #   "% @PrependGraphic file ...";
-# - the dates: the PostScript "%%CreationDate:" line and the PDF
-#   "/CreationDate (D:...)";
+# - the dates: the PostScript "%%CreationDate:" line, the marker
+#   "Lout_Marker_<date>" that ends an @IncludeGraphicRepeated form, and
+#   the PDF "/CreationDate (D:...)";
 # - the version strings where the programs write them (decision 6):
-#   "%%Creator:", PDF "/Creator" and "/Producer", become @VERSION@;
+#   "%%Creator:", PDF "/Creator" and "/Producer", and a database
+#   index's first line ("00 ... database index file"), become @VERSION@;
 # - a PDF's cross-reference offsets: each entry of the xref table, and
 #   the number after "startxref", become @OFFSET@. The version strings
 #   differ in length, so every object after the /Info dictionary moves;
@@ -76,8 +78,10 @@ LC_ALL=C exec sed -E \
   -e 's|/[^ "():]*/lout\.lib/|@LIB@/|g' \
   -e 's|/[^ "():]*/lib/polout/|@LIB@/|g' \
   -e 's/^%%CreationDate: .*/%%CreationDate: @DATE@/' \
+  -e 's/Lout_Marker_[A-Z][a-z]{2} [A-Z][a-z]{2} [ 0-9][0-9] [0-9]{2}:[0-9]{2}:[0-9]{2} [0-9]{4}/Lout_Marker_@DATE@/' \
   -e 's/^\/CreationDate \(D:[^)]*\)/\/CreationDate (D:@DATE@)/' \
   -e 's/^%%Creator: .*/%%Creator: @VERSION@/' \
   -e 's/^\/(Creator|Producer) \(.*\)$/\/\1 (@VERSION@)/' \
+  -e 's/^00 (Basser Lout|polout) Version .* database index file$/00 @VERSION@ database index file/' \
   -e 's/^[0-9]{10} ([0-9]{5} [fn] ?)$/@OFFSET@ \1/' \
   -e '/^startxref$/{n;s/^[0-9]+$/@OFFSET@/;}'

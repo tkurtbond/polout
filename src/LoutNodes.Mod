@@ -399,8 +399,8 @@ TYPE
     thrState*: INTEGER;       (* cross_type *)
     incgraphicOk*: BOOLEAN;   (* cross_type *)
     (* os24: words as database nodes *)
-    leftPos*: INTEGER;        (* 16 bits *)
-    dbLinesLen*: INTEGER;     (* left_pos *)
+    leftPos*: LONGINT;        (* 16 bits in the C, which wrap *)
+    dbLinesLen*: LONGINT;     (* left_pos *)
     reading*, inMemory*: BOOLEAN;
     (* os25: words as font records *)
     fontBboxLly*, fontBboxUry*: INTEGER
