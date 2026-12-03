@@ -209,8 +209,8 @@ BEGIN
 
   (* the size of the target area just completed. The C tests
      gall_dir(hd) == COLM && external_hor(dest) twice, where the second
-     was surely meant to be another case, perhaps ROWM and external_ver;
-     kept as the C has it until the user chooses (PLAN.md, Phase 8) *)
+     was surely meant to be another case, but which is a guess, so the
+     C's test is kept: an oddity, in HUH.md *)
   tmp := L.New(N.wide);
   IF (h.gallDir = N.colm) & dest(N.Object).externalHor THEN
     N.SetConstraint(tmp(N.Object).constraint, N.maxFullLength,

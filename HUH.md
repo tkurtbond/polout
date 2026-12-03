@@ -48,3 +48,36 @@ The children before it are not affected.
 polout does the same: `LoutManifest.Manifest`'s `UNDERLINE` case and
 its `MeldPart` set `style.padjust := FALSE` on the `VAR` style they
 were given. Test: to come once polout writes output.
+
+## `GazumpOptimize` tests the same condition twice
+
+Kept 2026-12-03 (found porting z46.c, 2026-12-03).
+
+When an optimized galley is gazumped, z46.c's `GazumpOptimize` records
+the size of the target area just completed: the largest size if the
+target is external, otherwise the area's own constraint.
+
+```c
+if( (gall_dir(hd) == COLM && external_hor(dest)) ||
+    (gall_dir(hd) == COLM && external_hor(dest)) )
+{ SetConstraint(constraint(tmp), MAX_FULL_LENGTH, MAX_FULL_LENGTH, MAX_FULL_LENGTH);
+}
+else
+{ Parent(prnt, Up(dest));
+  Constrained(prnt, &constraint(tmp), gall_dir(hd), &junk);
+}
+```
+
+Both halves are the same, and neither has a side effect (`gall_dir`
+and `external_hor` are field reads, externs.h), so the test is simply
+`gall_dir(hd) == COLM && external_hor(dest)`. The second half was
+surely meant to be another case, but which is a guess: externs.h says
+`external_hor` is true of a symbol external in a horizontal galley and
+`external_ver` in a vertical one, which suggests other pairings than
+the one written. A change would reach only an optimized galley whose
+target is external in the other direction, which no case or manual
+has.
+
+polout does the same: `LoutOptimize.GazumpOptimize` tests
+`(h.gallDir = N.colm) & dest(N.Object).externalHor` once. Test:
+`optimize-book` reaches `GazumpOptimize`.

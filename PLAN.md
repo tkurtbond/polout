@@ -1769,12 +1769,13 @@ State, 2026-12-03 (poc 0.16.0, atla):
   49.14, "link name ... has no destination point", for names that had
   one (`book-floats`, `optimize-book`). A port bug, not upstream's:
   the name is linked now.
-- **An open question in GazumpOptimize**: z46.c tests
+- **An oddity in GazumpOptimize**: z46.c tests
   `gall_dir(hd) == COLM && external_hor(dest)` twice, joined by `||`.
   The second was surely meant to be another case, probably ROWM and
   `external_ver`, but which is a guess, and the change would reach
   only an optimized horizontal galley, which no case or manual has.
-  polout keeps the C's test, pending the user's choice.
+  The user chose to keep the C's test (2026-12-03); it is in
+  [HUH.md](HUH.md).
 - **Halt codes**: `LoutSymbols`' scope-stack asserts halted with 106,
   the code for unported operations; they now halt with 105, as the
   other modules' asserts do.
