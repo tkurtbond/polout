@@ -127,7 +127,7 @@ needing the reference (`REFERENCE`, `REFERENCEZ`), `make compare` and
 `.NOTPARALLEL`, leaves `POC_LIBRARY_PATH` unexported, runs everything
 with `LC_ALL=C` and without `LOUTLIB` or `POLOUTLIB`, and takes
 libraries from `POCLIBDIR` (`~/.local/lib/poc`). Programs are built
-with `-OC` (decision 5), `-trap-heap-exhausted` and `-lto`, and with
+with `-OC` (decision 5) and `-lto`, and with
 `-opt 2` on 32-bit x86, where poc's default is 0.
 
 Where polout finds its library is compiled in, in `LoutConfig`,

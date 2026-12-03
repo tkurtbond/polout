@@ -52,11 +52,11 @@ LIBDIR ?= $(PREFIX)/lib/polout
 BUILD := build
 REFERENCE ?= /usr/local/sw/versions/lout/3.41/bin
 REFERENCEZ ?= /usr/local/sw/versions/lout/3.41-zlib/bin
-# -trap-heap-exhausted: a NEW that finds no memory stops the program with
-# "heap exhausted" (trap 11), not a NIL pointer met later.
+# A NEW that finds no memory stops the program with "heap exhausted"
+# (trap 11): always, since poc 0.16.0, which removed -trap-heap-exhausted.
 # -lto: inlining across modules, as poroff found worth having.
 # -opt 2 on 32-bit x86, where poc's default is 0.
-POCFLAGS ?= -OC -trap-heap-exhausted -lto $(OPTFLAGS)
+POCFLAGS ?= -OC -lto $(OPTFLAGS)
 MACHINE := $(shell uname -m)
 ifneq ($(filter i386 i486 i586 i686,$(MACHINE)),)
 OPTFLAGS ?= -opt 2
