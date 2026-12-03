@@ -258,3 +258,49 @@ difference not listed here is a bug (PLAN.md, decision 2).
   warning 51.1 or 51.4, as if it were off the page; 51.1 gives
   whatever position lout's memory held. polout prints it. Test:
   `plain-last-column`.
+
+## PDF
+
+- **`-z` turns PDF compression off** (PLAN.md, Phase 11). polout is
+  built with compression, as the reference's compressing build is,
+  and `-z` gives what lout built without it gives: page streams
+  written as they are. lout has no such option; `-u` lists it as
+  polout's. The cases of PDF use it, so their expected results can be
+  read and are made with the reference built without compression
+  (`tools/runcase` leaves `-z` out for the reference); `pdf-compressed`
+  is compared with the compressing build. The option's name may
+  change. Test: `usage`, and the `pdf-` cases.
+- **PDF can be written to a pipe** (PLAN.md, upstream bug 2). lout
+  takes the offsets of its objects, the `startxref` number and each
+  page stream's length from `ftell`, which fails on a pipe, so
+  `lout -PDF ... | ...` writes a damaged file. polout counts the bytes
+  it writes. Test: `pdf-pipe`.
+- **`-r` with `-PDF` lays out every run for PDF** (PLAN.md, upstream
+  bug 58). lout lays out each run but the last as PostScript, so
+  `@BackEnd` is `PostScript` in them, and the cross references they
+  leave for the last run are PostScript's. polout's `-r` gives what
+  as many separate runs give. Test: `pdf-runs-backend`.
+- **A link's destination option is read** (PLAN.md, upstream bugs 59
+  and 60). In `__link_source=<<name __FitH>>` lout never finds the
+  option, takes the whole as the link's name and leaves the link out
+  as unresolved; with no option it writes a destination of six
+  elements, `/XYZ null null null /Fit`, which is not one. polout
+  writes the destination the option asks for, and `/XYZ null null
+  null` without one. Test: `pdf-link-dest`.
+- **`__pick` reads all its values** (PLAN.md, upstream bugs 61 and
+  62). lout skips a character after each comma, so `__pick(2,30,40)`
+  is 0, and stops with error 48.32 unless the value picked is the
+  last. Test: `pdf-pick`.
+- **A failed assertion in PDF's graphics names its function**
+  (PLAN.md, upstream bug 63): `__div(1, 0)` gives "assert failed in
+  PDFPage_EvalExpr", where lout's message stops at "in". Test:
+  `pdf-div-zero`.
+- **Long links and expressions** (PLAN.md, upstream bug 64). lout
+  stops with error 48.34 or 48.35 at an expression or link in a
+  `@Graphic` of more than 512 bytes; polout takes it. Test:
+  `pdf-long`.
+- **Degrees in PDF graphics** (PLAN.md, upstream bug 66). The
+  library's `d` (degrees) is `__mul(__loutd, x)` in PDF, and lout
+  doesn't know `__loutd`, so an angle in a graphic stops it with error
+  48.33, as the pie package's does. polout's `__loutd` is 1, as
+  PostScript's `dg` is. Test: `pdf-degrees`.

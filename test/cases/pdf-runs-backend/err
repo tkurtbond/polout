@@ -1,0 +1,4 @@
+polout file "in.lout":
+    4,31: unresolved cross reference @PageMarker&&last
+polout:
+        : polout -r beginning run 2:

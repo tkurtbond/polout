@@ -7,9 +7,7 @@ MODULE LoutBackEnd;
    The record here is itself the C's null back ends (PS_NullBackEnd,
    Plain_NullBackEnd), which every run but the last uses: each of its
    procedures does nothing but PrintLength. A real back end extends it
-   and overrides them all. Until Phase 11 brings PDF, Later stands for
-   its real back end: it has its flags, and halts with code 106 when it
-   is asked to print a page.
+   and overrides them all.
 
    Also z24's EightBitToPrintForm, for CHAR_OUT = 0, the form in which
    the PostScript and PDF back ends print a character in a string, and
@@ -36,9 +34,6 @@ MODULE LoutBackEnd;
 IMPORT LoutIO, LoutLibc, LS := LoutStrings, N := LoutNodes,
   H := LoutHooks, C := LoutCommand, Fonts := LoutFonts, Maps := LoutMaps;
 
-CONST
-  notYet = 106;  (* halt: as LoutHooks' *)
-
 TYPE
   Node = N.Node;
 
@@ -49,9 +44,6 @@ TYPE
     incGraphicAvail*, plainGraphicAvail*, fractionalSpacingAvail*,
     usesFontMetrics*, colourAvail*: BOOLEAN
   END;
-
-  (* PDF's real back end, until it is ported *)
-  Later = POINTER TO RECORD (BackEndDesc) END;
 
 VAR
   current*: BackEnd;        (* the C's BackEnd *)
@@ -170,16 +162,6 @@ END LinkURL;
 PROCEDURE (b: BackEnd) LinkCheck*;
 END LinkCheck;
 
-(* Later: a page printed in PDF *)
-
-PROCEDURE (b: Later) PrintBeforeFirstPage*(h, v: INTEGER; label: ARRAY OF CHAR);
-BEGIN HALT(notYet)
-END PrintBeforeFirstPage;
-
-PROCEDURE (b: Later) PrintBetweenPages*(h, v: INTEGER; label: ARRAY OF CHAR);
-BEGIN HALT(notYet)
-END PrintBetweenPages;
-
 (* The back ends' flags, as the C's records have them *)
 PROCEDURE SetFlags*(b: BackEnd; code: INTEGER);
   VAR fancy: BOOLEAN;
@@ -199,12 +181,6 @@ PROCEDURE Null*(code: INTEGER): BackEnd;
   VAR b: BackEnd;
 BEGIN NEW(b); SetFlags(b, code); RETURN b
 END Null;
-
-(* The real back end for PDF, which Phase 11 ports *)
-PROCEDURE Pending*(code: INTEGER): BackEnd;
-  VAR b: Later;
-BEGIN NEW(b); SetFlags(b, code); RETURN b
-END Pending;
 
 (* H.PrintLength, by the current back end *)
 PROCEDURE PrintLength(VAR buf: LS.Buffer; length, dim: INTEGER);
@@ -259,6 +235,11 @@ END MapPrintEncodings;
 PROCEDURE PrintForm*(f: LoutIO.File; ch: CHAR);
 BEGIN LoutIO.String(f, printForm[ORD(ch)])
 END PrintForm;
+
+(* EightBitToPrintForm[ch] appended to b, for PDF's buffered pages *)
+PROCEDURE AppendPrintForm*(VAR b: LS.Buffer; ch: CHAR);
+BEGIN LS.Append(b, printForm[ORD(ch)])
+END AppendPrintForm;
 
 (* z24's table, for CHAR_OUT = 0: in a PostScript string, \ooo for
    the control characters and those past 126, and \ before ( ) \;

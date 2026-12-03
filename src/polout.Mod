@@ -27,22 +27,25 @@ IMPORT LoutLibc, LoutDiag, N := LoutNodes, F := LoutFiles,
   E := LoutEnv, Col := LoutColour, Maps := LoutMaps, Fonts := LoutFonts,
   Lang := LoutLanguages, Hyph := LoutHyph, Time := LoutTime, Db := LoutDb,
   OIO := LoutObjectIO, B := LoutBackEnd, PS := LoutPostScript,
-  Plain := LoutPlain,
+  Plain := LoutPlain, PDF := LoutPDF,
   Gall := LoutGalleys, Cross := LoutCross, Opt := LoutOptimize;
 
 (* The back end: the real one on the last run, which writes the output,
-   and a null one before it: the C's Plain_NullBackEnd for plain text,
-   and its PS_NullBackEnd for PostScript and PDF alike *)
+   and a null one of the same kind before it. The C has no null back
+   end for PDF and used PostScript's, so that @BackEnd was PostScript
+   in the runs before the last and the cross references and floats of
+   -r with -PDF came from the PostScript layout (PLAN.md, upstream bug
+   58); here @BackEnd is the same in every run, as it is when the runs
+   are made one by one *)
 PROCEDURE SelectBackEnd(runNum: INTEGER);
   VAR b: B.BackEnd;
 BEGIN
   IF runNum = C.runs THEN
     IF C.backEnd = C.postScript THEN b := PS.New()
     ELSIF C.backEnd = C.plain THEN b := Plain.New()
-    ELSE b := B.Pending(C.backEnd)
+    ELSE b := PDF.New()
     END
-  ELSIF C.backEnd = C.plain THEN b := B.Null(C.plain)
-  ELSE b := B.Null(C.postScript)
+  ELSE b := B.Null(C.backEnd)
   END;
   B.Select(b);
   b.PrintInitialize(C.out, C.encapsulated)

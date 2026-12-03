@@ -1,0 +1,36 @@
+@SysInclude { tbl }
+@SysInclude { eq }
+@SysInclude { diag }
+@SysInclude { doc }
+@Doc @Text @Begin
+@BeginSections
+@Section @Title { First } @Tag { first } @Begin
+@PP
+Text with {red @Colour { red words }} and @Underline { underlined } words,
+{ 45d @Rotate { turned } } and { 1.5 @Scale { big } } and
+{ 0.5 @Scale 30d @Rotate { both } }. See page {@PageOf second} and
+{ second @CrossLink { the second section } } and
+{ "http://example.com" @ExternalLink { a web page } }.
+@CD @Eq { x sup 2 + y sub i over z = sqrt { a + b } }
+@CD @Tbl
+  rule { yes }
+  aformat { @Cell A | @Cell B }
+{
+@Rowa A { one } B { two }
+@Rowa A { three } B { four }
+}
+@CD @Diag { @Box A @Circle B }
+@CD { "0 0 m __xsize __ysize l s __mul(2, __pick(2, 3, 4)) w 0 __ysize m __xsize 0 l S" } @Graphic { 3c @Wide 2c @High {} }
+@CD { "__link_source=<<second>>" } @Graphic { link }
+@CD { "__link_URI=<<http://example.org>>" } @Graphic { uri }
+@CD { "__link_external=<<ext __link_to=/usr/bin/file.pdf>>" } @Graphic { ext }
+@CD { "__author=<<A. Writer>> __title=<<A Title>> __subject=<<Things>> __keywords=<<k1 k2>>" } @Graphic { info }
+@CD { "__sin(30) __cos(60) __add(1.5, 2) __sub(0, 3) __div(10, 4) __loutf __in __cm __pt __em" } @Graphic { kw }
+@End @Section
+@Section @Title { Second } @Tag { second } @Begin
+@PP
+@B { Second } section, in @I italic, and
+{ Helvetica Base } @Font { a sans }.
+@End @Section
+@EndSections
+@End @Text

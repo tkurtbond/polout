@@ -89,6 +89,7 @@ VAR
   safeExecution-: BOOLEAN;        (* -S, -U *)
   useTexture-: BOOLEAN;           (* -t; z52.c's, never reset by a run *)
   wordCount-: BOOLEAN;            (* -w [seen_wordcount] *)
+  compress-: BOOLEAN;             (* not -z, polout's own: PDF compression *)
   crossDbName-: LS.String;        (* -c [cross_db] *)
   outFile-: LS.String;            (* -o [outfile], "-" for stdout *)
   options-: N.Node;               (* --name{value} [CommandOptions] *)
@@ -141,6 +142,7 @@ BEGIN
   Line(f, "  -V              print version and configuration information");
   Line(f, "  -w              print total number of words in output");
   Line(f, "  -x              initializing run, not for ordinary use");
+  Line(f, "  -z              no PDF compression (polout only)");
   Line(f, "  -Z              PDF (Adobe Portable Document Format) output");
   Line(f, "  --option{value} set option e.g. --'@InitialFont{Times Base 10p}'");
   Line(f, "  -               a file name denoting standard input");
@@ -381,6 +383,7 @@ BEGIN
   plainFormFeed := FALSE; initializeAll := FALSE; useCollate := TRUE;
   allowCrossDb := TRUE; inMemoryDbIndexes := TRUE; encapsulated := FALSE;
   safeExecution := FALSE; kern := TRUE; wordCount := FALSE;
+  compress := TRUE;
   Dir(F.sourcePath, ""); Dir(F.databasePath, ""); Dir(F.includePath, "");
 
   stdinSeen := FALSE; LoutDiag.altFormat := FALSE;
@@ -464,6 +467,7 @@ BEGIN
           IF a[2] # 0X THEN PlainSizes(a^) END
         END
       | "x": initializeAll := TRUE; allowCrossDb := FALSE
+      | "z": compress := FALSE  (* PLAN.md, Phase 11: readable PDF for tests *)
       | "u": err := LoutIO.stderr; PrintUsage(err); HALT(0)
       | "d":
         LoutDiag.Begin(1, 4, "%s - debug flags not implemented",

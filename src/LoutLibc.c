@@ -17,6 +17,9 @@
      are what lout's are.
    - a real rounded to a float's precision, through memory, which on
      32-bit x86 a real kept in an x87 register has more of (Float).
+   - z48.c's and z50.c's sin and cos, computed as the C computes them,
+     in double and rounded to float, so that PDF's printed matrices and
+     graphic expressions are lout's.
 
    A FILE * crosses as an address (SYSTEM.ADDRESS), text as the address
    of a string ending in 0X. Labelled LoutLibc.-<name>.
@@ -27,6 +30,7 @@
    licence. */
 
 #include <locale.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +39,10 @@
 #include <sys/types.h>
 
 #define NAME(n) __asm__("LoutLibc.-" n)
+
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 
 typedef int64_t length;
 
@@ -69,6 +77,11 @@ int32_t loutlibc_scanfloat(const char *s, length pos, float *f)
 int32_t loutlibc_scanfloatn(const char *s, length pos, float *f)
 	NAME("scanfloatn");
 float loutlibc_float(float x) NAME("float");
+float loutlibc_radians(int32_t t) NAME("radians");
+float loutlibc_cos(float a) NAME("cos");
+float loutlibc_sin(float a) NAME("sin");
+float loutlibc_sindeg(float v) NAME("sindeg");
+float loutlibc_cosdeg(float v) NAME("cosdeg");
 
 intptr_t loutlibc_stdin(void) { return (intptr_t)stdin; }
 intptr_t loutlibc_stdout(void) { return (intptr_t)stdout; }
@@ -247,5 +260,38 @@ int32_t loutlibc_scanfloatn(const char *s, length pos, float *f)
 float loutlibc_float(float x)
 {
 	volatile float v = x;
+	return v;
+}
+
+/* z50.c's CoordRotate: t degrees in radians, (float) (t*M_PI/180.0) */
+float loutlibc_radians(int32_t t)
+{
+	volatile float v = (float) ((double) t * M_PI / 180.0);
+	return v;
+}
+
+/* z48.c's PDFPage_Rotate: (float) cos(a) and (float) sin(a) */
+float loutlibc_cos(float a)
+{
+	volatile float v = (float) cos((double) a);
+	return v;
+}
+
+float loutlibc_sin(float a)
+{
+	volatile float v = (float) sin((double) a);
+	return v;
+}
+
+/* z48.c's PDFPage_EvalExpr: __sin and __cos of degrees */
+float loutlibc_sindeg(float d)
+{
+	volatile float v = (float) sin((double) d * M_PI / 180.0);
+	return v;
+}
+
+float loutlibc_cosdeg(float d)
+{
+	volatile float v = (float) cos((double) d * M_PI / 180.0);
 	return v;
 }

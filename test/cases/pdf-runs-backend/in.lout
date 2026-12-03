@@ -1,0 +1,12 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP
+The last paragraph is on page @PageOf { last }, in @BackEnd.
+@DP
+@BackEnd @Case {
+  PostScript @Yield { 60c @High {} }
+  else @Yield {}
+}
+@DP
+@PageMark { last } Last.
+@End @Text

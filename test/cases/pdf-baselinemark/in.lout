@@ -1,0 +1,6 @@
+@SysInclude { doc }
+English @Language black @Colour {
+{ baselinemark } @Font { "0 0 m" @Graphic { } }
+//
+{ Times Base 12p } @Font { hello }
+}

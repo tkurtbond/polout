@@ -1,0 +1,18 @@
+polout file "in.lout":
+     7,1: unresolved cross reference @SectionList&&first
+     7,1: unresolved cross reference @SectionList&&first
+     7,1: unresolved cross reference @SectionList&&first
+     7,1: unresolved cross reference @SectionList&&first
+   11,48: unresolved cross reference @PageMarker&&second
+    30,1: unresolved cross reference @SectionList&&second
+    30,1: unresolved cross reference @SectionList&&second
+    30,1: unresolved cross reference @SectionList&&second
+    30,1: unresolved cross reference @SectionList&&second
+polout:
+        : PDFPage_WriteGraphic: '__' encountered while processing @Graphic
+        : PDFPage_WriteGraphic: '__' encountered while processing @Graphic
+        : PDFPage_WriteGraphic: '__' encountered while processing @Graphic
+        : PDFPage_WriteGraphic: '__' encountered while processing @Graphic
+        : PDFPage_WriteGraphic: '__' encountered while processing @Graphic
+        : PDFFile_WriteXREF: undefined object number: 6
+        : PDFFile_Cleanup: unresolved link annotation named second

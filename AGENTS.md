@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-12-03: Phases 1 to 10 are done. The research,
+As of 2026-12-03: Phases 1 to 11 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -82,7 +82,16 @@ Phase 10, plain text, is done (2026-12-03): the plain-text back end
 (z51, `-p` and `-P`), with 11 new cases, 102 in all; the slides in
 plain text match the reference's, and the design and expert manuals'
 text does, their messages differing only by upstream bugs 56 and 57,
-which are fixed; passing on atla and the six BSD hosts. The C's `MoveLink` reads its second argument after
+which are fixed; passing on atla and the six BSD hosts.
+Phase 11, PDF, is done (2026-12-03): the PDF back end (z48, z50) and
+compression (`LoutDeflate`, through polibz), with `-z`, polout's own,
+turning compression off for the committed cases (its name may
+change); 10 new cases, 112 in all; the slides, design and expert
+manuals in compressed PDF match the compressing reference's after
+each run, and pass `qpdf --check`; upstream bugs 2 and 58 to 66 are
+fixed. `pdf-compressed`, whose bytes are zlib-ng's, is skipped where
+polout's zlib is another, as on the BSDs; passing on atla and the
+six BSD hosts. The C's `MoveLink` reads its second argument after
 its own work, which a port must keep (`LoutList.MoveLinkAfter`).
 Decisions 1–18 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
@@ -279,5 +288,5 @@ to 99, so polout's start at 100.
 | 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
 | 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
 | 105 | LoutList and most others | the object graph, or another structure (the scope stack, the font tree), is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
-| 106 | LoutHooks, LoutBackEnd | an operation a later phase ports (`@Filter`; PDF output), reached before that phase |
+| 106 | LoutHooks | an operation a later phase ports (`@Filter`), reached before that phase |
 | 107 | LoutFonts | an operation of the abstract `Font`, which each kind of font overrides |

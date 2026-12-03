@@ -7,7 +7,9 @@
 # holding the case's input files and:
 #
 #   args     the command line after the program's name, split into words
-#            by the shell (no quoting);
+#            by the shell (no quoting); for the reference, polout's own
+#            -z (no PDF compression) is dropped, since the reference has
+#            no such option and its uncompressed build does the same;
 #   runs     optional, the number of runs (default 1);
 #   program  optional, "prg2lout" to run that program (default "lout");
 #   locale   optional, LC_ALL for the runs (default C);
@@ -66,6 +68,10 @@ runs=1
 locale=C
 [ -f "$case/locale" ] && locale=$(cat "$case/locale")
 args=$(cat "$case/args")
+# -z is polout's alone; lout, built without compression, needs no -z
+if [ "$side" = ref ]; then
+  args=$(echo " $args " | sed 's/ -z / /g; s/^ //; s/ $//')
+fi
 
 # a fresh copy of the inputs, and their checksums, to tell what the
 # runs wrote

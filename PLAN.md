@@ -142,7 +142,8 @@ record the answer here with its date.
      tree as `zlib/`; the reference no longer uses it.)
    - **Committed PDF cases**, which run on every host, need
      uncompressed output. polout gets an option to turn compression
-     off (named in Phase 11; the C turns it off only in debug mode),
+     off (`-z`, named in Phase 11, 2026-12-03, and not settled; the C
+     turns it off only in debug mode),
      and those cases use it, compared with the uncompressed reference.
      The option is a deliberate difference, listed in
      `docs/user/differences.md`.
@@ -563,6 +564,10 @@ is raised with the user before it goes here.
    - polout counts the bytes it writes instead. The test is a case
      with `pipe` (Testing), checked by `qpdf --check`; the reference's
      output for it is damaged, so it is a `differs` case.
+   - Fixed in Phase 11 (2026-12-03), `LoutPDFWriter`. Test:
+     `pdf-pipe` (differs): after normalizing, which hides the
+     offsets, the page stream's length object still shows it, 0 in
+     lout's output and 652 in polout's.
 3. **Fixed buffers overrun** (found 2026-11-23, reading the C;
    fixed in Phase 2). Each writes into `MAX_BUFF` (512) bytes with
    no check, so a long enough word, file name or message runs past
@@ -1039,6 +1044,78 @@ is raised with the user before it goes here.
     where lout's positions happen to be right. In the expert's and
     design manuals in plain text these are the only messages that
     differ, with 51.1's (bug 56).
+58. **`-r` with `-PDF` lays out its earlier runs for PostScript**
+    (found 2026-12-03, reading z01.c). Each run but the last uses a
+    null back end, and z01.c's `run` chooses `PS_NullBackEnd` for
+    PDF as for PostScript, so in those runs `@BackEnd` is
+    `PostScript`, and whatever depends on it, and the cross
+    references written then, are PostScript's. Separate runs of
+    `lout -PDF` are PDF's in every run. polout takes the null back
+    end of the back end asked for (`LoutBackEnd.Null`), so `-r2
+    -PDF` gives what two runs of `-PDF` give. Test:
+    `pdf-runs-backend` (differs), where a tall object only in
+    PostScript moves the page mark: lout's `-r2 -PDF` prints no page
+    number for it, two runs print 1, as polout's `-r2` does.
+59. **A link_source's option is never found** (found 2026-12-03,
+    reading z48.c). `PDFPage_ProcessLinkKeyword` looks for the
+    option (`__FitH` and the others) after the link's name, but at
+    the link's end, where it is never found; the whole link,
+    option and all, becomes the name, which no target has, so the
+    annotation is left out with warnings 48.39 and 48.40. Had it
+    been found, `PDFKeyword_Find`, which takes the first keyword
+    that is a prefix, would have read `__FitH`, `__FitV`, `__FitR`,
+    `__FitB`, `__FitBH` and `__FitBV` as `__Fit`. polout looks
+    where the option is, and matches it whole. Test:
+    `pdf-link-dest` (differs).
+60. **A link_source's default destination has six elements** (found
+    2026-12-03, `pdf-doc`). `PDFSourceAnnot_Write`'s case for
+    `kFitNoChange` falls through to `kFit`'s, writing `/Dest [ 3 0
+    R /XYZ null null null /Fit ]`, which is not a destination. polout
+    writes `/XYZ null null null` alone. Test: `pdf-link-dest`.
+61. **`__pick` skips a character after a comma** (found 2026-12-03,
+    reading z48.c). `PDFPage_EvalExpr` steps over each separator and
+    then a character more, the space it expects, so with no space
+    `__pick(2,30,40)` is 0 where it should be 40. polout steps over
+    the separator alone, as `__add` and the others do. Test:
+    `pdf-pick` (differs).
+62. **`__pick` fails unless it picks its last value** (found
+    2026-12-03, reading z48.c). `PDFPage_EvalExpr` reads the values
+    up to the one picked and then expects `)`, so `__pick(1, 3, 4)`
+    is fatal error 48.32, "')' expected"; the diagrams package's
+    `__pick(1, "scale")` (diagf, a `scale` of two numbers) reaches
+    it. polout reads the rest. Test: `pdf-pick`.
+63. **z48.c's assertions name no function** (found 2026-12-03,
+    reading z48.c). Its `Assert` passes `assert` a condition rather
+    than a message, so input that fails one (`__div(1, 0)`,
+    `__pick(0, ...)`) prints "assert failed in " and nothing after.
+    polout names the function. `__pick` of a negative number passes
+    the C's assertion (`count != 0`) and counts down past 0, reading
+    on past the expression; polout's assertion is `count >= 1`. Test:
+    `pdf-div-zero` (differs).
+64. **PDF expressions and links are held to 512 bytes** (found
+    2026-12-03, reading z48.c). `PDFPage_CollectExpr` and
+    `PDFPage_CollectLink` collect into buffers of 512 bytes, with
+    fatal errors 48.34 and 48.35 past them, and the text a graphic's
+    word becomes is held to the same by an assertion. polout's grow.
+    Test: `pdf-long` (differs), a URI of 619 bytes, where lout
+    stops with 48.35, and an expression of 610.
+65. **A change of baseline mark with no font reads font 0** (found
+    2026-12-03, reading z50.c). `PDF_PrintWord` and
+    `PDF_DefineGraphicNames` ask for `FontHalfXHeight(currentfont)`
+    when the baseline mark changes, before a font is set, where
+    font 0 is no font (as in bug 35). The value is not used, since
+    the font's change that follows sets it again, so nothing shows.
+    polout gives 0 for no font. Test: `pdf-baselinemark`, the
+    reference's.
+66. **PDF has no unit of degrees** (found 2026-12-03, the User's Guide
+    in PDF). The library's `lengths` gives `d` in PDF as
+    `__mul(__loutd, x)`, as it gives `x dg` in PostScript, where `dg`
+    does nothing; but z48.c has no `__loutd`, so the first angle in a
+    graphic is fatal error 48.33. The pie package's `initialangle {
+    0d }` reaches it, which stops the User's Guide in PDF at its fifth
+    run (its pie graphs are PostScript, and are not drawn in PDF by
+    either program). polout's `__loutd` is 1, as `dg` is. Test:
+    `pdf-degrees` (differs), `__sin` of `30d`.
 
 ## Phase 1: The repository, the harness and the spikes [done]
 
@@ -1937,7 +2014,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
 - `make test` passes (102 of 102) on atla, and on the six BSD hosts
   (99 of 99, 3 skipped), 2026-12-03.
 
-## Phase 11: PDF
+## Phase 11: PDF [done]
 
 - **The PDF back end** (z48, z50): objects, fonts, pages, the
   graphics interpreter, links, `@DocInfo`.
@@ -1946,6 +2023,60 @@ State, 2026-12-03 (poc 0.16.0, atla):
 - The manuals through `-PDF`, also checked with `qpdf --check` and
   `pdftotext`.
 - Upstream bug 2: PDF written to a pipe, fixed, with its case.
+
+State, 2026-12-03 (poc 0.16.0, atla):
+
+- **`LoutPDFWriter`** is z48: the PDF file's objects, its fonts and
+  pages, the page's text and graphics state, the graphics
+  interpreter (`__xsize` and the rest, `__add` to `__pick`, `__sin`
+  and the like, through `LoutLibc`'s trigonometry, computed as the C
+  does, in double rounded to float), links (sources, destinations,
+  URIs) and the info dictionary. It counts every byte it writes, for
+  the cross-reference table's offsets, rather than asking the file
+  where it is (bug 2). **`LoutPDF`** is z50's back end, on
+  `LoutBackEnd`'s record; `LoutBackEnd`'s stand-in (106) is gone.
+  **`LoutDeflate`** compresses a page's content stream through
+  polibz, with the C's buffers of 4096 bytes and its rule for when
+  they are given to zlib, so the compressed bytes are the
+  compressing reference's. `LoutTime.PDFDate` is the creation date.
+- **`-z`**, polout's own, turns compression off (decision 8's
+  option, its name not yet settled): it is in the usage message,
+  listed in `docs/user/differences.md`, and `tools/runcase` drops
+  it from the reference's arguments. The committed PDF cases use it
+  and are compared with the uncompressed reference, but for
+  `pdf-compressed`, which has a `compressed` file and is made and
+  compared with the compressing one. Its bytes are zlib-ng's (atla's
+  zlib); the BSDs' zlib compresses the same text into other bytes, so
+  `tools/runcases` skips a compressed PDF case, with a "skip - " line,
+  unless polout's libz is zlib-ng's. (`version` has a `compressed` file
+  too, for `-V`'s "PDF compression on", and runs everywhere.)
+- **Upstream bugs 2 and 58 to 66 are fixed**: the pipe, `-r` with
+  `-PDF`, the link_source's option and default destination,
+  `__pick`, z48's assertions, the 512-byte limits, font 0's
+  x-height, and `__loutd`.
+- **New cases**, 10, 112 in all: `pdf-doc` (a document's fonts,
+  graphics, links and contents, 2 runs), `pdf-compressed` (2 runs),
+  `pdf-baselinemark` (bug 65), and, differing by their bugs,
+  `pdf-pipe`, `pdf-runs-backend`, `pdf-link-dest`, `pdf-pick`,
+  `pdf-div-zero`, `pdf-long` and `pdf-degrees`. The cases that print
+  the usage message gained `-z`'s line and are now `differs`.
+- **The corpus**: the slides, design and expert manuals in PDF,
+  compressed, are the same as the compressing reference's, each run
+  of each (the PDF lines run once per process, as separate runs, for
+  bug 58); `qpdf --check` finds no errors in polout's three, and
+  `pdftotext` gives the same words from each as from the reference's
+  (1423, 13995 and 39877). The User's Guide in PDF halts (106) at
+  its first `@Filter` (Phase 12), as in PostScript and plain text;
+  before `__loutd` it matched the reference's runs but for bug 20,
+  and the reference stops at run 5 with 48.33 (bug 66).
+- Not done, as in the C: the PDF link procedures `LinkSource`,
+  `LinkDest`, `LinkURL` and `LinkCheck` of the back end are empty,
+  as z50's are (its "still to do"); links come from the graphics
+  interpreter's keywords. The pie package writes PostScript into a
+  PDF graphic, which neither program draws.
+- `make test` passes (112 of 112) on atla, and on the six BSD hosts
+  (108 of 108, 4 skipped: the 3 collation cases and `pdf-compressed`),
+  2026-12-03.
 
 ## Phase 12: Filters and poprg2lout
 

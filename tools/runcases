@@ -19,6 +19,14 @@
 # Such a case is skipped, with a "skip - " line, unless sort, which uses
 # strcoll, puts a few lines in glibc's order in that locale (PLAN.md,
 # Phase 9).
+#
+# A case with a compressed file writing PDF (-PDF or -pdf in its args)
+# was made with the compressing reference
+# on atla, whose zlib is zlib-ng's compatible library; another zlib (the
+# BSDs' own) compresses the same text into other bytes, valid but not
+# the same, and the PDF's lengths and offsets follow them. Such a case
+# is skipped, with a "skip - " line, unless the libz polout is linked
+# with is zlib-ng's.
 
 if [ $# -lt 2 ]; then
   echo "usage: runcases BINDIR OUTDIR [CASEDIR]" >&2
@@ -38,6 +46,15 @@ collates() {
     LC_ALL=$1 sort | tr '\n' '|')" = "10 a|1 b|aardvark|alpha|beta|Beta|Zebra|" ]
 }
 
+# whether polout's libz is zlib-ng's, as the reference's on atla is
+zlibng() {
+  lib=$(ldd "$bindir/polout" 2>/dev/null | awk '/libz\./ { print $3; exit }')
+  case $(readlink -f "$lib" 2>/dev/null) in
+    *zlib-ng*) return 0 ;;
+  esac
+  return 1
+}
+
 failed=0
 total=0
 skipped=0
@@ -49,6 +66,12 @@ for args in "$casedir"/*/args; do
   if [ -f "$case/locale" ] && [ "$(cat "$case/locale")" != C ] &&
      ! collates "$(cat "$case/locale")"; then
     echo "skip - $name (LC_ALL=$(cat "$case/locale") does not collate as glibc does here)"
+    skipped=$((skipped + 1))
+    continue
+  fi
+  if [ -f "$case/compressed" ] &&
+     grep -qi -- '-pdf' "$case/args" && ! zlibng; then
+    echo "skip - $name (its compressed bytes are zlib-ng's, and polout's zlib is another)"
     skipped=$((skipped + 1))
     continue
   fi

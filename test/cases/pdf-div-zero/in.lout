@@ -1,0 +1,5 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP
+@CD { "__div(1, 0) w" } @Graphic { divided }
+@End @Text

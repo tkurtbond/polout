@@ -58,6 +58,11 @@ PROCEDURE ["C", "LoutLibc.-scanfloat"] CScanFloat(s: ARRAY OF CHAR;
 PROCEDURE ["C", "LoutLibc.-scanfloatn"] CScanFloatN(s: ARRAY OF CHAR;
   pos: LONGINT; VAR f: REAL): SYSTEM.INT32;
 PROCEDURE ["C", "LoutLibc.-float"] CFloat(x: REAL): REAL;
+PROCEDURE ["C", "LoutLibc.-radians"] CRadians(t: SYSTEM.INT32): REAL;
+PROCEDURE ["C", "LoutLibc.-cos"] CCos(a: REAL): REAL;
+PROCEDURE ["C", "LoutLibc.-sin"] CSin(a: REAL): REAL;
+PROCEDURE ["C", "LoutLibc.-sindeg"] CSinDeg(d: REAL): REAL;
+PROCEDURE ["C", "LoutLibc.-cosdeg"] CCosDeg(d: REAL): REAL;
 
 PROCEDURE Check(VAR s: ARRAY OF CHAR);
   VAR i: LONGINT;
@@ -333,5 +338,28 @@ END Float;
 PROCEDURE FloatInt*(r: REAL): INTEGER;
 BEGIN RETURN Int(CFloat(r))
 END FloatInt;
+
+(* The PDF back end's trigonometry, as the C computes it: in double,
+   then rounded to float. Radians(t): t degrees in radians; Cos and Sin
+   of radians; SinDeg and CosDeg of degrees *)
+PROCEDURE Radians*(t: INTEGER): REAL;
+BEGIN RETURN CRadians(t)
+END Radians;
+
+PROCEDURE Cos*(a: REAL): REAL;
+BEGIN RETURN CCos(a)
+END Cos;
+
+PROCEDURE Sin*(a: REAL): REAL;
+BEGIN RETURN CSin(a)
+END Sin;
+
+PROCEDURE SinDeg*(d: REAL): REAL;
+BEGIN RETURN CSinDeg(d)
+END SinDeg;
+
+PROCEDURE CosDeg*(d: REAL): REAL;
+BEGIN RETURN CCosDeg(d)
+END CosDeg;
 
 END LoutLibc.

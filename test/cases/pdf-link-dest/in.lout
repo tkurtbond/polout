@@ -1,0 +1,11 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP
+@CD { "__link_target=<<here>>" } @Graphic { target }
+@CD { "__link_source=<<here>>" } @Graphic { default }
+@CD { "__link_source=<<here __FitNoChange>>" } @Graphic { nochange }
+@CD { "__link_source=<<here __Fit>>" } @Graphic { fit }
+@CD { "__link_source=<<here __FitH>>" } @Graphic { fith }
+@CD { "__link_source=<<here __FitR>>" } @Graphic { fitr }
+@CD { "__link_source=<<here __FitBV>>" } @Graphic { fitbv }
+@End @Text

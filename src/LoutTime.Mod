@@ -120,6 +120,20 @@ BEGIN
   RETURN timeString
 END TimeString;
 
+(* z48.c's PDF creation date, "D:%.4d%.2d%.2d%.2d%.2d%.2d" of the
+   local time when the file is finished: unlike TimeString, read again
+   when asked, as the C's PDFFile_Cleanup calls time() *)
+PROCEDURE PDFDate*(VAR b: LS.Buffer);
+  VAR t: Instants.Instant; z: TimeZones.Zone; now: Calendar.OffsetDateTime;
+BEGIN
+  Clocks.Now(t);
+  z := TimeZones.Local();
+  TimeZones.ToLocal(z, t, now);
+  LS.Append(b, "D:");
+  Digits(b, now.year, 4); Digits(b, now.month, 2); Digits(b, now.day, 2);
+  Digits(b, now.hour, 2); Digits(b, now.minute, 2); Digits(b, now.second, 2)
+END PDFDate;
+
 (* StartMoment: a copy of the moment, for @Moment&&now *)
 PROCEDURE StartMoment*(): N.Node;
 BEGIN

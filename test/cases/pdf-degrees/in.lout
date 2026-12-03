@@ -1,0 +1,5 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP
+@CD { @PSLengths @Open { "__mul(__sin(" 30d "), 4) w" } } @Graphic { thirty degrees }
+@End @Text
