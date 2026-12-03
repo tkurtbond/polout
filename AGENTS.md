@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-11-24: Phases 1 to 5 are done. The research,
+As of 2026-12-03: Phases 1 to 5 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -60,6 +60,11 @@ valgrind) and the six BSD hosts, and is installed for `-OC` on all
 seven. pounix, Ropes, podatetime and polibz are installed for `-OC`
 on atla and the six hosts: a program importing a module of each
 built and ran on all seven with poc 0.15.0 (39d2137), 2026-11-23.
+With poc 0.16.0 (8f7c2ec1), on all seven since 2026-12-03, a clean
+build passes `make test` (63 of 63 cases) on atla and the six hosts,
+2026-12-03. poc 0.16.0 no longer takes `-trap-heap-exhausted`, and it
+refuses a library that another version of poc installed, so each
+library must be installed again when poc changes.
 
 ## Sibling projects
 
@@ -96,7 +101,7 @@ they already settled:
 | The reference build (atla) | `/usr/local/sw/versions/lout/3.41`: `bin/lout`, `bin/prg2lout`, data in `lout.lib/` (`include`, `data`, `font`, `maps`, `hyph`, `locale`), `lout.man/`, `lout.doc/`. Not on `PATH`; `/usr/bin/lout` is Fedora's, a different build |
 | The compressing reference (atla) | `/usr/local/sw/versions/lout/3.41-zlib/bin`: `lout` and `prg2lout` built with `PDF_COMPRESSION = 1` and linked with the system's `libz.so.1` (zlib-ng-compat), using 3.41's `lout.lib` (PLAN.md, decision 8) |
 | Lout's manuals | `lout.doc/` above: `design/lout-design.pdf` (the design paper), `expert/lout-expert.pdf` (the language), `user/lout-user.pdf` (the packages), `slides/lout-slides.pdf`, each with its Lout source and `outfile.ps`. The installed sources hold the leftovers of runs (`lout.li`, `.ld` files); the corpus uses the upstream tree's pristine `doc/` instead |
-| poc | `/usr/bin/poc` (0.15.0 on atla, 2026-11-23); `~/Repos/Oberon/Peaseblossom/doc/users-guide.md`, `reference-guide.md` |
+| poc | `/usr/bin/poc` (0.16.0 on atla, 2026-12-03); `~/Repos/Oberon/Peaseblossom/doc/users-guide.md`, `reference-guide.md` |
 | Oberon-2 report | `~/Reference/Computer/Languages/Oberon/Oberon2.pdf` |
 
 Both reference programs say they are older than they are: `lout -V`
