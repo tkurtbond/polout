@@ -125,8 +125,21 @@ VAR
      text cannot) *)
   fractionalSpacing*: BOOLEAN;
 
+  (* BackEnd->scale_avail: whether the back end can scale objects
+     (PostScript and PDF can, plain text cannot), which lets z13 shrink
+     what is too wide where otherwise it deletes it *)
+  scaleAvail*: BOOLEAN;
+
   (* z49: PS_IncGRepeated(x) *)
   IncGRepeated*: PROCEDURE (x: Node);
+
+  (* z12's use of z03's OpenIncGraphicFile and z49's
+     PS_FindBoundingBox: for @IncludeGraphic or @SysIncludeGraphic x,
+     whether the bounding box of the file named by word y was found;
+     it is set in y's sizes, back colm and rowm the lower left corner,
+     fwd colm and rowm the upper right, in points, and is 0 if not
+     found *)
+  IncGraphicBBox*: PROCEDURE (x, y: Node): BOOLEAN;
 
   (* z01's OldCrossDb and NewCrossDb: the cross reference databases of
      the last run and of this one, set by the parser at the end of the
@@ -227,6 +240,10 @@ PROCEDURE NoFilterExecute(x: Node; command: ARRAY OF CHAR; env: Node): Node;
 BEGIN HALT(notYet)
 END NoFilterExecute;
 
+PROCEDURE NoIncGraphicBBox(x, y: Node): BOOLEAN;
+BEGIN HALT(notYet)
+END NoIncGraphicBBox;
+
 PROCEDURE NoBuildEnclose(hd: Node): Node;
 BEGIN HALT(notYet)
 END NoBuildEnclose;
@@ -242,7 +259,7 @@ BEGIN
   CrossAddTag := NoCrossAddTag; CrossMake := NoCrossMake;
   FilterCreate := NoFilterCreate; FilterWrite := NoFilterWrite;
   LanguageDefine := NoLanguageDefine;
-  IncGRepeated := Nothing;
+  IncGRepeated := Nothing; IncGraphicBBox := NoIncGraphicBBox;
   FontSize := NoFontSize;
   FontChange := NoStyleChange; FontMapping := NoFontMapping;
   FontFamilyAndFace := NoName; FontFamily := NoName; FontFace := NoName;
@@ -253,5 +270,5 @@ BEGIN
   FilterSetFileNames := NoNode; FilterExecute := NoFilterExecute;
   SetTarget := NoNode; ClearHeaders := NoNode; BuildEnclose := NoBuildEnclose;
   PrintLength := Centimetres;
-  fractionalSpacing := TRUE
+  fractionalSpacing := TRUE; scaleAvail := TRUE
 END LoutHooks.

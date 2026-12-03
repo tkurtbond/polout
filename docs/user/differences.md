@@ -140,5 +140,24 @@ difference not listed here is a bug (PLAN.md, decision 2).
   on: `(benef-icent)`, where polout gives `(benefi-cent)`. Test:
   `LoutHyphTest`.
 - **A packed hyphenation file that is cut short or broken is error
-  36.17**, where lout reads on. Test: a case once polout breaks
-  paragraphs, which is when a packed file is read (PLAN.md, Phase 6).
+  36.17**, where lout reads on. Test: a case once polout prints
+  documents, since a packed file is read when a paragraph is broken
+  (PLAN.md, Phases 6 and 7).
+
+## Sizes, breaking and filling
+
+- **An adjusted size under `@Scale` is scaled as found** (PLAN.md,
+  upstream bug 40). When a size inside `@Scale` changes after it was
+  found, lout scales the change by the factor rounded down to a whole
+  number, so by 0 for a factor below 1; polout scales it by the
+  factor, as when the size was first found. Test: to come with the
+  galleys (PLAN.md, Phase 8).
+- **No byte is read from outside a word** (PLAN.md, upstream bugs 42
+  to 45, and Phase 6's smaller fixes). Where lout reads the byte
+  before an empty word's text, a style that a word does not have, an
+  object it has disposed of, or a field it never set, when breaking,
+  filling and sizing, polout reads none: an empty word has no last
+  character, a margin-kerned word takes its hyphenation from the word
+  it is cut from, and unset style fields are 0 and false. lout's
+  results here depend on what memory held, so there is no fixed
+  output to differ from. Test: to come once polout prints documents.

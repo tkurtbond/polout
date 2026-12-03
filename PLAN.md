@@ -342,7 +342,7 @@ and listed here and in AGENTS.md. Bad input never halts.
 | 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
 | 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
 | 105 | LoutList | the object graph is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
-| 106 | LoutHooks | an operation a later phase ports (`@Filter`, cross references, reading an environment from a database), reached before that phase |
+| 106 | LoutHooks | an operation a later phase ports (`@Filter`, cross references, reading an environment from a database, `@IncludeGraphic`'s bounding box), reached before that phase |
 | 107 | LoutFonts | an operation of the abstract `Font`, which each kind of font overrides |
 
 ## Testing
@@ -803,6 +803,46 @@ is raised with the user before it goes here.
     `fi` and `fl` ligatures, where it breaks `bene`fi`-cent` alone.
     polout clears the right one. Test: `LoutHyphTest` ("ligatures
     after punctuation").
+40. **`AdjustSize` scales a size by a whole factor** (found
+    2026-12-03, reading z16.c). For `@Scale`, `AdjustSize` does
+    `b *= bc(constraint(y)) / SF`, dividing the factor (in 256ths)
+    first, so that a factor below 1 makes the adjusted size 0 and any
+    other is rounded down to a whole number, where `MinSize` scales
+    the same size as `b * bc / SF`. polout scales it as `MinSize`
+    does. Test: to come with the galleys (Phase 8), which adjust
+    sizes after they are found.
+41. **Not a bug: `SetNeighbours` moves `link`** (looked at
+    2026-12-03, z16.c). The search for the gap before `link` moves
+    `link` back over the indexes before it, and the search for the
+    gap after starts there. It passes only over those indexes again,
+    which are not definite, so it finds what it would have found from
+    the first `link`. polout does as the C does.
+42. **Margin kerning reads a word's style** (found 2026-12-03,
+    reading z14.c). `KernWordRightMargin` and `KernWordLeftMargin`
+    set the new word's `word_hyph` from `hyph_style(save_style(x))`,
+    where `x` is a word, which has no `save_style`: the C reads
+    whatever lies at that place in the word. polout takes `word_hyph`
+    from the word it is cut from. Test: none yet; what the C reads
+    differs from word to word.
+43. **`@HShift` keeps a disposed child** (found 2026-12-03, reading
+    z13.c). `BreakObject`'s `HSHIFT` case breaks its child `y` but
+    goes on with the old `y`, which breaking may have replaced and
+    disposed of. polout goes on with the object `BreakObject`
+    returns. Test: none yet; the C's result depends on freed memory.
+44. **Unset style fields when breaking a word** (found 2026-12-03,
+    reading z13.c). The `ACAT` that `BreakObject` makes for a word
+    too wide to fit, to hyphenate it, sets only some of its
+    `save_style`'s fields, and the C leaves the rest (outdent,
+    `nobreakfirst`, `nobreaklast`, margin kerning and others) as
+    memory held them. The empty word that replaces what is deleted is
+    the same. polout sets them to 0 and `FALSE`. Test: none yet; the
+    C's result depends on memory.
+45. **`@KernShrink` with an empty last word** (found 2026-12-03,
+    reading z12.c). `MinSize` takes the last character of the right
+    parameter's last word as `string(y)[StringLength(string(y))-1]`,
+    which for an empty word is the byte before its text. polout takes
+    no character, so nothing is kerned. Test: none yet; the C's
+    result depends on memory.
 
 ## Phase 1: The repository, the harness and the spikes [done]
 
@@ -1430,15 +1470,62 @@ State, 2026-11-24 (poc 0.15.0, atla):
 
 Still to do: nothing.
 
-## Phase 6: Sizes, breaking and filling
+## Phase 6: Sizes, breaking and filling [done]
 
 - **Size finder** (z12), **object breaking** (z13), **filling** (z14)
   with optimal paragraph breaking, **size constraints** (z15),
   **adjustment** (z16), **rotation** (z34), **counters** (z32).
 - Cases: one-page documents with no galleys beyond the page, such as
-  `@Illustration` under `-EPS`.
+  `@Illustration` under `-EPS`. Moved to Phase 7 (below).
 - A case of error 36.17: a packed hyphenation file cut short, read
-  when a word is hyphenated (Phase 5).
+  when a word is hyphenated (Phase 5). Moved to Phase 7 (below).
+
+State, 2026-12-03 (poc 0.16.0, atla):
+
+- **Size constraints, adjustment and rotation** (`LoutConstraints`:
+  z15, z16 and z34, which call each other, in one module), **object
+  breaking** (`LoutBreak`, z13), **filling** (`LoutFill`, z14) and
+  **the size finder** (`LoutSize`, z12) are written. The float and
+  double arithmetic of z15 and z34 is the C's, and each `REAL` result
+  that the C truncates goes through `LoutLibc.Float` (Phase 5).
+- **Counters** (z32's `Next`) were ported with the manifest in Phase
+  4 (`LoutManifest`, upstream bugs 23 to 25), so needed nothing new.
+- `@IncludeGraphic`'s bounding box comes through a new hook,
+  `LoutHooks.IncGraphicBBox`, which halts (106) until the PostScript
+  back end (Phase 7) gives it z03's `OpenIncGraphicFile` and z49's
+  `PS_FindBoundingBox`.
+- Upstream bugs 40 and 42 to 45 are fixed; 41 turned out not to be a
+  bug. The smaller fixes in `LoutFill`, which have no number because
+  the C's result was only a byte it should not have read or a buffer
+  too small: a word's last character, looked at before a hyphenation
+  gap, is none when the word is empty, and the kern before a
+  margin-kerned word's last characters is 0 when they are the whole
+  word, where the C read the byte before the word's text; at most 20
+  characters are kerned into the margin, and the C's buffer of 20
+  that held them had no room for the 0X after them; and the last
+  interval of a paragraph is not looked at as ending in a tab gap,
+  which the C did through a null pointer when the interval was tight
+  (it never is).
+- `LoutSizeTest` (21 tests) builds a paragraph in Courier 10p as the
+  manifest builds one, puts it in `1.5i @Wide`, and sizes it as a
+  galley does, across and then down, which fills it. Its lines are
+  the reference's for the same Lout (the test's first comment gives
+  it), and so are the lines each is broken into again at `60p`; its
+  height, 88 up and 554 down, agrees with the reference's baselines;
+  and in `90d @Rotate` its sizes turn as they should. It checks the
+  constraint operations and `RotateSize` alone too. Three heights
+  first written wrong were the test's: words are measured from their
+  mark, half the x-height above the baseline.
+- **The cases move to Phase 7.** A run's output needs the galley
+  printer (z23) and the PostScript back end (z49), and at least the
+  root galley's part of z18 to z21 to reach them, none of which is
+  written, so no document can be printed yet, even one page under
+  `-EPS`. The cases of this phase,
+  and 36.17's, are made with Phase 7's first output.
+- `make test` passes: the unit tests and the 63 cases, on atla and
+  the six BSD hosts (poc 0.16.0, 2026-12-03).
+
+Still to do: nothing.
 
 ## Phase 7: The PostScript back end and the galley printer
 
@@ -1448,6 +1535,10 @@ Still to do: nothing.
   `@IncludeGraphicRepeated`, links.
 - **EPS** (`-EPS`).
 - First byte-identical PostScript for single-page cases.
+- From Phase 6: cases of one-page documents with no galleys beyond
+  the page, such as `@Illustration` under `-EPS`, which size, break
+  and fill; and error 36.17, a packed hyphenation file cut short,
+  read when a word is hyphenated.
 
 ## Phase 8: Galleys
 

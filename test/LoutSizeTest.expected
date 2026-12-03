@@ -1,0 +1,110 @@
+ok   - Courier Base 10p is font 2, with a space of 120
+ok   - no indexes made
+acat 0+600 x 88+74
+  "fghij" 0+600 x 88+74
+ok   - a word is 120 a character wide
+ok   - no indexes made
+wide 0+2160 x 83+45
+  acat 0+720 x 83+45
+    "ab" 0+240 x 83+45
+    gap 120
+    "cde" 0+360 x 83+45
+ok   - a line that fits is left as it is, 6 characters wide
+ok   - @Wide is enlarged to its width
+ok   - no indexes made
+wide 0+2160 x 88+554
+  vcat 0+2160 x 88+554
+    acat 0+2160 x 88+74
+      "ab" 0+240 x 83+45
+      gap 120
+      "cde" 0+360 x 83+45
+      gap 120
+      "fghij" 0+600 x 88+74
+      gap 120
+      "k" 0+120 x 83+42
+    gap 240
+    acat 0+2160 x 83+74
+      "lmnop" 0+600 x 83+74
+      gap 120
+      "qrs" 0+360 x 45+74
+      gap 120
+      "tu" 0+240 x 69+45
+      gap 120
+      "vwxyz" 0+600 x 42+74
+    gap 240
+    acat 0+1200 x 83+74
+      "abc" 0+360 x 83+45
+      gap 120
+      "de" 0+240 x 83+45
+      gap 120
+      "fgh" 0+360 x 83+74
+ok   - the paragraph is broken as the reference breaks it
+ok   - its widest line is 18 characters
+ok   - its height is 88 up and 554 down
+ok   - no indexes made
+rotate 88+554 x 2160+0
+  wide 0+2160 x 88+554
+    vcat 0+2160 x 88+554
+      acat 0+2160 x 88+74
+        "ab" 0+240 x 83+45
+        gap 120
+        "cde" 0+360 x 83+45
+        gap 120
+        "fghij" 0+600 x 88+74
+        gap 120
+        "k" 0+120 x 83+42
+      gap 240
+      acat 0+2160 x 83+74
+        "lmnop" 0+600 x 83+74
+        gap 120
+        "qrs" 0+360 x 45+74
+        gap 120
+        "tu" 0+240 x 69+45
+        gap 120
+        "vwxyz" 0+600 x 42+74
+      gap 240
+      acat 0+1200 x 83+74
+        "abc" 0+360 x 83+45
+        gap 120
+        "de" 0+240 x 83+45
+        gap 120
+        "fgh" 0+360 x 83+74
+ok   - rotated, it is 642 wide and 2160 high
+ok   - turned over, its sizes swap ends
+ok   - broken again, it fits 10 characters
+vcat 0+1200 x 88+554
+  vcat 0+1200 x 0+0
+    acat 0+1200 x 88+74
+      "ab" 0+240 x 83+45
+      gap 120
+      "cde" 0+360 x 83+45
+    gap 240
+    acat 0+840 x 0+0
+      "fghij" 0+600 x 88+74
+      gap 120
+      "k" 0+120 x 83+42
+  gap 240
+  vcat 0+1200 x 0+0
+    acat 0+1200 x 83+74
+      "lmnop" 0+600 x 83+74
+      gap 120
+      "qrs" 0+360 x 45+74
+    gap 240
+    acat 0+960 x 0+0
+      "tu" 0+240 x 69+45
+      gap 120
+      "vwxyz" 0+600 x 42+74
+  gap 240
+  acat 0+1200 x 83+74
+    "abc" 0+360 x 83+45
+    gap 120
+    "de" 0+240 x 83+45
+    gap 120
+    "fgh" 0+360 x 83+74
+ok   - the first line is broken in two
+ok   - the second line is broken in two
+ok   - the third line fits
+ok   - MinConstraint takes the least of each
+ok   - EnlargeToConstraint grows fwd to bfc
+ok   - ScaleToConstraint: 200 of 400 is half
+ok   - an edge gap: fwd + width + back

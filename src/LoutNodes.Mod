@@ -279,6 +279,8 @@ CONST
   displayUndef* = 0; displayAdjust* = 1; displayOutdent* = 2;
   displayORagged* = 3; displayLeft* = 4; displayCentre* = 5;
   displayRight* = 6;
+  displayDoAdjust* = 7;  (* DO_ADJUST: put in an ACAT by FillObject and
+                            BreakObject when its line is to be adjusted *)
   (* Style.smallCaps *)
   smallCapsOff* = 0; smallCapsOn* = 1;
 
@@ -604,6 +606,24 @@ END FitsConstraint;
 PROCEDURE EqualConstraint*(VAR a, b: Constraint): BOOLEAN;
 BEGIN RETURN (a.bc = b.bc) & (a.bfc = b.bfc) & (a.fc = b.fc)
 END EqualConstraint;
+
+(* The C's back(x, dim), fwd(x, dim) and size(x, dim), and the pair of
+   assignments that sets the first two; x must be Sized *)
+PROCEDURE Back*(x: Node; dim: INTEGER): INTEGER;
+BEGIN RETURN x(Sized).back[dim]
+END Back;
+
+PROCEDURE Fwd*(x: Node; dim: INTEGER): INTEGER;
+BEGIN RETURN x(Sized).fwd[dim]
+END Fwd;
+
+PROCEDURE Size*(x: Node; dim: INTEGER): INTEGER;
+BEGIN RETURN x(Sized).back[dim] + x(Sized).fwd[dim]
+END Size;
+
+PROCEDURE SetSize*(x: Node; dim, b, f: INTEGER);
+BEGIN x(Sized).back[dim] := b; x(Sized).fwd[dim] := f
+END SetSize;
 
 BEGIN
   Name(link, "link");

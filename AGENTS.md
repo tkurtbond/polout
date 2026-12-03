@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-12-03: Phases 1 to 5 are done. The research,
+As of 2026-12-03: Phases 1 to 6 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -53,7 +53,12 @@ to 28 are fixed. Phase 5, fonts, characters and languages, is done
 unit tests and 63 cases, passing on atla and the six BSD hosts;
 upstream bugs 29 to 39 are fixed. REAL results that the C truncates
 or prints go through `LoutLibc.Float` (PLAN.md, Phase 5), for i386's
-x87. Phase 6 is next. Decisions 1–16 are answered.
+x87. Phase 6, sizes, breaking and filling, is done (2026-12-03):
+the size finder, object breaking, filling, constraints, adjustment
+and rotation, with a unit test whose lines are the reference's,
+passing on atla and the six BSD hosts; upstream bugs 40 and 42 to 45
+are fixed. Its cases move to Phase 7, since nothing can be printed
+before it. Phase 7 is next. Decisions 1–16 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all
@@ -246,5 +251,5 @@ to 99, so polout's start at 100.
 | 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
 | 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
 | 105 | LoutList | the object graph is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
-| 106 | LoutHooks | an operation a later phase ports (`@Filter`, cross references, reading an environment from a database), reached before that phase |
+| 106 | LoutHooks | an operation a later phase ports (`@Filter`, cross references, reading an environment from a database, `@IncludeGraphic`'s bounding box), reached before that phase |
 | 107 | LoutFonts | an operation of the abstract `Font`, which each kind of font overrides |
