@@ -65,8 +65,13 @@ databases (z33, z45), time (z35) and cross references (z10, moved in
 from Phase 9 since every package document reaches it), with 16 new
 cases, 79 in all, of PostScript byte-identical to the reference's
 under `-s` but where a fix differs; upstream bugs 50 to 55 are fixed;
-passing on atla and the six BSD hosts. A run without `-s` halts (106) in optimal galleys (z46), Phase 8,
-which is next. Decisions 1–18 are answered.
+passing on atla and the six BSD hosts. Phase 8, optimal galleys
+(z46), is done (2026-12-03): with 4 multi-run cases, 83 in all,
+without `-s`, and the PostScript of the slides, design and expert
+manuals, with all their runs, the same as the reference's; the User's
+Guide waits for `@Filter` (Phase 12). Free lists (decision 16) are
+kept, 2.4 to 3 times faster; `POLOUT_NO_FREE_LISTS` turns them off.
+Decisions 1–18 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all
@@ -260,6 +265,6 @@ to 99, so polout's start at 100.
 | 102 | LoutDiag | `Begin` while a message is being built, or an argument or `End` without `Begin` |
 | 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
 | 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
-| 105 | LoutList | the object graph is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
-| 106 | LoutHooks, LoutBackEnd | an operation a later phase ports (optimal galleys, z46; `@Filter`; plain text and PDF output), reached before that phase |
+| 105 | LoutList and most others | the object graph, or another structure (the scope stack, the font tree), is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
+| 106 | LoutHooks, LoutBackEnd | an operation a later phase ports (`@Filter`; plain text and PDF output), reached before that phase |
 | 107 | LoutFonts | an operation of the abstract `Font`, which each kind of font overrides |

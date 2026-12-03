@@ -233,6 +233,10 @@ record the answer here with its date.
     off, so a difference between the two shows such a use.
     (2026-12-03: the measurement needs the corpus, which first runs
     in Phase 8, so it is made there; see decision 17.)
+    **Measured and kept** (2026-12-03, poc 0.16.0, atla): free lists
+    make polout 2.4 to 3 times faster on the manuals (Phase 8, State).
+    The switch is the environment variable `POLOUT_NO_FREE_LISTS`, not
+    a `-d` flag, since the release C warns of any `-d`.
 17. **Galleys move into Phase 7** (decided 2026-12-03). lout prints
     only through its galleys: `TransferComponent` and `TransferEnd`
     (z18) call `FlushGalley` (z20) and `Promote` (z22), which calls
@@ -386,8 +390,8 @@ and listed here and in AGENTS.md. Bad input never halts.
 | 102 | LoutDiag | `Begin` while a message is being built, or an argument or `End` without `Begin` |
 | 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
 | 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
-| 105 | LoutList | the object graph is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
-| 106 | LoutHooks, LoutBackEnd | an operation a later phase ports (optimal galleys, z46; `@Filter`; plain text and PDF output), reached before that phase |
+| 105 | LoutList and most others | the object graph, or another structure (the scope stack, the font tree), is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
+| 106 | LoutHooks, LoutBackEnd | an operation a later phase ports (`@Filter`; plain text and PDF output), reached before that phase |
 | 107 | LoutFonts | an operation of the abstract `Font`, which each kind of font overrides |
 
 ## Testing
@@ -1714,7 +1718,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
   were rebuilt there with 0.16.0 (each after its own tests passed),
   since poc 0.16.0 refuses a library 0.15.0 wrote.
 
-## Phase 8: Galleys
+## Phase 8: Galleys [done]
 
 - **Optimal galleys** (z46); z18 to z22 and vertical hyphenation
   (z44) moved to Phase 7 (decision 17). Until z46, a run without
@@ -1723,6 +1727,59 @@ State, 2026-12-03 (poc 0.16.0, atla):
 - Cases grow from one page to multi-page documents with footnotes,
   floats, columns and running headers.
 - The manuals in `make compare`, with `-s` (no cross references).
+
+State, 2026-12-03 (poc 0.16.0, atla):
+
+- **Optimal galleys** (`LoutOptimize`: z46's FindOptimize,
+  SetOptimize, GazumpOptimize and CalculateOptimize, set into
+  `LoutHooks`; DebugOptimize is left out with the C's debugging).
+  A run without `-s` no longer halts there.
+- **Cases**, 4 new, 83 in all, each over several runs, without `-s`,
+  byte-identical to the reference's PostScript, `lout.li` and `.ld`:
+  `optimize-pages` (a report with `@OptimizePages`, 3 runs, whose
+  `.ld` holds `@OptGall {39 39 35 39 33}`), `book-floats` (a book of
+  13 pages with contents, chapters, sections, figures, tables,
+  footnotes, endnotes and running titles, 3 runs), `optimize-book`
+  (the same book optimized, 4 runs, reaching GazumpOptimize) and
+  `columns-headers` (two columns with running titles and footnotes,
+  2 runs). The last two use a copy of the library's `book` or `doc`
+  in the case, changed only in the option tested.
+- **The manuals.** The PostScript of slides, design and expert, with
+  every run their READMEs give (and so with cross references, which
+  Phase 7 brought), is the same as the reference's, so the corpus
+  needs no `-s`. The User's Guide halts (106) in
+  `LoutHooks.FilterCreate`: it uses `@Filter`, Phase 12's, and is
+  compared from then. Plain text and PDF wait for Phases 10 and 11.
+- **Free lists** (decision 16), in `LoutList.New` and `Dispose`, one
+  for each record layout, which `New` records in the node's new
+  `layout` field (it fits in the padding after `kind` on 64-bit); a
+  node made otherwise, such as `LoutEnv`'s cache entries, which
+  extend Object, is left to the collector. A reused node is zeroed;
+  a reused word gets new text, since other modules keep a word's text
+  by pointer. Elapsed time, the best of three, the C's for
+  comparison: slides 0.48 s without, 0.18 s with (lout 0.07 s);
+  design 1.28 s, 0.43 s (0.18 s); expert 10.0 s, 4.2 s (1.31 s).
+  Before them, allocation and collection were about half of polout's
+  time by `perf`. With `POLOUT_NO_FREE_LISTS` set the 83 cases and
+  the three manuals give the same output.
+- **A node used after its Dispose**, found by the free lists: the
+  PostScript back end's table of link destinations kept each name
+  without linking it, as the C's `ltab_insert` does, so the printer
+  disposed of the name and its node was reused, and `LinkCheck` gave
+  49.14, "link name ... has no destination point", for names that had
+  one (`book-floats`, `optimize-book`). A port bug, not upstream's:
+  the name is linked now.
+- **An open question in GazumpOptimize**: z46.c tests
+  `gall_dir(hd) == COLM && external_hor(dest)` twice, joined by `||`.
+  The second was surely meant to be another case, probably ROWM and
+  `external_ver`, but which is a guess, and the change would reach
+  only an optimized horizontal galley, which no case or manual has.
+  polout keeps the C's test, pending the user's choice.
+- **Halt codes**: `LoutSymbols`' scope-stack asserts halted with 106,
+  the code for unported operations; they now halt with 105, as the
+  other modules' asserts do.
+- `make test` passes, 83 of 83 cases, on atla and on the six BSD
+  hosts (2026-12-03, poc 0.16.0).
 
 ## Phase 9: Cross references and databases
 

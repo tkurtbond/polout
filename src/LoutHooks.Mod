@@ -116,7 +116,7 @@ VAR
   SetTarget*, ClearHeaders*: PROCEDURE (hd: Node);
   BuildEnclose*: PROCEDURE (hd: Node): Node;
 
-  (* z45's @Optimize, for the galley modules: FindOptimize(x, env),
+  (* z46's optimal galleys, for the galley modules: FindOptimize(x, env),
      SetOptimize(hd, style), GazumpOptimize(hd, dest),
      CalculateOptimize(hd); reached only with cross references *)
   FindOptimize*: PROCEDURE (x, env: Node): BOOLEAN;

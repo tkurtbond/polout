@@ -27,7 +27,7 @@ IMPORT LoutLibc, LoutDiag, N := LoutNodes, F := LoutFiles,
   E := LoutEnv, Col := LoutColour, Maps := LoutMaps, Fonts := LoutFonts,
   Lang := LoutLanguages, Hyph := LoutHyph, Time := LoutTime, Db := LoutDb,
   OIO := LoutObjectIO, B := LoutBackEnd, PS := LoutPostScript,
-  Gall := LoutGalleys, Cross := LoutCross;
+  Gall := LoutGalleys, Cross := LoutCross, Opt := LoutOptimize;
 
 (* The back end: the real one on the last run, which writes the output,
    and a null one before it, as the C's PS_NullBackEnd for PostScript

@@ -337,6 +337,10 @@ TYPE
 
   NodeDesc* = RECORD
     kind*: INTEGER;
+    (* LoutList's: the record layout New made the node with, from 1,
+       for its free lists; 0 for a node made otherwise, which the free
+       lists do not take (LoutEnv's cache entries extend Object) *)
+    layout*: SHORTINT;
     pred*, succ*: ARRAY 2 OF Node
   END;
 

@@ -1,0 +1,173 @@
+@SysInclude { book }
+@Book
+  @Title { Galleys at Length }
+  @Author { Nobody }
+//
+@Chapter
+  @Title { Chapter 1 }
+@Begin
+@LP
+@BeginSections
+
+@Section
+  @Title { Section 1.1 }
+@Begin
+@PP
+Chapter constraint page chapter float symbol as with float header optimal parameter with is chapter an on that target incomprehensibilities optimal and definition footnote chapter breaking parameter breaking are parameter the component in to and as be definition of page which chapter symbol as component this optimal or running the filling that page breaking from figure constraint that typesetting at.
+@PP
+Which this float or of in hyphenation is footnote is or column in of indistinguishable the by by to header column typesetting footnote figure in hyphenation optimal as indistinguishable from galley that an galley the figure was for be typesetting is the to page running with indistinguishable constraint as chapter float as documentation for figure breaking column was footnote figure.
+with a note @FootNote { By the from symbol an of by with footnote definition breaking hyphenation. } here.
+@PP
+Is and on by chapter at the parameter galley or column in in that by symbol optimal be the definition paragraph paragraph parameter page for symbol header hyphenation for column with optimal on an this parameter be documentation as are optimal constraint as indistinguishable column header definition that figure to is is and float at be typesetting footnote at figure.
+@Figure
+  @Caption { Figure in 1.1 }
+{ @Box { 4c @Wide 3c @High } }
+@PP
+Definition running or component with documentation in for this header constraint breaking parameter parameter in from by by of in from figure chapter be to and with or paragraph component hyphenation for that paragraph for chapter galley filling documentation incomprehensibilities component symbol for symbol and of header object incomprehensibilities an and of definition optimal in header in documentation an which.
+and an endnote @EndNote { For in in chapter target paragraph and typesetting for galley. }
+@PP
+Object that indistinguishable header in figure of running hyphenation the parameter filling column column symbol the definition in that that optimal was at figure documentation galley column incomprehensibilities symbol page chapter page target that component float of an definition that header of this incomprehensibilities was running parameter filling running at the paragraph an on indistinguishable parameter as component are galley.
+@Table
+  @Caption { Table in 1.1 }
+{ @Box { Filling chapter running be which footnote filling at. } }
+@PP
+As optimal section as by column this symbol which by for for running object and typesetting in from are was chapter header from by figure column optimal component running indistinguishable which typesetting parameter chapter which in and from definition and indistinguishable typesetting from hyphenation object an breaking hyphenation of breaking for footnote page as of from be on to optimal.
+@End @Section
+@Section
+  @Title { Section 1.2 }
+@Begin
+@PP
+Was chapter is optimal target breaking optimal paragraph in indistinguishable as as header at with typesetting the header target typesetting and with this from object target incomprehensibilities component float parameter are footnote incomprehensibilities this that figure documentation column for chapter page as optimal the column constraint hyphenation breaking float galley page which breaking by is documentation breaking typesetting was by.
+@PP
+Be column that an target which at typesetting of object float that and chapter galley constraint figure from running of by in section and with target galley indistinguishable for header on component documentation component indistinguishable incomprehensibilities chapter running symbol incomprehensibilities that this chapter component constraint or documentation constraint optimal are component float constraint at an filling column parameter by an.
+with a note @FootNote { On target component from hyphenation running as figure target was float the. } here.
+@PP
+Definition column of target and component footnote target hyphenation was running that incomprehensibilities are in target page figure footnote from be header running for galley section header component which is as figure parameter of at for incomprehensibilities of and as on this the indistinguishable or which documentation object be parameter running is running documentation symbol was float parameter at typesetting.
+@Figure
+  @Caption { Figure in 1.2 }
+{ @Box { 4c @Wide 3c @High } }
+@PP
+As incomprehensibilities component section of column optimal figure component parameter are target by optimal target optimal by component by target parameter symbol for this optimal object with which definition which as by as is for be for documentation that at column is section figure target typesetting for as footnote optimal indistinguishable of is as hyphenation indistinguishable object paragraph was typesetting.
+and an endnote @EndNote { Float optimal galley float indistinguishable as in header is of. }
+@PP
+And constraint parameter float hyphenation header on as with was by with are or indistinguishable is symbol to for indistinguishable page in is which footnote page section float object section by definition paragraph the optimal incomprehensibilities and as with figure page paragraph paragraph footnote as definition are is float the which that typesetting optimal footnote hyphenation definition as float symbol.
+@Table
+  @Caption { Table in 1.2 }
+{ @Box { Galley at from was are footnote for galley. } }
+@PP
+Target incomprehensibilities paragraph section with footnote by documentation with in galley an header is the object optimal parameter to this from filling an galley by filling footnote hyphenation with target in column float running breaking by incomprehensibilities was footnote hyphenation of was parameter is be at chapter footnote float to as breaking column the is at at from galley constraint.
+@End @Section
+@EndSections
+@End @Chapter
+@Chapter
+  @Title { Chapter 2 }
+@Begin
+@LP
+@BeginSections
+
+@Section
+  @Title { Section 2.1 }
+@Begin
+@PP
+Target float figure component hyphenation is optimal chapter breaking in constraint definition filling and column are column header are running target parameter definition to section running figure or component footnote definition an paragraph component or header breaking from constraint or filling typesetting or of the be symbol and optimal are figure indistinguishable column to which footnote to symbol documentation which.
+@PP
+In this section documentation header at be and component is documentation page on be definition typesetting was to parameter figure page was by to object component on was paragraph chapter for filling figure page definition at optimal symbol indistinguishable figure paragraph component for or documentation for be header was float an float parameter object from from parameter indistinguishable documentation hyphenation.
+with a note @FootNote { Incomprehensibilities symbol as optimal from be as be float breaking as indistinguishable. } here.
+@PP
+And optimal to the from at section of parameter and is this target from in that indistinguishable are constraint be optimal paragraph header header object by galley galley running for in was chapter parameter by chapter section at column on paragraph on breaking definition which or constraint with section breaking paragraph symbol is page which that target that section hyphenation.
+@Figure
+  @Caption { Figure in 2.1 }
+{ @Box { 4c @Wide 3c @High } }
+@PP
+Hyphenation running indistinguishable page an the in an by filling definition that incomprehensibilities an running documentation incomprehensibilities which or on this object filling documentation which paragraph was which typesetting chapter hyphenation definition indistinguishable from chapter component an page which this footnote documentation component be that paragraph paragraph of paragraph indistinguishable footnote symbol column as hyphenation paragraph column target on symbol.
+and an endnote @EndNote { Hyphenation with with that page or of this component to. }
+@PP
+Target are hyphenation or of breaking section in symbol target an target that galley that from is which that of optimal breaking on is breaking section be typesetting this running component galley page footnote object galley galley indistinguishable for running running target documentation in typesetting parameter and figure filling object the column that page target optimal of component paragraph typesetting.
+@Table
+  @Caption { Table in 2.1 }
+{ @Box { The was figure figure on be are optimal. } }
+@PP
+Column indistinguishable are which by column section component or from to header an documentation was an breaking on with to page of symbol header and which is as with object by symbol be definition typesetting header definition float this chapter with from footnote with an optimal constraint constraint header at running footnote galley filling constraint that header this footnote to.
+@End @Section
+@Section
+  @Title { Section 2.2 }
+@Begin
+@PP
+By for column component component from to filling be the header paragraph chapter be typesetting figure definition are figure are which on at component for optimal parameter from component target to on hyphenation with the by on for that object from parameter typesetting component is header incomprehensibilities page that symbol target float an of as figure as indistinguishable that chapter.
+@PP
+By and target figure component running are an which an footnote in constraint an page filling typesetting in paragraph in indistinguishable for is filling footnote indistinguishable page was breaking chapter the column typesetting typesetting header be or hyphenation was page the documentation by parameter on or optimal column target an galley footnote constraint filling that at as as column documentation.
+with a note @FootNote { Was galley an from hyphenation header documentation optimal galley chapter column that. } here.
+@PP
+Is on parameter is for indistinguishable optimal typesetting with with as footnote and page symbol typesetting that is this and are was section figure in galley section float for breaking by on incomprehensibilities column header galley figure parameter the documentation footnote parameter incomprehensibilities which be filling definition component of at galley as galley an breaking chapter is constraint column by.
+@Figure
+  @Caption { Figure in 2.2 }
+{ @Box { 4c @Wide 3c @High } }
+@PP
+Float galley or is parameter typesetting are at target an constraint this object parameter float float on hyphenation typesetting as component typesetting typesetting as hyphenation of optimal filling as that for be header hyphenation figure incomprehensibilities galley galley that paragraph from page was chapter documentation for be hyphenation target target constraint in constraint at are galley definition on was the.
+and an endnote @EndNote { Or indistinguishable paragraph be hyphenation paragraph are with definition constraint. }
+@PP
+In page and footnote with filling for an filling column parameter symbol optimal of are as figure page and on component column was hyphenation footnote with galley component for at be hyphenation galley to breaking and documentation filling on footnote running definition is header object figure parameter incomprehensibilities hyphenation figure or running page incomprehensibilities figure section was hyphenation was component.
+@Table
+  @Caption { Table in 2.2 }
+{ @Box { Galley component component section figure of which to. } }
+@PP
+Or documentation parameter section documentation column definition which an symbol in be was chapter be float footnote to header incomprehensibilities is component be target an filling footnote be in documentation filling paragraph target figure hyphenation are this breaking figure hyphenation was in is component for was target hyphenation page the or be documentation an of which with in chapter chapter.
+@End @Section
+@EndSections
+@End @Chapter
+@Chapter
+  @Title { Chapter 3 }
+@Begin
+@LP
+@BeginSections
+
+@Section
+  @Title { Section 3.1 }
+@Begin
+@PP
+Component footnote on object incomprehensibilities symbol this and an of page which an which running on header by as or incomprehensibilities to as which object header of with optimal incomprehensibilities constraint as target optimal be as to breaking is an documentation which from figure typesetting for galley incomprehensibilities chapter figure that are this an was typesetting incomprehensibilities as from with.
+@PP
+Documentation be float filling or from paragraph filling component was symbol component this an with filling this from for optimal filling that page in chapter component in component and the definition symbol or target at section hyphenation that are or as be with from documentation constraint of with on and parameter page symbol column the running to with in constraint.
+with a note @FootNote { Breaking paragraph which filling header and component or float optimal indistinguishable component. } here.
+@PP
+Target with definition are was definition section be filling chapter constraint at typesetting documentation be at running target this symbol definition running at and as definition typesetting to hyphenation chapter with which on definition of definition running section float chapter documentation at of in was with hyphenation optimal target symbol documentation be parameter on to an section and incomprehensibilities which.
+@Figure
+  @Caption { Figure in 3.1 }
+{ @Box { 4c @Wide 3c @High } }
+@PP
+Parameter component at symbol running that breaking float are column at be are running incomprehensibilities filling definition page to which figure page paragraph incomprehensibilities by typesetting and for running definition for on page component and the be figure component on that footnote constraint an header section in and indistinguishable typesetting documentation parameter this or at was constraint be figure page.
+and an endnote @EndNote { That this paragraph an galley parameter by and are footnote. }
+@PP
+Symbol breaking to galley hyphenation incomprehensibilities symbol with page footnote by column column to by figure object be with constraint are header by footnote by definition page an header chapter running optimal indistinguishable with running by target column figure in to incomprehensibilities from paragraph from parameter of component with at float footnote hyphenation breaking typesetting by from is paragraph to.
+@Table
+  @Caption { Table in 3.1 }
+{ @Box { On documentation paragraph for be documentation was of. } }
+@PP
+Which column chapter that column which at component filling to an footnote definition be running and as on float definition for and by an figure section header target incomprehensibilities for component typesetting constraint at which documentation chapter filling column on by from target typesetting chapter footnote for column component object this is or paragraph object parameter by for and of.
+@End @Section
+@Section
+  @Title { Section 3.2 }
+@Begin
+@PP
+Optimal header hyphenation the an filling filling in by constraint incomprehensibilities object filling was paragraph be optimal at that section was footnote running to running column galley or running typesetting from this are footnote as header are object filling typesetting be component that galley section on header symbol at incomprehensibilities constraint an incomprehensibilities of footnote was paragraph in footnote from.
+@PP
+To column running symbol an header documentation which at in of and object which paragraph hyphenation an at filling with breaking header column parameter galley paragraph of hyphenation typesetting by in optimal to parameter target figure parameter figure in from in page chapter column column and for indistinguishable float from an running paragraph header of on definition as from this.
+with a note @FootNote { At indistinguishable this be component the target footnote the be constraint running. } here.
+@PP
+Breaking constraint that parameter constraint incomprehensibilities galley at object is of which typesetting by incomprehensibilities footnote indistinguishable are as are are galley parameter incomprehensibilities running hyphenation or paragraph figure or paragraph filling target running be breaking be paragraph which typesetting with float for in in is typesetting an was chapter float indistinguishable header and are parameter figure header to object.
+@Figure
+  @Caption { Figure in 3.2 }
+{ @Box { 4c @Wide 3c @High } }
+@PP
+At footnote float incomprehensibilities footnote at typesetting optimal at paragraph typesetting indistinguishable which with galley by hyphenation for hyphenation figure breaking typesetting for parameter from are for as column parameter filling or this breaking with the header symbol incomprehensibilities for from incomprehensibilities from figure at optimal filling footnote column indistinguishable for to are typesetting was and as or object documentation.
+and an endnote @EndNote { Target was footnote galley of target header are paragraph in. }
+@PP
+An chapter breaking or this footnote documentation parameter figure on hyphenation column indistinguishable incomprehensibilities by target or on chapter with is constraint at running section was on which of from hyphenation hyphenation on from optimal footnote from which this that header as paragraph constraint at constraint to on in the an filling that the with galley header for as figure.
+@Table
+  @Caption { Table in 3.2 }
+{ @Box { Header and figure object constraint footnote constraint to. } }
+@PP
+By constraint parameter filling parameter at from as or be chapter hyphenation documentation to with of are target was indistinguishable in from object of constraint an in float page the by in paragraph the component at be running footnote an target filling is header footnote typesetting figure at parameter of the hyphenation on this which column documentation paragraph float filling.
+@End @Section
+@EndSections
+@End @Chapter

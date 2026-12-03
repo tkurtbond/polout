@@ -18,12 +18,21 @@ MODULE LoutList;
    callers use the macros' temporaries (xx_link, zz_res), so each is
    a plain procedure.
 
-   New and Dispose keep the C's memory protocol, so that free lists
-   can be added here later (PLAN.md, Phase 1.3) without touching the
-   callers. For now the collector frees memory: Dispose only marks the
-   node disposed, which the C does too when debugging, so that a node
-   used after its Dispose shows. New gives zeroed fields where the C
-   gives what the record last held.
+   New and Dispose keep the C's memory protocol, with free lists, one
+   for each record layout (decision 16): Dispose marks the node
+   disposed, as the C does when debugging, and keeps it, and New takes
+   a kept node of the layout before asking the collector for one.
+   Measured on the Expert's Guide (PLAN.md, Phase 8), allocation and
+   collection were half of polout's time without them. A node New
+   gives has zeroed fields, reused or not, where the C's has what the
+   record last held. A reused word gets new text, since other modules
+   keep a word's text by pointer.
+
+   Free lists bring back the C's hazard, a node used after its Dispose
+   and meanwhile reused. With POLOUT_NO_FREE_LISTS set in the
+   environment (to anything), Dispose only marks the node and the
+   collector alone frees memory, so a run whose output changes with
+   it set uses a disposed node.
 
    The C's assertions are compiled out of the reference, and are
    programmer errors here: they halt with code 105.
@@ -49,7 +58,8 @@ MODULE LoutList;
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
    GNU General Public License for more details (COPYING). *)
 
-IMPORT LoutDiag, LS := LoutStrings, K := LoutKeywords, N := LoutNodes;
+IMPORT LoutDiag, LoutLibc, LS := LoutStrings, K := LoutKeywords,
+  N := LoutNodes;
 
 CONST
   broken = 105;  (* halt: a C assertion failed *)
@@ -61,25 +71,79 @@ CONST
 TYPE
   Node = N.Node;
 
+CONST
+  (* the record layouts, each with its free list *)
+  linkLayout = 1; gapLayout = 2; symbolLayout = 3; crossLayout = 4;
+  extLayout = 5; wordLayout = 6; headLayout = 7; objectLayout = 8;
+  layouts = 9;  (* 0 is no layout of New's *)
+  noFreeLists = "POLOUT_NO_FREE_LISTS";
+
+VAR
+  useFree: BOOLEAN;  (* free lists, unless POLOUT_NO_FREE_LISTS is set *)
+  free: ARRAY layouts OF Node;  (* disposed nodes, by pred[N.parent] *)
+  (* zeroed records, assigned to a node reused *)
+  zLink: N.LinkDesc; zGap: N.GapObjDesc; zSymbol: N.SymbolDesc;
+  zCross: N.CrossRefDesc; zExt: N.ExtGalleyDesc; zWord: N.WordDesc;
+  zHead: N.HeadDesc; zObject: N.ObjectDesc;
+
 (* Making and disposing of nodes *)
+
+(* Reused(lay): a node of layout lay from its free list, zeroed, or
+   NIL if there is none *)
+PROCEDURE Reused(lay: INTEGER): Node;
+  VAR x: Node;
+BEGIN
+  x := free[lay];
+  IF x # NIL THEN
+    free[lay] := x.pred[N.parent];
+    CASE lay OF
+    | linkLayout: x(N.Link)^ := zLink
+    | gapLayout: x(N.GapObj)^ := zGap
+    | symbolLayout: x(N.Symbol)^ := zSymbol
+    | crossLayout: x(N.CrossRef)^ := zCross
+    | extLayout: x(N.ExtGalley)^ := zExt
+    | wordLayout: x(N.Word)^ := zWord
+    | headLayout: x(N.Head)^ := zHead
+    | objectLayout: x(N.Object)^ := zObject
+    END
+  END;
+  RETURN x
+END Reused;
 
 (* New(x, kind): a node of the layout kind has, alone on its lists.
    The layouts are z31.c's MemInit's sizes. *)
 PROCEDURE New*(kind: INTEGER): Node;
   VAR x: Node; l: N.Link; g: N.GapObj; s: N.Symbol; c: N.CrossRef;
-    e: N.ExtGalley; w: N.Word; h: N.Head; o: N.Object;
+    e: N.ExtGalley; w: N.Word; h: N.Head; o: N.Object; lay: INTEGER;
 BEGIN
   CASE kind OF
-  | N.link: NEW(l); x := l
-  | N.gapObj, N.tspace, N.tjuxta: NEW(g); x := g
-  | N.macro, N.local, N.lpar, N.npar, N.rpar: NEW(s); x := s
-  | N.crossSym, N.crRoot: NEW(c); x := c
-  | N.extGall: NEW(e); x := e
-  | N.word, N.qword: NEW(w); NEW(w.text, 1); w.text[0] := 0X; x := w
-  | N.head: NEW(h); x := h
-  ELSE NEW(o); x := o
+  | N.link: lay := linkLayout
+  | N.gapObj, N.tspace, N.tjuxta: lay := gapLayout
+  | N.macro, N.local, N.lpar, N.npar, N.rpar: lay := symbolLayout
+  | N.crossSym, N.crRoot: lay := crossLayout
+  | N.extGall: lay := extLayout
+  | N.word, N.qword: lay := wordLayout
+  | N.head: lay := headLayout
+  ELSE lay := objectLayout
   END;
-  x.kind := kind;
+  x := NIL;
+  IF useFree THEN x := Reused(lay) END;
+  IF x = NIL THEN
+    CASE lay OF
+    | linkLayout: NEW(l); x := l
+    | gapLayout: NEW(g); x := g
+    | symbolLayout: NEW(s); x := s
+    | crossLayout: NEW(c); x := c
+    | extLayout: NEW(e); x := e
+    | wordLayout: NEW(w); x := w
+    | headLayout: NEW(h); x := h
+    | objectLayout: NEW(o); x := o
+    END
+  END;
+  IF lay = wordLayout THEN
+    w := x(N.Word); NEW(w.text, 1); w.text[0] := 0X
+  END;
+  x.kind := kind; x.layout := SHORT(lay);
   x.pred[N.child] := x; x.succ[N.child] := x;
   x.pred[N.parent] := x; x.succ[N.parent] := x;
   RETURN x
@@ -112,8 +176,15 @@ BEGIN
   x := New(kind); RETURN x(N.Object)
 END NewObject;
 
+(* Dispose(x): x is no longer used. A node disposed of twice is kept
+   once, so that the free list stays a list; one New did not make is
+   left to the collector. *)
 PROCEDURE Dispose*(x: Node);
-BEGIN x.kind := N.disposed
+BEGIN
+  IF useFree & (x.kind # N.disposed) & (x.layout # 0) THEN
+    x.pred[N.parent] := free[x.layout]; free[x.layout] := x
+  END;
+  x.kind := N.disposed
 END Dispose;
 
 (* Lists *)
@@ -761,4 +832,6 @@ BEGIN
   END
 END EqualManifested;
 
+BEGIN
+  useFree := LoutLibc.EnvLength(noFreeLists) < 0
 END LoutList.

@@ -42,7 +42,7 @@ IMPORT LoutDiag, LS := LoutStrings, K := LoutKeywords, N := LoutNodes,
   L := LoutList, LoutChars, F := LoutFiles;
 
 CONST
-  broken = 106;    (* halt: the scope stack used as it must not be *)
+  broken = 105;    (* halt: the scope stack used as it must not be, a C assert *)
   maxStack = 300;  (* MAX_STACK *)
   maxTab = 1783;   (* MAX_TAB *)
 

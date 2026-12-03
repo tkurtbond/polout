@@ -1,0 +1,1374 @@
+%!PS-Adobe-3.0
+%%Creator: @VERSION@
+%%CreationDate: @DATE@
+%%DocumentData: Binary
+%%DocumentNeededResources: (atend)
+%%DocumentSuppliedResources: (atend)
+%%DocumentMedia: A4 595 842 0 white ()
+%%PageOrder: Ascend
+%%LanguageLevel: 2
+%%Pages: (atend)
+%%BoundingBox: 0 0 595 842
+%%EndComments
+%%BeginProlog
+%%BeginResource: procset LoutStartUp
+/cp_x 0 def
+/cp_y 0 def
+/louts 0 def
+/loutv 0 def
+/loutf 0 def
+/ymark 0 def
+/xmark 0 def
+/ysize 0 def
+/xsize 0 def
+/save_cp { currentpoint /cp_y exch def /cp_x exch def } bind def
+/restore_cp { cp_x cp_y moveto } bind def
+/outline { gsave 1 1 1 setrgbcolor dup show save_cp
+  grestore true charpath stroke restore_cp } bind def
+/m  { 3 1 roll moveto show } bind def
+/mo { 3 1 roll moveto outline } bind def
+/s  { exch currentpoint exch pop moveto show } bind def
+/so { exch currentpoint exch pop moveto outline } bind def
+/k  { exch neg 0 rmoveto show } bind def
+/ko { exch neg 0 rmoveto outline } bind def
+/r  { exch 0 rmoveto show } bind def
+/ro { exch 0 rmoveto outline } bind def
+/c  { gsave 3 1 roll rmoveto show grestore } bind def
+/co { gsave 3 1 roll rmoveto outline grestore } bind def
+/ul { gsave setlinewidth dup 3 1 roll
+      moveto lineto stroke grestore } bind def
+/in { 1440 mul } bind def
+/cm { 567 mul } bind def
+/pt { 20 mul } bind def
+/em { 120 mul } bind def
+/sp { louts mul } def
+/vs { loutv mul } def
+/ft { loutf mul } def
+/dg {           } def
+
+/LoutGraphic {
+  /louts exch def
+  /loutv exch def
+  /loutf exch def
+  /ymark exch def
+  /xmark exch def
+  /ysize exch def
+  /xsize exch def
+} def
+
+/LoutGr2 { gsave translate LoutGraphic gsave } def
+
+/LoutFont
+{ findfont exch scalefont setfont
+} bind def
+
+/LoutRecode {
+  { findfont dup length dict begin
+    {1 index /FID ne {def} {pop pop} ifelse} forall
+    /Encoding exch def
+    currentdict end definefont pop
+  }
+  stopped pop
+} bind def
+
+/PreEPSF_state 0 def
+/dict_stack 0 def
+/ops_count 0 def
+/LoutStartEPSF { % prepare for EPSF inclusion
+  /PreEPSF_state save def
+  /dict_stack countdictstack def
+  /ops_count count 1 sub def
+  20 dict begin
+  /showpage {} def
+  0 setgray 0 setlinecap
+  1 setlinewidth 0 setlinejoin
+  10 setmiterlimit [] 0 setdash newpath
+  /languagelevel where
+  { pop languagelevel
+    1 ne
+    { false setstrokeadjust false setoverprint
+    } if
+  } if
+} bind def
+
+/LoutEPSFCleanUp { % clean up after EPSF inclusion
+  count ops_count sub { pop } repeat
+  countdictstack dict_stack sub { end } repeat
+  PreEPSF_state restore
+} bind def
+
+% Find current texture (may be null)
+% - LoutCurrentP p
+/LoutCurrentP
+{
+  currentcolorspace
+  0 get /Pattern eq
+  {
+    [ currentcolor ]
+    dup length 1 sub get
+  }
+  {
+    null
+  } ifelse
+} def
+
+% Find current color and color space
+% - LoutCurrentCCS c cs
+/LoutCurrentCCS
+{
+  LoutCurrentP dup null eq
+  {
+    pop [ currentcolor ]
+    currentcolorspace
+  }
+  {
+    dup
+    /UnderlyingColor get
+    exch /UnderlyingColorSpace get
+  } ifelse
+} def
+
+% Install c, cs, and (a copy of) p into graphics state
+% c cs p LoutSetCCSP -
+/LoutSetCCSP
+{
+  dup null eq
+  {
+    pop setcolorspace
+    aload pop setcolor
+  }
+  {
+    % copy pattern dictionary
+    12 dict copy
+
+    % record cs and c in p
+    dup /UnderlyingColorSpace 3 index
+    put
+    dup /UnderlyingColor 4 index
+    put
+
+    % do setcolorspace and setcolor
+    dup /PaintType get 1 eq
+    {
+      [ /Pattern ] setcolorspace
+      setcolor
+      pop pop
+    }
+    {
+      [ /Pattern
+      4 -1 roll
+      ] setcolorspace
+      exch aload length 1 add
+      -1 roll
+      setcolor
+    } ifelse
+  } ifelse
+} bind def
+
+% num LoutSetGray -
+/LoutSetGray
+{
+  [ 2 1 roll ]
+  [ /DeviceGray ]
+  LoutCurrentP
+  LoutSetCCSP
+} bind def
+
+% r g b LoutSetRGBColor -
+/LoutSetRGBColor
+{
+  [ 4 1 roll ]
+  [ /DeviceRGB ]
+  LoutCurrentP
+  LoutSetCCSP
+} bind def
+
+% h s b LoutSetHSBColor -
+/LoutSetHSBColor
+{
+  gsave sethsbcolor
+  currentrgbcolor grestore
+  LoutSetRGBColor
+} bind def
+
+% c m y k LoutSetRGBColor -
+/LoutSetCMYKColor
+{
+  [ 5 1 roll ]
+  [ /DeviceCMYK ]
+  LoutCurrentP
+  LoutSetCCSP
+} bind def
+
+% p LoutSetTexture -
+/LoutSetTexture
+{
+  LoutCurrentCCS
+  3 -1 roll
+  LoutSetCCSP
+} bind def
+
+% <scale > <scalex> <scaley> <rotate> <hshift> <vshift>
+% <painttype> <bbox> <xstep> <ystep> <paintproc> LoutMakeTexture p
+/LoutMakeTexture
+{
+  12 dict begin
+  /PaintProc exch def
+  /YStep exch def
+  /XStep exch def
+  /BBox exch def
+  /PaintType exch def
+  /PatternType 1 def
+  /TilingType 1 def
+  currentdict end
+  7 1 roll
+  matrix translate
+  5 1 roll
+  matrix rotate
+  4 1 roll
+  matrix scale
+  exch dup matrix scale
+  matrix concatmatrix
+  matrix concatmatrix
+  matrix concatmatrix
+  /makepattern where
+  {
+    pop makepattern
+  }
+  {
+    pop pop null
+  } ifelse
+} bind def
+
+/LoutTextureSolid
+{
+  null
+  LoutSetTexture
+} bind def
+%%EndResource
+
+%%BeginResource: procset LoutBasicSetup
+% @PrependGraphic file @LIB@/include/bsf.lpg
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                    %
+%  PostScript @SysPrependGraphic file for @BasicSetup                %
+%                                                                    %
+%  This file has been placed in the public domain by its author,     %
+%  Jeffrey H. Kingston                                               %
+%                                                                    %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% width height linethickness louteuro -
+% draw a Euro symbol of this width and height with this line thickness
+/louteuro {
+  20 dict begin
+    /eurothick exch def
+    /euroheight exch def
+    /eurowidth exch def
+    /eurostrokewidth euroheight 0.8 mul def
+    /eurostep eurothick 60 cos mul 60 sin div def
+    /eurotheta 40 def
+
+    % llx lly width thickness louteurobox -
+    % draw angled box starting at (llx, lly) with given width and thickness
+    /louteurobox
+    {
+      /euroboxthick exch def
+      /euroboxwidth exch def
+      newpath moveto euroboxwidth 0 rlineto
+      eurostep euroboxthick rlineto
+      euroboxwidth neg 0 rlineto closepath fill
+    } def
+
+    % lower cross stroke
+    0 euroheight 2 div eurothick 1.5 mul sub
+    eurostrokewidth eurothick louteurobox
+
+    % upper cross stroke
+    0 euroheight 2 div eurothick 0.5 mul add
+    eurostrokewidth eurostep 2 mul add eurothick louteurobox
+
+    % circular part
+    /eurohctr eurowidth euroheight 2 div eurotheta cos mul sub def
+    /eurovctr euroheight 2 div def
+    newpath
+    eurohctr eurovctr eurovctr eurotheta 350 eurotheta sub arc
+    eurohctr eurovctr eurovctr eurothick sub 365 eurotheta sub eurotheta arcn
+    closepath fill
+  end
+} def
+
+% path for @FullWidthRule symbol
+/LoutRule
+{ 0 0 moveto xsize 0 lineto
+} def
+
+% path for @Box symbol
+/LoutBox
+{ 0 0 moveto xsize 0 lineto
+  xsize ysize lineto 0 ysize lineto
+  closepath
+} def
+
+% path for @CurveBox symbol
+/LoutCurveBox
+{ xmark 0 moveto
+  xsize xmark sub xmark xmark 270 360 arc
+  xsize xmark sub ysize xmark sub xmark 0 90 arc
+  xmark ysize xmark sub xmark 90 180 arc
+  xmark xmark xmark 180 270 arc
+  closepath
+} def
+
+% path for @ShadowBox symbol
+/LoutShadowBox
+{ xmark 2 mul 0 moveto xsize 0 lineto
+  xsize ysize xmark 2 mul sub lineto
+  xsize xmark sub ysize xmark 2 mul sub lineto
+  xsize xmark sub xmark lineto
+  xmark 2 mul xmark lineto
+  closepath
+} def
+
+% set up dictionary containing margin note data: parity LoutMargSet -
+/LoutMargSet
+{ /LoutMargDict 12 dict def
+  LoutMargDict begin
+    /parity exch def
+    /matr matrix currentmatrix def
+    /rightx xsize def
+    /lefty ysize def   % highest allowable point for top of next left note
+    /righty ysize def  % highest allowable point for top of next right note
+    /max { 2 copy gt { pop } { exch pop } ifelse } def
+    /min { 2 copy lt { pop } { exch pop } ifelse } def
+  end
+} def
+
+%translate coordinate system for marginal notes:  type LoutMargShift -
+% where type 0 is left margin, 1 is right margin, 2 is outer, 3 is inner
+/LoutMargShift
+{ LoutMargDict begin
+
+    % y coordinate of top of note, in margin coords, before vertical adjust
+    0 ysize transform matr itransform exch pop
+
+    % decide whether left or right margin based on type and parity
+    exch [ 0 1 parity 1 parity sub ] exch get 0 eq
+    {
+      % left margin: adjust top of note downwards if overlaps previous note
+      lefty min
+
+      % bottom of note is new lefty position and also translate position
+      ysize sub dup /lefty exch def
+
+      % want right edge of note at coordinate zero
+      xsize neg exch
+    }
+    {
+      % right margin: adjust top of note downwards if overlaps previous note
+      righty min
+
+      % bottom of note is new righty position and also translate position
+      ysize sub dup /righty exch def
+
+      % want left edge of note at coordinate rightx
+      rightx exch
+    } ifelse
+
+    % stack now contains coord of bottom left corner in margin coordinates
+    matr setmatrix translate
+  end
+} def
+
+% create LoutPageDict with left, right, foot, top for @Place symbol users
+/LoutPageSet
+{
+  /LoutPageDict 5 dict def
+  LoutPageDict begin
+    /matr matrix currentmatrix def
+    /left 0 def
+    /right xsize def
+    /foot 0 def
+    /top ysize def
+  end
+
+} def
+
+%%EndResource
+
+%%EndProlog
+
+%%BeginSetup
+%%BeginResource: encoding vec2
+/vec2 [
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/space /exclam /quotedbl /numbersign /dollar /percent /ampersand /quoteright
+/parenleft /parenright /asterisk /plus /comma /hyphen /period /slash
+/zero /one /two /three /four /five /six /seven
+/eight /nine /colon /semicolon /less /equal /greater /question
+/at /A /B /C /D /E /F /G
+/H /I /J /K /L /M /N /O
+/P /Q /R /S /T /U /V /W
+/X /Y /Z /bracketleft /backslash /bracketright /asciicircum /underscore
+/quoteleft /a /b /c /d /e /f /g
+/h /i /j /k /l /m /n /o
+/p /q /r /s /t /u /v /w
+/x /y /z /braceleft /bar /braceright /asciitilde /.notdef
+/quotesinglbase /quotedblbase /ellipsis /OE /oe /quotedblleft /quotedblright /fi
+/fl /endash /emdash /bullet /dagger /daggerdbl /florin /fraction
+/dotlessi /grave /acute /circumflex /tilde /macron /breve /dotaccent
+/dieresis /.notdef /ring /cedilla /.notdef /hungarumlaut /ogonek /caron
+/space /exclamdown /cent /sterling /currency /yen /brokenbar /section
+/dieresis /copyright /ordfeminine /guillemotleft /logicalnot /hyphen /registered /macron
+/degree /plusminus /twosuperior /threesuperior /acute /mu /paragraph /periodcentered
+/cedilla /onesuperior /ordmasculine /guillemotright /onequarter /onehalf /threequarters /questiondown
+/Agrave /Aacute /Acircumflex /Atilde /Adieresis /Aring /AE /Ccedilla
+/Egrave /Eacute /Ecircumflex /Edieresis /Igrave /Iacute /Icircumflex /Idieresis
+/Eth /Ntilde /Ograve /Oacute /Ocircumflex /Otilde /Odieresis /multiply
+/Oslash /Ugrave /Uacute /Ucircumflex /Udieresis /Yacute /Thorn /germandbls
+/agrave /aacute /acircumflex /atilde /adieresis /aring /ae /ccedilla
+/egrave /eacute /ecircumflex /edieresis /igrave /iacute /icircumflex /idieresis
+/eth /ntilde /ograve /oacute /ocircumflex /otilde /odieresis /divide
+/oslash /ugrave /uacute /ucircumflex /udieresis /yacute /thorn /ydieresis
+] def
+%%EndResource
+
+/pdfmark where {pop} {userdict /pdfmark /cleartomark load put} ifelse
+%%EndSetup
+
+%%Page: i 1
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt2 vec2 /Times-Bold LoutRecode
+/fnt2 { /Times-Boldfnt2 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+gsave
+1417 -15423 translate
+0.0 0.0 0.0 LoutSetRGBColor
+9066 14006 0 14006 240 288 60 LoutGraphic
+gsave
+1 LoutMargSet
+grestore
+240 fnt2 3798 12401(Optimal)m 4702(pages)s 
+grestore
+gsave
+1417 -15423 translate
+0.0 0.0 0.0 LoutSetRGBColor 0 0 0 0 240 288 60 LoutGraphic
+gsave
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 1 2
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt2 vec2 /Times-Bold LoutRecode
+/fnt2 { /Times-Boldfnt2 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+gsave
+1417 -15423 translate
+0.0 0.0 0.0 LoutSetRGBColor
+9066 14006 0 14006 240 288 60 LoutGraphic
+gsave
+1 LoutMargSet
+grestore
+240 fnt2 3798 12401(Optimal)m 4702(pages)s 0 11475(1.)m 291(P)s 2(art)k
+800(1)s 
+[ /Dest /LOUT10_694_in_lout_1 /DEST pdfmark
+240 fnt1 480 11044(\210o)m 6(ws)k 1043(lines)s
+1543(should)s 2239(g)s 1(alle)k 3(y)k 2871(of)s
+3141(too)s 3498(where)s 4137(te)s 3(xt)k 4550(some)s
+5110(each)s 5603(g)s 1(alle)k 3(y)k 6236(chooses)s
+7043(pages)s 7638(g)s 1(alle)k 3(y)k 8270(of)s
+8539(while)s 0 10756(while)m 589(of)s 863(and)s 1269(of)s
+1543(where)s 2185(while)s 2775(g)s 1(alle)k 3(y)k
+3412(too)s 3773(each)s 4271(te)s 3(xt)k 4688(and)s
+5095(should)s 5795(should)s 6494(each)s 6992(g)s 1(alle)k 3(y)k
+7628(each)s 8126(each)s 8624(lines)s 0 10468(g)m 1(alle)k 3(y)k
+637(and)s 1044(g)s 1(alle)k 3(y)k 1681(where)s
+2325(empty)s 2980(\210o)s 6(ws)k 3547(page)s 4059(while)s
+4649(\210o)s 6(ws)k 5216(where)s 5860(te)s 3(xt)k
+6278(each)s 6776(page)s 7288(where)s 7931(too)s 8293(end)s
+8701(into)s 0 10180(te)m 3(xt)k 416(each)s 912(each)s
+1409(should)s 2107(pages)s 2705(some)s 3267(te)s 3(xt)k
+3684(where)s 4325(so)s 4592(of)s 4865(each)s 5361(g)s 1(alle)k 3(y)k
+5997(page)s 6506(pages)s 7104(optimizer)s 8080(end)s 8486(where)s
+0 9892(while)m 587(none)s 1109(tak)s 2(es)k 480 9518(each)m
+983(the)s 1339(some)s 1908(page)s 2424(and)s 2836(is)s
+3055(into)s 3488(so)s 3762(none)s 4292(and)s 4704(of)s
+4983(each)s 5487(page)s 6003(chooses)s 6820(optimizer)s 7803(tak)s 2(es)k
+8351(that)s 8778(the)s 0 9230(page)m 505(page)s 1009(of)s
+1277(te)s 3(xt)k 1688(chooses)s 2494(while)s 3077(into)s
+3499(none)s 4017(tak)s 2(es)k 4554(\210o)s 6(ws)k
+5114(optimizer)s 6086(while)s 6669(g)s 1(alle)k 3(y)k
+7300(end)s 7700(of)s 7968(none)s 8486(where)s 0 8942(each)m
+511(is)s 737(too)s 1112(tak)s 2(es)k 1668(tak)s 2(es)k
+2224(so)s 2506(some)s 3084(page)s 3608(optimizer)s 4599(each)s
+5110(is)s 5336(the)s 5700(of)s 5988(too)s 6363(of)s
+6650(each)s 7161(optimizer)s 8152(so)s 8434(end)s 8855(of)s
+0 8654(g)m 1(alle)k 3(y)k 641(that)s 1067(so)s
+1341(page)s 1857(should)s 2562(each)s 3065(end)s 3477(too)s
+3844(the)s 4200(page)s 4716(so)s 4990(lines)s 5500(end)s
+5912(some)s 6481(the)s 6837(the)s 7193(some)s 7762(into)s
+8195(page)s 8711(te)s 3(xt)k 0 8366(optimizer)m 975(g)s 1(alle)k 3(y)k
+1609(pages)s 2205(none)s 2727(page)s 3235(\210o)s 6(ws)k
+3799(that)s 4217(and)s 4621(lines)s 5123(lines)s 5625(empty)s
+6277(optimizer)s 7252(of)s 7523(into)s 480 7992(lines)m 1010(where)s
+1678(each)s 2201(\210o)s 6(ws)k 2794(too)s 3181(while)s
+3796(empty)s 4476(where)s 5145(each)s 5668(so)s 5962(while)s
+6577(some)s 7167(end)s 7599(lines)s 8129(and)s 8562(\210o)s 6(ws)k
+0 7704(of)m 291(into)s 737(\210o)s 6(ws)k 1321(and)s
+1746(end)s 2170(and)s 2595(the)s 2963(optimizer)s 3959(too)s
+4338(each)s 4854(into)s 5299(each)s 5815(page)s 6343(the)s
+6712(\210o)s 6(ws)k 7296(while)s 7904(where)s 8565(some)s
+0 7416(page)m 538(each)s 1063(tak)s 2(es)k 1634(\210o)s 6(ws)k
+2228(so)s 2525(empty)s 3207(chooses)s 4047(page)s 4585(should)s
+5313(end)s 5747(that)s 6196(g)s 1(alle)k 3(y)k
+6860(the)s 7239(empty)s 7921(none)s 8474(empty)s 0 7128(end)m
+429(is)s 664(where)s 1329(lines)s 1857(lines)s 2384(lines)s
+2911(lines)s 3439(te)s 3(xt)k 3879(optimizer)s 4879(should)s
+5602(lines)s 6129(g)s 1(alle)k 3(y)k 6788(pages)s
+7410(of)s 7706(pages)s 8327(the)s 8701(into)s 0 6840(te)m 3(xt)k
+427(tak)s 2(es)k 979(page)s 1499(g)s 1(alle)k 3(y)k
+2145(te)s 3(xt)k 2572(the)s 2932(each)s 3439(\210o)s 6(ws)k
+4015(where)s 4668(te)s 3(xt)k 5095(some)s 5668(page)s
+6188(the)s 6548(of)s 6831(empty)s 7495(pages)s 8103(page)s
+8624(lines)s 0 6552(\210o)m 6(ws)k 564(should)s 480 6178(some)m
+1037(page)s 1541(some)s 2097(optimizer)s 3068(te)s 3(xt)k
+3479(te)s 3(xt)k 3889(empty)s 4537(optimizer)s 5507(the)s
+5851(optimizer)s 6822(optimizer)s 7792(page)s 8296(of)s 8562(\210o)s 6(ws)k
+0 5890(te)m 3(xt)k 428(that)s 860(tak)s 2(es)k
+1414(that)s 1846(each)s 2355(optimizer)s 3344(too)s 3717(so)s
+3997(into)s 4435(chooses)s 5258(the)s 5620(pages)s 6230(chooses)s
+7053(some)s 7628(\210o)s 6(ws)k 8206(so)s 8486(where)s
+0 5602(the)m 347(none)s 868(chooses)s 1676(page)s 2183(should)s
+2879(empty)s 3530(of)s 3800(so)s 4065(empty)s 4716(each)s
+5210(chooses)s 6018(some)s 6578(into)s 7002(some)s 7562(none)s
+8083(and)s 8486(where)s 0 5314(where)m 640(none)s 1162(chooses)s
+1971(tak)s 2(es)k 2511(should)s 3208(and)s 3612(page)s
+4120(is)s 4330(is)s 4540(none)s 5062(empty)s 5714(pages)s
+6310(is)s 6520(and)s 480 4940(lines)m 983(that)s 1402(is)s
+1613(and)s 2019(pages)s 2616(chooses)s 3426(optimizer)s 4402(some)s
+4965(that)s 5384(the)s 5733(the)s 6082(is)s 6294(each)s
+6790(optimizer)s 7766(each)s 8262(pages)s 8860(so)s 0 4652(page)m
+525(some)s 1103(the)s 1468(is)s 1695(that)s 2130(some)s
+2709(some)s 3287(of)s 3575(and)s 3996(te)s 3(xt)k
+4428(and)s 4850(optimizer)s 5842(pages)s 6455(tak)s 2(es)k
+7012(pages)s 7625(optimizer)s 8618(page)s 0 4364(page)m 522(too)s
+896(the)s 1259(optimizer)s 2249(should)s 2960(some)s 3536(is)s
+3761(should)s 4473(of)s 4758(too)s 5132(end)s 5551(te)s 3(xt)k
+5981(lines)s 6497(is)s 6722(so)s 7003(none)s 7540(pages)s
+8151(optimizer)s 0 4076(into)m 422(while)s 1006(is)s 1212(should)s
+1906(tak)s 2(es)k 2443(of)s 2710(is)s 2917(that)s
+3332(lines)s 3830(the)s 4175(lines)s 4674(that)s 5088(of)s
+5356(that)s 5771(into)s 6192(into)s 6614(\210o)s 6(ws)k
+7175(the)s 7519(\210o)s 6(ws)k 8080(each)s 8572(the)s
+8916(is)s 0 3788(should)m 704(\210o)s 6(ws)k 1276(page)s
+1791(too)s 2158(page)s 2673(optimizer)s 3656(end)s 4067(some)s
+4636(\210o)s 6(ws)k 5208(where)s 5855(where)s 6503(\210o)s 6(ws)k
+7074(the)s 7430(the)s 7785(is)s 8003(that)s 8429(should)s
+0 3500(te)m 3(xt)k 436(chooses)s 1266(that)s 1705(\210o)s 6(ws)k
+2290(while)s 2899(empty)s 3572(pages)s 4189(too)s 4569(empty)s
+5242(pages)s 5860(the)s 6229(each)s 6745(pages)s 7362(page)s
+7891(chooses)s 8722(and)s 0 3212(none)m 520(each)s 1012(tak)s 2(es)k
+1549(each)s 2041(where)s 2678(while)s 3262(too)s 3618(\210o)s 6(ws)k
+4179(g)s 1(alle)k 3(y)k 4810(that)s 5225(some)s
+5783(the)s 6128(end)s 6529(each)s 7021(too)s 7377(chooses)s
+8183(while)s 8767(too)s 0 2924(chooses)m 809(\210o)s 6(ws)k
+1373(where)s 2013(\210o)s 6(ws)k 2577(chooses)s 3386(chooses)s
+4195(the)s 4543(empty)s 5195(the)s 480 2550(into)m 941(page)s
+1485(the)s 1870(none)s 2428(is)s 2675(\210o)s 6(ws)k
+3275(into)s 3736(\210o)s 6(ws)k 4337(optimizer)s 5348(page)s
+5893(that)s 6347(te)s 3(xt)k 6798(where)s 7475(g)s 1(alle)k 3(y)k
+8145(tak)s 2(es)k 8722(end)s 0 2262(chooses)m 838(chooses)s
+1676(where)s 2345(optimizer)s 3349(is)s 3588(none)s 4139(te)s 3(xt)k
+4583(where)s 5252(g)s 1(alle)k 3(y)k 5915(and)s
+6348(pages)s 6973(each)s 7497(g)s 1(alle)k 3(y)k
+8160(none)s 8711(te)s 3(xt)k 0 1974(chooses)m 818(the)s
+1176(where)s 1825(the)s 2183(none)s 2714(of)s 2995(the)s
+3352(tak)s 2(es)k 3902(page)s 4419(chooses)s 5238(page)s
+5755(chooses)s 6574(pages)s 7179(so)s 7455(each)s 7959(the)s
+8317(chooses)s 0 1686(where)m 649(is)s 869(optimizer)s 1854(chooses)s
+2673(and)s 3087(so)s 3363(chooses)s 4182(each)s 4687(where)s
+5337(pages)s 5943(too)s 6312(the)s 6670(\210o)s 6(ws)k
+7244(while)s 7841(te)s 3(xt)k 8266(lines)s 8778(the)s
+
+grestore
+gsave
+1417 -15423 translate
+0.0 0.0 0.0 LoutSetRGBColor 0 0 0 0 240 288 60 LoutGraphic
+gsave
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 2 3
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt2 vec2 /Times-Bold LoutRecode
+/fnt2 { /Times-Boldfnt2 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+5765 -1579(-)m 5893(2)s 6067(-)s 9066 13419 0 13310 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+0 13256(tak)m 2(es)k
+534(of)s 799(end)s 1196(and)s 1594(while)s 2175(of)s
+2439(pages)s 3029(end)s 3427(page)s 3928(is)s 4132(te)s 3(xt)k
+4540(none)s 5056(\210o)s 6(ws)k 5614(so)s 5873(should)s
+6564(end)s 6962(some)s 7516(\210o)s 6(ws)k 8074(each)s
+8562(\210o)s 6(ws)k 0 12968(the)m 357(and)s 770(that)s
+1198(te)s 3(xt)k 1622(lines)s 2134(optimizer)s 3118(into)s
+3552(end)s 3966(too)s 4334(and)s 4748(into)s 5182(so)s
+5457(while)s 6054(chooses)s 6872(lines)s 7384(tak)s 2(es)k
+7933(while)s 8530(pages)s 0 12680(some)m 561(tak)s 2(es)k
+1100(of)s 1371(that)s 1788(some)s 2349(the)s 2696(tak)s 2(es)k
+3236(where)s 3875(the)s 4222(the)s 4570(so)s 4835(the)s
+5183(lines)s 5684(tak)s 2(es)k 6224(chooses)s 7032(page)s
+7540(page)s 8047(chooses)s 8855(of)s 0 12392(te)m 3(xt)k
+415(is)s 625(and)s 1029(te)s 3(xt)k 1444(of)s
+1715(each)s 2210(each)s 480 12018(none)m 1018(into)s 1460(each)s
+1972(none)s 2511(\210o)s 6(ws)k 3092(too)s 3467(while)s
+4071(empty)s 4740(end)s 5161(too)s 5537(each)s 6048(lines)s
+6567(\210o)s 6(ws)k 7148(where)s 7805(chooses)s 8631(each)s
+0 11730(optimizer)m 975(so)s 1241(tak)s 2(es)k 1781(of)s
+2052(each)s 2547(g)s 1(alle)k 3(y)k 3181(is)s
+3391(so)s 3657(into)s 4082(while)s 4669(of)s 4940(each)s
+5435(the)s 5783(should)s 6480(of)s 6751(is)s 6961(each)s
+7456(of)s 7727(page)s 480 11356(and)m 876(of)s 1138(each)s
+1624(empty)s 2267(te)s 3(xt)k 2674(the)s 3013(the)s
+3352(tak)s 2(es)k 3883(where)s 4515(while)s 5093(each)s
+5579(page)s 6078(\210o)s 6(ws)k 6634(g)s 1(alle)k 3(y)k
+7259(chooses)s 8059(so)s 8316(and)s 8711(te)s 3(xt)k
+0 11068(into)m 421(each)s 911(g)s 1(alle)k 3(y)k
+1540(into)s 1960(pages)s 2551(page)s 3054(should)s 3746(page)s
+4249(chooses)s 5054(none)s 5571(pages)s 6162(page)s 6665(the)s
+7008(chooses)s 7812(end)s 8211(into)s 8631(each)s 0 10780(some)m
+561(is)s 771(the)s 1119(each)s 1615(g)s 1(alle)k 3(y)k
+2249(the)s 2597(the)s 2946(that)s 3364(chooses)s 4173(where)s
+4813(pages)s 5410(chooses)s 6219(optimizer)s 7194(and)s 7599(the)s
+7947(te)s 3(xt)k 8362(end)s 8767(too)s 0 10492(should)m
+709(while)s 1309(end)s 1725(optimizer)s 2713(where)s 3365(too)s
+3737(lines)s 4251(chooses)s 5073(page)s 5593(so)s 5872(pages)s
+6480(and)s 6897(tak)s 2(es)k 7449(pages)s 8058(too)s
+8429(so)s 8708(that)s 0 10204(should)m 688(\210o)s 6(ws)k
+1243(lines)s 1736(some)s 2288(g)s 1(alle)k 3(y)k
+2912(too)s 3262(\210o)s 6(ws)k 3817(the)s 4156(of)s
+4417(should)s 5105(that)s 5514(each)s 6000(while)s 6578(into)s
+6993(g)s 1(alle)k 3(y)k 7618(of)s 7880(end)s
+8275(too)s 8624(lines)s 0 9916(empty)m 642(chooses)s 1440(end)s
+1833(page)s 2331(page)s 2828(and)s 3221(so)s 3477(page)s
+3974(g)s 1(alle)k 3(y)k 4597(the)s 4935(into)s
+5349(into)s 5763(each)s 6248(the)s 6585(the)s 6922(each)s
+7407(some)s 7957(tak)s 2(es)k 8486(where)s 0 9628(tak)m 2(es)k
+529(and)s 922(g)s 1(alle)k 3(y)k 1545(page)s
+2042(pages)s 2627(some)s 3176(into)s 3590(the)s 3927(tak)s 2(es)k
+4456(lines)s 4947(of)s 5206(optimizer)s 6170(each)s 6654(chooses)s
+7452(should)s 8138(pages)s 8722(and)s 0 9340(chooses)m 809(none)s
+1331(the)s 1679(of)s 1950(each)s 2445(too)s 2804(of)s
+3075(\210o)s 6(ws)k 3639(lines)s 4141(each)s 4636(g)s 1(alle)k 3(y)k
+5270(lines)s 5772(the)s 6120(page)s 480 8966(should)m 1170(and)s
+1567(of)s 1831(each)s 2319(chooses)s 3121(empty)s 3766(none)s
+4281(\210o)s 6(ws)k 4838(end)s 5235(so)s 5494(is)s
+5697(page)s 6198(lines)s 6693(none)s 7208(tak)s 2(es)k
+7741(that)s 8151(optimizer)s 0 8678(\210o)m 6(ws)k 558(page)s
+1059(that)s 1471(page)s 1972(should)s 2663(\210o)s 6(ws)k
+3220(g)s 1(alle)k 3(y)k 3848(too)s 4200(too)s
+4553(so)s 4812(chooses)s 5615(should)s 6305(while)s 6886(that)s
+7297(so)s 7557(is)s 7760(chooses)s 8562(\210o)s 6(ws)k
+0 8390(chooses)m 804(none)s 1321(chooses)s 2124(each)s 2614(too)s
+2968(too)s 3321(is)s 3526(the)s 3869(too)s 4222(end)s
+4621(each)s 5111(is)s 5315(so)s 5576(end)s 5975(so)s
+6235(should)s 6927(and)s 7326(of)s 7591(the)s 7934(g)s 1(alle)k 3(y)k
+8562(\210o)s 6(ws)k 0 8102(should)m 697(some)s 1258(te)s 3(xt)k
+1673(lines)s 2175(too)s 2534(the)s 2882(where)s 3522(g)s 1(alle)k 3(y)k
+4156(should)s 4853(the)s 5201(should)s 5898(where)s 480 7728(and)m
+894(optimizer)s 1879(each)s 2384(the)s 2742(the)s 3100(is)s
+3320(of)s 3601(that)s 4030(chooses)s 4849(where)s 5499(of)s
+5780(end)s 6194(chooses)s 7013(of)s 7294(that)s 7722(that)s
+8151(optimizer)s 0 7440(each)m 485(is)s 684(of)s 945(empty)s
+1586(each)s 2071(and)s 2464(that)s 2872(none)s 3383(pages)s
+3969(and)s 4362(that)s 4770(should)s 5456(the)s 5794(optimizer)s
+6758(empty)s 7400(lines)s 7891(of)s 8151(optimizer)s 0 7152(end)m
+392(page)s 887(none)s 1397(g)s 1(alle)k 3(y)k
+2018(page)s 2513(should)s 3198(should)s 3882(pages)s 4465(of)s
+4724(page)s 5219(\210o)s 6(ws)k 5770(tak)s 2(es)k
+6298(each)s 6780(should)s 7464(that)s 7870(so)s 8123(page)s
+8618(page)s 0 6864(each)m 495(\210o)s 6(ws)k 1059(the)s
+1407(optimizer)s 2382(g)s 1(alle)k 3(y)k 3015(optimizer)s
+3990(each)s 4485(end)s 4889(te)s 3(xt)k 5304(so)s
+5569(pages)s 6165(end)s 6569(optimizer)s 7544(page)s 8052(so)s
+8317(chooses)s 0 6576(page)m 516(the)s 873(the)s 1230(the)s
+1587(none)s 2118(te)s 3(xt)k 2542(where)s 3191(pages)s
+3796(page)s 4313(of)s 4593(optimizer)s 5577(the)s 5934(page)s
+6451(the)s 6808(of)s 7088(too)s 7456(chooses)s 8274(the)s
+8631(each)s 0 6288(lines)m 509(pages)s 1112(pages)s 1715(of)s
+1994(each)s 2496(of)s 2774(\210o)s 6(ws)k 3345(that)s
+3771(chooses)s 4587(each)s 5089(some)s 5657(\210o)s 6(ws)k
+6229(page)s 6744(too)s 7110(should)s 7814(chooses)s 8631(each)s
+0 6000(te)m 3(xt)k 415(so)s 681(some)s 1242(and)s
+1646(optimizer)s 2621(optimizer)s 3596(lines)s 4098(the)s 4446(into)s
+4871(the)s 5219(optimizer)s 6194(end)s 240 fnt2 0 5208(2.)m
+291(P)s 2(art)k 800(2)s 
+[ /Dest /LOUT10_694_in_lout_2 /DEST pdfmark
+240 fnt1 480 4777(lines)m
+1003(page)s 1532(that)s 1971(\210o)s 6(ws)k 2556(while)s
+3164(some)s 3747(lines)s 4270(tak)s 2(es)k 4831(te)s 3(xt)k
+5267(too)s 5647(tak)s 2(es)k 6209(the)s 6578(tak)s 2(es)k
+7139(none)s 7682(tak)s 2(es)k 8243(too)s 8624(lines)s
+0 4489(te)m 3(xt)k 415(pages)s 1012(so)s 1278(the)s
+1627(that)s 2045(page)s 2554(each)s 3049(some)s 3611(of)s
+3882(lines)s 4385(lines)s 4887(empty)s 5540(each)s 6035(of)s
+6307(some)s 6868(while)s 7456(none)s 7978(each)s 8474(empty)s
+0 4201(g)m 1(alle)k 3(y)k 628(each)s 1117(te)s 3(xt)k
+1526(g)s 1(alle)k 3(y)k 2154(too)s 2507(end)s
+2905(page)s 3407(should)s 4097(\210o)s 6(ws)k 4655(and)s
+5053(each)s 5542(while)s 6123(chooses)s 6926(tak)s 2(es)k
+7460(pages)s 8050(none)s 8565(some)s 0 3913(is)m 205(while)s
+787(the)s 1129(is)s 1334(none)s 1851(should)s 2542(lines)s
+3039(where)s 3674(where)s 4308(pages)s 4899(that)s 5312(of)s
+5577(g)s 1(alle)k 3(y)k 6206(that)s 6619(while)s
+7200(the)s 7543(page)s 8046(none)s 8562(\210o)s 6(ws)k
+0 3625(should)m 697(empty)s 1349(page)s 1857(optimizer)s 2832(g)s 1(alle)k 3(y)k
+3466(where)s 4106(\210o)s 6(ws)k 4670(into)s 5095(optimizer)s
+6070(while)s 6657(tak)s 2(es)k 7197(page)s 7705(page)s
+8213(each)s 8708(that)s 480 3251(should)m 1177(each)s 1672(lines)s
+2173(should)s 2870(and)s 3273(page)s 3781(optimizer)s 4755(where)s
+5395(end)s 5798(lines)s 6300(te)s 3(xt)k 6714(into)s
+7139(should)s 7835(into)s 8260(of)s 8530(pages)s 0 2963(chooses)m
+827(is)s 1056(optimizer)s 2050(where)s 2709(and)s 3132(the)s
+3499(tak)s 2(es)k 4058(none)s 4599(the)s 4966(while)s
+5572(\210o)s 6(ws)k 6155(where)s 6814(pages)s 7429(and)s
+7852(of)s 8142(into)s 8586(tak)s 2(es)k 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 3 4
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+5770 -1579(-)m 5898(3)s 6062(-)s 9066 13416 0 13307 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+0 13253(where)m 640(of)s
+911(tak)s 2(es)k 1451(and)s 1855(some)s 2416(each)s
+2910(is)s 3120(each)s 3615(pages)s 4211(the)s 4559(that)s
+4977(empty)s 5628(while)s 6215(lines)s 6717(while)s 7304(that)s
+7722(chooses)s 8530(pages)s 0 12965(lines)m 531(each)s 1056(tak)s 2(es)k
+1625(none)s 2177(g)s 1(alle)k 3(y)k 2840(optimizer)s
+3845(each)s 4370(each)s 4894(some)s 5485(\210o)s 6(ws)k
+6078(end)s 6512(chooses)s 7350(chooses)s 8189(should)s 8916(is)s
+0 12677(empty)m 673(empty)s 1346(pages)s 1963(of)s 2255(each)s
+2771(and)s 3196(lines)s 3719(lines)s 4242(should)s 4960(the)s
+5329(while)s 5937(page)s 6466(empty)s 7139(too)s 7519(empty)s
+8192(the)s 8562(\210o)s 6(ws)k 0 12389(g)m 1(alle)k 3(y)k
+646(while)s 1245(so)s 1524(none)s 2058(is)s 2281(optimizer)s
+3268(each)s 3775(optimizer)s 4763(the)s 5123(of)s 5407(lines)s
+5921(too)s 6292(chooses)s 7114(empty)s 7778(the)s 8139(the)s
+8499(and)s 8916(is)s 0 12101(te)m 3(xt)k 408(and)s
+805(\210o)s 6(ws)k 1362(\210o)s 6(ws)k 1919(chooses)s
+2721(end)s 3118(te)s 3(xt)k 3526(too)s 3878(that)s
+4289(so)s 4548(should)s 5238(empty)s 5883(none)s 6398(the)s
+6739(of)s 7003(where)s 7636(none)s 8151(g)s 1(alle)k 3(y)k
+8778(the)s 0 11813(is)m 210(\210o)s 6(ws)k 774(and)s
+1178(each)s 480 11439(should)m 1185(so)s 1459(page)s 1975(\210o)s 6(ws)k
+2547(should)s 3252(each)s 3755(chooses)s 4572(should)s 5277(while)s
+5872(so)s 6146(none)s 6676(te)s 3(xt)k 7099(te)s 3(xt)k
+7522(of)s 7801(page)s 8317(chooses)s 0 11151(each)m 495(pages)s
+1091(lines)s 1593(each)s 2088(and)s 2492(is)s 2702(page)s
+3210(the)s 3558(the)s 3906(where)s 4546(page)s 5054(the)s
+5402(each)s 5897(tak)s 2(es)k 6437(should)s 7134(too)s
+7493(and)s 7897(optimizer)s 480 10777(and)m 902(where)s 1561(and)s
+1984(the)s 2350(while)s 2956(so)s 3241(should)s 3956(page)s
+4483(g)s 1(alle)k 3(y)k 5136(the)s 5502(pages)s
+6117(optimizer)s 7111(end)s 7533(should)s 8249(while)s 8855(of)s
+0 10489(each)m 488(and)s 885(end)s 1282(while)s 1862(some)s
+2416(and)s 2813(optimizer)s 3781(g)s 1(alle)k 3(y)k
+4408(so)s 4667(tak)s 2(es)k 5200(so)s 5459(while)s
+6039(some)s 6593(end)s 6990(lines)s 7485(pages)s 8074(the)s
+8415(is)s 8618(page)s 0 10201(that)m 426(empty)s 1087(chooses)s
+1905(of)s 2185(pages)s 2790(optimizer)s 3774(pages)s 4379(page)s
+4896(none)s 5427(too)s 5795(pages)s 6400(and)s 6813(the)s
+7170(and)s 7583(each)s 8087(none)s 8618(page)s 0 9913(te)m 3(xt)k
+424(page)s 941(optimizer)s 1925(page)s 2443(into)s 2877(and)s
+3290(optimizer)s 4274(while)s 4871(end)s 5284(g)s 1(alle)k 3(y)k
+5927(page)s 6444(\210o)s 6(ws)k 7018(lines)s 7529(g)s 1(alle)k 3(y)k
+8172(pages)s 8778(the)s 0 9625(page)m 511(\210o)s 6(ws)k
+1079(while)s 1669(g)s 1(alle)k 3(y)k 2307(so)s
+2577(g)s 1(alle)k 3(y)k 3214(into)s 3643(lines)s
+4148(the)s 4500(so)s 4770(tak)s 2(es)k 5313(that)s
+5735(te)s 3(xt)k 6153(of)s 6428(into)s 6857(tak)s 2(es)k
+7400(pages)s 8000(into)s 8429(should)s 0 9337(chooses)m 809(that)s
+1227(the)s 1575(g)s 1(alle)k 3(y)k 2209(page)s
+2717(end)s 3121(that)s 3539(lines)s 4041(too)s 4400(some)s
+480 8963(the)m 825(into)s 1247(te)s 3(xt)k 1659(the)s
+2003(of)s 2271(each)s 2763(of)s 3031(some)s 3588(while)s
+4172(te)s 3(xt)k 4584(where)s 5220(none)s 5739(pages)s
+6332(lines)s 6831(some)s 7388(none)s 7907(too)s 8263(page)s
+8767(too)s 0 8675(is)m 204(while)s 785(of)s 1050(g)s 1(alle)k 3(y)k
+1678(so)s 1938(optimizer)s 2907(pages)s 3497(some)s 4052(where)s
+4686(the)s 5028(pages)s 5618(tak)s 2(es)k 6152(some)s
+6707(that)s 7119(optimizer)s 8088(the)s 8429(should)s 0 8387(while)m
+594(and)s 1006(is)s 1224(should)s 1929(none)s 2459(lines)s
+2969(g)s 1(alle)k 3(y)k 3611(lines)s 4121(g)s 1(alle)k 3(y)k
+4763(the)s 5119(of)s 5398(is)s 5616(g)s 1(alle)k 3(y)k
+6258(each)s 6761(pages)s 7365(that)s 7791(of)s 8070(page)s
+8586(tak)s 2(es)k 0 8099(some)m 561(each)s 1056(tak)s 2(es)k
+1596(page)s 2104(g)s 1(alle)k 3(y)k 2738(each)s
+3233(that)s 3651(so)s 3917(so)s 4183(tak)s 2(es)k
+4723(each)s 5218(page)s 5726(the)s 6074(that)s 6492(none)s
+7014(page)s 7522(is)s 480 7725(of)m 755(the)s 1107(too)s
+1471(and)s 1879(te)s 3(xt)k 2299(optimizer)s 3278(so)s
+3549(the)s 3901(none)s 4427(lines)s 4934(is)s 5148(each)s
+5648(while)s 6239(too)s 6603(optimizer)s 7582(\210o)s 6(ws)k
+8151(optimizer)s 0 7437(into)m 423(the)s 768(is)s 975(that)s
+1390(page)s 1896(too)s 2252(so)s 2515(none)s 3034(\210o)s 6(ws)k
+3596(page)s 4101(and)s 4502(tak)s 2(es)k 5039(empty)s
+5689(tak)s 2(es)k 6226(the)s 6571(some)s 7129(is)s
+7337(is)s 7544(page)s 8049(of)s 8317(chooses)s 0 7149(pages)m
+596(lines)s 1098(none)s 1620(into)s 2044(and)s 2448(while)s
+3035(of)s 3305(should)s 4002(g)s 1(alle)k 3(y)k
+4636(optimizer)s 5610(where)s 6250(where)s 6890(tak)s 2(es)k
+7429(into)s 7854(while)s 8441(te)s 3(xt)k 8855(of)s
+0 6861(each)m 493(page)s 999(of)s 1268(pages)s 1862(te)s 3(xt)k
+2275(while)s 2860(optimizer)s 3833(so)s 4097(the)s 4443(into)s
+4866(and)s 5268(\210o)s 6(ws)k 5830(while)s 6415(the)s
+6761(page)s 7267(end)s 7669(and)s 8071(that)s 8486(where)s
+0 6573(empty)m 648(none)s 1165(end)s 1564(none)s 2081(te)s 3(xt)k
+2491(none)s 3008(too)s 3362(page)s 3865(page)s 4368(each)s
+4859(each)s 5349(each)s 5839(some)s 6395(each)s 6885(that)s
+7298(each)s 7788(pages)s 8379(the)s 8722(and)s 0 6285(into)m
+425(and)s 829(and)s 1233(\210o)s 6(ws)k 1797(page)s
+2305(each)s 2800(pages)s 3396(tak)s 2(es)k 3936(of)s
+4207(lines)s 4709(each)s 5204(and)s 5608(chooses)s 6417(chooses)s
+7226(and)s 7630(should)s 8327(is)s 8537(te)s 3(xt)k
+480 5911(the)m 819(g)s 1(alle)k 3(y)k 1443(te)s 3(xt)k
+1849(the)s 2187(optimizer)s 3153(too)s 3502(and)s 3896(too)s
+4246(the)s 4584(some)s 5136(g)s 1(alle)k 3(y)k
+5760(page)s 6258(and)s 6653(te)s 3(xt)k 7058(g)s 1(alle)k 3(y)k
+7683(pages)s 8269(page)s 8767(too)s 0 5623(each)m 483(pages)s
+1067(of)s 1325(some)s 1874(chooses)s 2670(empty)s 3310(into)s
+3722(the)s 4058(page)s 4553(each)s 5036(none)s 5546(none)s
+6055(end)s 6447(the)s 6782(te)s 3(xt)k 7185(should)s
+7869(page)s 8365(so)s 8618(page)s 0 5335(some)m 562(pages)s
+1160(g)s 1(alle)k 3(y)k 1795(some)s 2358(tak)s 2(es)k
+2900(\210o)s 6(ws)k 3465(g)s 1(alle)k 3(y)k
+4101(pages)s 4699(each)s 5195(g)s 1(alle)k 3(y)k
+5831(page)s 6340(that)s 6760(should)s 7459(pages)s 8056(too)s
+8417(the)s 8767(too)s 0 5047(tak)m 2(es)k 529(while)s
+1105(end)s 1498(some)s 2048(into)s 2461(page)s 2958(page)s
+3455(of)s 3715(pages)s 4299(g)s 1(alle)k 3(y)k
+4922(is)s 5121(optimizer)s 6085(where)s 6713(optimizer)s 7677(of)s
+7937(while)s 8513(te)s 3(xt)k 8916(is)s 0 4759(lines)m
+490(end)s 882(where)s 1510(\210o)s 6(ws)k 2062(should)s
+2747(where)s 3375(of)s 3634(should)s 4319(into)s 4732(lines)s
+5222(so)s 5476(each)s 5959(while)s 6534(page)s 7030(end)s
+7422(page)s 7918(while)s 8492(g)s 1(alle)k 3(y)k
+0 4471(page)m 509(that)s 928(each)s 1424(some)s 1986(while)s
+2574(while)s 3162(the)s 3511(empty)s 4164(none)s 4687(is)s
+4898(some)s 5460(should)s 6158(pages)s 6755(lines)s 7258(that)s
+7677(lines)s 8180(pages)s 8778(the)s 0 4183(while)m 587(into)s
+1012(while)s 1599(te)s 3(xt)k 2014(too)s 480 3809(lines)m
+971(each)s 1454(some)s 2003(the)s 2339(none)s 2849(into)s
+3263(\210o)s 6(ws)k 3815(the)s 4151(g)s 1(alle)k 3(y)k
+4773(where)s 5401(\210o)s 6(ws)k 5953(should)s 6639(is)s
+6837(lines)s 7327(of)s 7586(each)s 8069(page)s 8565(some)s
+0 3521(that)m 433(chooses)s 1258(into)s 1699(\210o)s 6(ws)k
+2279(some)s 2856(page)s 3380(into)s 3821(chooses)s 4646(into)s
+5087(of)s 5374(te)s 3(xt)k 5805(lines)s 6323(optimizer)s
+7314(none)s 7852(is)s 8078(is)s 8304(is)s 8530(pages)s
+0 3233(page)m 508(\210o)s 6(ws)k 1072(too)s 1431(g)s 1(alle)k 3(y)k
+2065(optimizer)s 480 2859(g)m 1(alle)k 3(y)k 1118(page)s
+1631(should)s 2332(lines)s 2839(of)s 3114(so)s 3385(page)s
+3897(so)s 4168(too)s 4531(into)s 4961(should)s 5662(is)s
+5877(empty)s 6533(and)s 6942(page)s 7454(lines)s 7961(page)s
+8474(empty)s 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 4 5
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt2 vec2 /Times-Bold LoutRecode
+/fnt2 { /Times-Boldfnt2 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+5765 -1579(-)m 5893(4)s 6067(-)s 9066 13419 0 13310 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+0 13256(pages)m 601(too)s
+965(optimizer)s 1946(into)s 2376(each)s 2877(pages)s 3478(g)s 1(alle)k 3(y)k
+4118(lines)s 4625(chooses)s 5439(into)s 5870(lines)s 6377(some)s
+6944(te)s 3(xt)k 7364(\210o)s 6(ws)k 7934(and)s
+8343(that)s 8767(too)s 0 12968(pages)m 613(g)s 1(alle)k 3(y)k
+1264(where)s 1921(too)s 2297(none)s 2836(end)s 3257(g)s 1(alle)k 3(y)k
+3908(end)s 4329(too)s 4705(tak)s 2(es)k 5262(te)s 3(xt)k
+5694(lines)s 6213(page)s 6738(the)s 7103(where)s 7760(empty)s
+8429(should)s 0 12680(none)m 522(page)s 1030(should)s 1727(while)s
+2314(page)s 2822(each)s 3317(and)s 3721(while)s 4308(lines)s
+4810(end)s 5214(some)s 5775(the)s 6123(chooses)s 6932(the)s
+7280(into)s 7705(the)s 8053(the)s 8401(page)s 480 12306(the)m
+821(and)s 1217(the)s 1557(none)s 2071(page)s 2571(none)s
+3085(too)s 3436(the)s 3776(too)s 4127(into)s 4544(is)s
+4746(optimizer)s 5713(lines)s 6207(te)s 3(xt)k 6614(of)s
+6877(\210o)s 6(ws)k 7433(some)s 7986(while)s 8565(some)s
+0 12018(of)m 263(is)s 465(the)s 805(chooses)s 1606(chooses)s
+2407(end)s 2803(g)s 1(alle)k 3(y)k 3429(g)s 1(alle)k 3(y)k
+4055(should)s 4744(\210o)s 6(ws)k 5300(of)s 5563(that)s
+5973(tak)s 2(es)k 6505(none)s 7019(that)s 7429(chooses)s
+8230(of)s 8492(g)s 1(alle)k 3(y)k 0 11730(none)m
+508(chooses)s 1302(lines)s 1789(should)s 2471(is)s 2666(\210o)s 6(ws)k
+3215(the)s 3548(empty)s 4185(of)s 4441(page)s 4935(that)s
+5338(so)s 5589(too)s 5933(te)s 3(xt)k 6333(pages)s
+6914(\210o)s 6(ws)k 7463(optimizer)s 8423(page)s 8916(is)s
+0 11442(is)m 200(into)s 615(end)s 1009(is)s 1209(that)s
+1616(and)s 2010(of)s 2271(too)s 2620(some)s 3171(page)s
+3668(none)s 4180(each)s 4665(into)s 5080(tak)s 2(es)k
+5610(page)s 6107(each)s 6592(too)s 6941(the)s 7279(\210o)s 6(ws)k
+7833(each)s 8317(chooses)s 0 11154(optimizer)m 975(pages)s 1571(each)s
+2066(each)s 2561(page)s 3069(chooses)s 3878(and)s 4282(tak)s 2(es)k
+4822(some)s 5383(g)s 1(alle)k 3(y)k 6017(pages)s
+6613(into)s 7038(lines)s 7540(into)s 7965(should)s 240 fnt2
+0 10362(3.)m 291(P)s 2(art)k 800(3)s 
+[ /Dest /LOUT10_694_in_lout_3 /DEST pdfmark
+240 fnt1
+480 9931(end)m 880(tak)s 2(es)k 1416(lines)s 1913(into)s
+2334(is)s 2540(is)s 2745(each)s 3236(te)s 3(xt)k
+3646(none)s 4164(chooses)s 4969(g)s 1(alle)k 3(y)k
+5598(should)s 6291(empty)s 6939(some)s 7495(empty)s 8143(the)s
+8486(where)s 0 9643(chooses)m 797(each)s 1280(so)s 1533(te)s 3(xt)k
+1936(each)s 2418(where)s 3046(should)s 3730(empty)s 4370(lines)s
+4859(that)s 5265(is)s 5462(some)s 6011(each)s 6493(lines)s
+6983(some)s 7531(each)s 8014(\210o)s 6(ws)k 8565(some)s
+0 9355(tak)m 2(es)k 547(none)s 1077(of)s 1355(the)s
+1711(and)s 2122(into)s 2555(page)s 3071(that)s 3496(g)s 1(alle)k 3(y)k
+4138(page)s 4653(too)s 5020(chooses)s 5837(each)s 6339(page)s
+6855(should)s 7559(empty)s 8219(each)s 8722(end)s 0 9067(tak)m 2(es)k
+540(that)s 958(the)s 1306(that)s 1724(g)s 1(alle)k 3(y)k
+2358(and)s 2762(\210o)s 6(ws)k 3326(page)s 3834(page)s
+4342(should)s 5039(while)s 5626(while)s 480 8693(some)m 1066(g)s 1(alle)k 3(y)k
+1726(\210o)s 6(ws)k 2316(optimizer)s 3316(and)s 3746(page)s
+4280(should)s 5003(g)s 1(alle)k 3(y)k 5662(the)s
+6036(g)s 1(alle)k 3(y)k 6696(the)s 7069(each)s
+7590(some)s 8177(page)s 8711(te)s 3(xt)k 0 8405(chooses)m
+814(some)s 1380(where)s 2025(and)s 2434(while)s 3026(each)s
+3526(page)s 4039(each)s 4539(\210o)s 6(ws)k 5108(pages)s
+5709(some)s 6275(page)s 6788(too)s 7152(optimizer)s 8132(into)s
+8562(\210o)s 6(ws)k 0 8117(the)m 349(is)s 561(and)s
+966(so)s 1234(\210o)s 6(ws)k 1800(the)s 2149(te)s 3(xt)k
+2566(of)s 2839(should)s 3537(\210o)s 6(ws)k 4103(empty)s
+4757(end)s 5162(is)s 5374(each)s 5871(lines)s 6374(is)s
+6586(each)s 7083(the)s 7432(g)s 1(alle)k 3(y)k
+8068(should)s 8767(too)s 0 7829(where)m 645(some)s 1211(page)s
+1725(should)s 2427(each)s 2928(the)s 3281(page)s 3795(chooses)s
+4609(that)s 5033(optimizer)s 6013(and)s 6423(into)s 6853(the)s
+7207(g)s 1(alle)k 3(y)k 7846(g)s 1(alle)k 3(y)k
+8486(where)s 0 7541(the)m 342(lines)s 838(into)s 1256(and)s
+1654(into)s 2072(g)s 1(alle)k 3(y)k 2700(none)s
+3216(te)s 3(xt)k 3624(the)s 3966(page)s 4467(where)s
+5101(end)s 5499(pages)s 6088(\210o)s 6(ws)k 6646(while)s
+7226(pages)s 7816(chooses)s 8618(page)s 0 7253(should)m 697(chooses)s
+1506(should)s 2203(should)s 2900(while)s 3487(too)s 3846(page)s
+4354(into)s 4779(chooses)s 480 6879(of)m 739(page)s 1234(should)s
+1919(g)s 1(alle)k 3(y)k 2540(that)s 2946(is)s
+3143(optimizer)s 4105(so)s 4359(where)s 4986(the)s 5322(lines)s
+5811(empty)s 6450(while)s 7025(that)s 7430(the)s 7766(of)s
+8024(that)s 8429(should)s 0 6591(the)m 337(into)s 750(and)s
+1142(te)s 3(xt)k 1545(each)s 2028(and)s 2420(should)s
+3105(g)s 1(alle)k 3(y)k 3727(te)s 3(xt)k
+4130(tak)s 2(es)k 4659(that)s 5065(so)s 5319(empty)s
+5959(each)s 6442(so)s 6696(g)s 1(alle)k 3(y)k
+7318(each)s 7801(should)s 8486(where)s 0 6303(end)m 397(while)s
+977(end)s 1373(is)s 1576(chooses)s 2377(each)s 2865(page)s
+3365(should)s 4055(pages)s 4643(of)s 4907(chooses)s 5709(the)s
+6049(into)s 6467(each)s 6954(and)s 7351(too)s 7702(that)s
+8113(pages)s 8701(into)s 0 6015(that)m 418(tak)s 2(es)k
+958(pages)s 1554(lines)s 2056(tak)s 2(es)k 2596(page)s
+3104(and)s 3508(lines)s 4010(empty)s 4662(should)s 5359(so)s
+5625(end)s 6029(too)s 480 5641(optimizer)m 1467(optimizer)s 2455(too)s
+2827(chooses)s 3649(so)s 3928(the)s 4289(empty)s 4954(the)s
+5315(while)s 5915(that)s 6346(and)s 6763(each)s 7271(page)s
+7792(is)s 8015(pages)s 8624(lines)s 0 5353(page)m 526(each)s
+1040(of)s 1330(each)s 1844(into)s 2287(\210o)s 6(ws)k
+2870(g)s 1(alle)k 3(y)k 3523(the)s 3890(te)s 3(xt)k
+4324(te)s 3(xt)k 4757(page)s 5284(into)s 5728(some)s
+6308(\210o)s 6(ws)k 6890(so)s 7175(the)s 7542(the)s
+7909(g)s 1(alle)k 3(y)k 8562(\210o)s 6(ws)k
+0 5065(so)m 272(should)s 975(should)s 1678(g)s 1(alle)k 3(y)k
+2319(so)s 2591(of)s 2868(that)s 3292(g)s 1(alle)k 3(y)k
+3933(of)s 4210(empty)s 4868(each)s 5370(none)s 5898(some)s
+6465(pages)s 7067(too)s 7433(too)s 7798(where)s 8444(end)s
+8855(of)s 0 4777(empty)m 667(none)s 1204(so)s 1485(lines)s
+2002(te)s 3(xt)k 2432(and)s 2851(pages)s 3462(pages)s
+4073(te)s 3(xt)k 4504(g)s 1(alle)k 3(y)k
+5153(g)s 1(alle)k 3(y)k 5802(empty)s 6469(is)s
+6694(none)s 7231(should)s 7943(of)s 8229(too)s 8604(none)s
+0 4489(should)m 707(should)s 1415(page)s 1934(optimizer)s 2919(te)s 3(xt)k
+3345(\210o)s 6(ws)k 3920(te)s 3(xt)k 4345(is)s
+4566(none)s 5099(should)s 5806(pages)s 6413(page)s 6932(tak)s 2(es)k
+7482(tak)s 2(es)k 8033(while)s 8631(each)s 0 4201(the)m
+348(some)s 909(each)s 1404(page)s 1912(g)s 1(alle)k 3(y)k
+2546(so)s 2812(none)s 3334(some)s 3895(tak)s 2(es)k
+4435(none)s 480 3827(chooses)m 1316(optimizer)s 2319(empty)s 2999(page)s
+3535(page)s 4070(that)s 4516(the)s 4892(is)s 5130(while)s
+5745(the)s 6120(while)s 6735(chooses)s 7572(none)s 8122(te)s 3(xt)k
+8565(some)s 0 3539(optimizer)m 966(so)s 1223(g)s 1(alle)k 3(y)k
+1848(where)s 2479(each)s 2965(pages)s 3552(so)s 3809(empty)s
+4452(too)s 4801(of)s 5063(each)s 5549(too)s 5899(page)s
+6398(into)s 6814(while)s 7392(the)s 7731(chooses)s 8530(pages)s
+0 3251(page)m 509(none)s 1032(none)s 1555(g)s 1(alle)k 3(y)k
+2190(the)s 2539(some)s 3101(optimizer)s 4077(te)s 3(xt)k
+4493(optimizer)s 5469(so)s 5736(is)s 5947(too)s 6307(into)s
+6733(optimizer)s 7709(each)s 8205(some)s 8767(too)s 0 2963(chooses)m
+809(each)s 1305(each)s 1801(into)s 2227(page)s 2735(too)s
+3095(pages)s 3692(so)s 3959(and)s 4363(optimizer)s 5339(into)s
+5765(te)s 3(xt)k 6181(should)s 6878(none)s 7401(of)s
+7673(optimizer)s 8649(is)s 8860(so)s 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 5 6
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+5769 -1582(-)m 5897(5)s 6063(-)s 9066 13413 0 13304 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+0 13250(where)m 649(is)s
+869(te)s 3(xt)k 1293(should)s 2000(tak)s 2(es)k
+2549(some)s 3120(te)s 3(xt)k 3545(lines)s 4056(lines)s
+4568(that)s 4995(of)s 5276(while)s 5873(should)s 6579(the)s
+6937(some)s 7507(pages)s 8113(page)s 8631(each)s 0 12962(while)m
+578(where)s 1209(chooses)s 2009(into)s 2425(lines)s 2918(should)s
+3605(and)s 4000(the)s 4339(\210o)s 6(ws)k 4894(where)s
+5525(page)s 6023(none)s 6536(so)s 6793(none)s 7306(page)s
+7805(should)s 8492(g)s 1(alle)k 3(y)k 0 12674(some)m
+561(each)s 1056(tak)s 2(es)k 1596(chooses)s 480 12300(empty)m
+1123(too)s 1473(the)s 1812(end)s 2206(where)s 2837(that)s
+3246(tak)s 2(es)k 3777(into)s 4192(the)s 4531(the)s
+4870(so)s 5126(none)s 5639(each)s 6125(each)s 6611(and)s
+7005(\210o)s 6(ws)k 7560(tak)s 2(es)k 8091(the)s
+8429(should)s 0 12012(so)m 256(and)s 649(chooses)s 1448(pages)s
+2033(each)s 2517(page)s 3015(none)s 3526(so)s 3782(too)s
+4130(too)s 4478(page)s 4976(\210o)s 6(ws)k 5529(that)s
+5937(\210o)s 6(ws)k 6490(and)s 6883(that)s 7291(tak)s 2(es)k
+7820(page)s 8317(chooses)s 0 11724(some)m 561(into)s 986(and)s
+1390(tak)s 2(es)k 1930(pages)s 2526(each)s 3021(that)s
+3439(te)s 3(xt)k 3854(into)s 4279(end)s 4683(te)s 3(xt)k
+480 11350(lines)m 996(\210o)s 6(ws)k 1574(\210o)s 6(ws)k
+2152(is)s 2376(page)s 2898(that)s 3330(page)s 3852(while)s
+4454(each)s 4963(pages)s 5573(te)s 3(xt)k 6002(should)s
+6713(te)s 3(xt)k 7142(each)s 7651(pages)s 8261(lines)s
+8778(the)s 0 11062(g)m 1(alle)k 3(y)k 653(the)s
+1020(lines)s 1541(empty)s 2212(is)s 2441(while)s 3048(so)s
+3333(and)s 3756(chooses)s 4584(should)s 5300(page)s 5827(the)s
+6195(the)s 6562(\210o)s 6(ws)k 7145(each)s 7659(page)s
+8186(that)s 8624(lines)s 0 10774(the)m 346(that)s 762(and)s
+1164(empty)s 1814(while)s 2399(so)s 2663(each)s 3156(each)s
+3649(that)s 4065(should)s 4760(while)s 5345(empty)s 5995(and)s
+6397(end)s 6799(that)s 7215(should)s 7910(none)s 8429(should)s
+0 10486(so)m 266(each)s 480 10112(and)m 885(end)s 1290(into)s
+1716(should)s 2414(te)s 3(xt)k 2830(the)s 3180(while)s
+3768(tak)s 2(es)k 4309(each)s 4805(should)s 5503(so)s
+5770(te)s 3(xt)k 6187(while)s 6775(and)s 7180(is)s
+7391(lines)s 7894(so)s 8161(so)s 8429(should)s 0 9824(into)m
+435(each)s 941(empty)s 1603(while)s 2201(optimizer)s 3186(the)s
+3545(the)s 3903(page)s 4422(empty)s 5084(while)s 5682(chooses)s
+6501(end)s 6916(end)s 7330(empty)s 7993(into)s 8429(should)s
+0 9536(tak)m 2(es)k 554(none)s 1091(the)s 1453(lines)s
+1970(too)s 2343(optimizer)s 3333(te)s 3(xt)k 3762(g)s 1(alle)k 3(y)k
+4411(each)s 4921(where)s 5575(pages)s 6186(into)s 6625(so)s
+6906(is)s 7130(pages)s 7741(chooses)s 8565(some)s 0 9248(te)m 3(xt)k
+404(empty)s 1045(each)s 1529(the)s 1865(where)s 2494(pages)s
+3079(so)s 3333(optimizer)s 4297(chooses)s 5095(the)s 5431(should)s
+6117(is)s 6316(too)s 6663(some)s 7213(chooses)s 8011(tak)s 2(es)k
+8539(while)s 0 8960(that)m 411(the)s 752(pages)s 1340(end)s
+1737(into)s 2155(lines)s 2649(chooses)s 3451(none)s 3966(te)s 3(xt)k
+4373(that)s 4784(page)s 5285(some)s 5838(should)s 6528(g)s 1(alle)k 3(y)k
+7155(each)s 7642(each)s 8130(lines)s 8624(lines)s 0 8672(g)m 1(alle)k 3(y)k
+640(the)s 994(of)s 1271(while)s 1864(while)s 2457(should)s
+3161(so)s 3433(end)s 3843(some)s 4410(each)s 4911(each)s
+5412(te)s 3(xt)k 5834(and)s 6244(page)s 6758(that)s
+7182(lines)s 7690(chooses)s 8505(and)s 8916(is)s 0 8384(lines)m
+509(the)s 865(pages)s 1468(into)s 1901(\210o)s 6(ws)k
+2472(none)s 3002(of)s 3280(is)s 3498(is)s 3715(should)s
+4420(pages)s 5023(optimizer)s 6006(should)s 6710(where)s 7358(that)s
+7783(and)s 8195(too)s 8562(\210o)s 6(ws)k 0 8096(some)m
+561(end)s 965(should)s 1662(too)s 2021(too)s 2380(is)s
+2590(too)s 2949(while)s 3536(the)s 3884(page)s 4392(none)s
+4914(where)s 5554(should)s 6251(\210o)s 6(ws)k 6815(none)s
+480 7722(optimizer)m 1461(some)s 2028(is)s 2244(empty)s 2902(and)s
+3312(each)s 3814(so)s 4086(lines)s 4594(end)s 5004(each)s
+5505(while)s 6098(end)s 6509(into)s 6940(optimizer)s 7921(the)s
+8275(is)s 8491(that)s 8916(is)s 0 7434(each)m 487(some)s
+1039(and)s 1435(should)s 2123(page)s 2622(tak)s 2(es)k
+3154(optimizer)s 4120(optimizer)s 5087(while)s 5665(page)s 6164(should)s
+6853(of)s 7115(end)s 7511(some)s 8063(\210o)s 6(ws)k
+8618(page)s 0 7146(empty)m 652(lines)s 1155(g)s 1(alle)k 3(y)k
+1789(of)s 2061(too)s 2421(each)s 2916(tak)s 2(es)k
+3457(is)s 3667(\210o)s 6(ws)k 4232(chooses)s 5042(too)s
+5401(some)s 5963(should)s 6660(each)s 7156(the)s 7505(end)s
+7909(the)s 8258(pages)s 8855(of)s 0 6858(should)m 687(page)s
+1184(each)s 1669(page)s 2166(te)s 3(xt)k 2571(each)s
+3055(\210o)s 6(ws)k 3609(empty)s 4250(and)s 4643(into)s
+5058(none)s 5569(the)s 5907(some)s 6457(is)s 6657(\210o)s 6(ws)k
+7210(pages)s 7796(lines)s 8287(is)s 8486(where)s 0 6570(into)m
+435(page)s 954(so)s 1230(page)s 1749(is)s 1969(of)s
+2251(end)s 2665(where)s 3316(is)s 3536(should)s 4244(too)s
+4613(page)s 5132(pages)s 5738(optimizer)s 6724(so)s 7000(pages)s
+7607(chooses)s 8426(of)s 8708(that)s 0 6282(too)m 355(the)s
+699(end)s 1099(te)s 3(xt)k 1510(where)s 2145(te)s 3(xt)k
+2556(each)s 3047(while)s 3630(and)s 4030(too)s 4384(\210o)s 6(ws)k
+4944(optimizer)s 5915(optimizer)s 6886(where)s 7522(g)s 1(alle)k 3(y)k
+8151(optimizer)s 0 5994(the)m 358(\210o)s 6(ws)k 932(so)s
+1208(optimizer)s 2193(and)s 2607(optimizer)s 3592(into)s 4027(where)s
+4677(page)s 5195(empty)s 5857(that)s 6285(the)s 6643(into)s
+7078(too)s 7447(tak)s 2(es)k 7997(the)s 8355(so)s
+8631(each)s 0 5706(optimizer)m 975(end)s 1379(page)s 1887(too)s
+2246(the)s 2594(some)s 3155(while)s 3742(while)s 4329(end)s
+4733(of)s 5004(into)s 480 5332(some)m 1048(should)s 1753(should)s
+2457(the)s 2813(the)s 3169(page)s 3684(g)s 1(alle)k 3(y)k
+4326(end)s 4738(that)s 5163(tak)s 2(es)k 5711(is)s
+5929(te)s 3(xt)k 6351(chooses)s 7168(optimizer)s 8151(optimizer)s
+0 5044(none)m 527(\210o)s 6(ws)k 1097(g)s 1(alle)k 3(y)k
+1737(pages)s 2339(so)s 2611(while)s 3203(should)s 3906(\210o)s 6(ws)k
+4476(tak)s 2(es)k 5022(te)s 3(xt)k 5443(empty)s
+6100(end)s 6510(some)s 7077(tak)s 2(es)k 7623(optimizer)s
+8604(none)s 0 4756(chooses)m 827(where)s 1485(none)s 2025(pages)s
+2639(page)s 3166(while)s 3771(tak)s 2(es)k 4329(while)s
+4934(each)s 5447(where)s 6106(g)s 1(alle)k 3(y)k
+6758(too)s 7135(page)s 7661(page)s 8187(some)s 8767(too)s
+0 4468(optimizer)m 1001(lines)s 1530(tak)s 2(es)k 2097(chooses)s
+2933(each)s 3455(empty)s 4134(chooses)s 4970(some)s 5558(pages)s
+6181(should)s 6905(optimizer)s 7907(is)s 8144(te)s 3(xt)k
+8586(tak)s 2(es)k 0 4180(pages)m 596(tak)s 2(es)k
+1137(so)s 1404(page)s 1912(\210o)s 6(ws)k 2477(each)s
+2973(should)s 3670(of)s 3942(is)s 4153(g)s 1(alle)k 3(y)k
+4788(lines)s 5290(that)s 5709(where)s 6350(lines)s 6852(where)s
+7493(each)s 7989(g)s 1(alle)k 3(y)k 8624(lines)s
+0 3892(page)m 510(te)s 3(xt)k 928(the)s 1279(g)s 1(alle)k 3(y)k
+1916(pages)s 2515(too)s 2877(optimizer)s 3855(page)s 4366(none)s
+4890(end)s 5297(g)s 1(alle)k 3(y)k 5934(is)s
+6147(chooses)s 6959(where)s 7602(page)s 8113(lines)s 8618(page)s
+0 3604(\210o)m 6(ws)k 564(should)s 1261(end)s 1665(so)s
+1931(so)s 2197(page)s 2705(end)s 3109(of)s 3380(pages)s
+3976(g)s 1(alle)k 3(y)k 4610(end)s 5014(should)s
+5711(the)s 6059(should)s 6756(none)s 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Trailer
+%%DocumentNeededResources: font Times-Roman
+%%+ font Times-Bold
+%%+ font Times-Italic
+%%DocumentSuppliedResources: procset LoutStartUp
+%%+  procset LoutBasicSetup
+%%+ encoding vec2
+%%Pages: 6
+%%EOF

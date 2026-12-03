@@ -88,6 +88,7 @@ VAR
   currenty: INTEGER;      (* if so, its y coordinate *)
 
   linkDests: ARRAY linkBuckets OF Dest;
+  linkDestNames: Node;  (* parent of each name in linkDests *)
   linkSources: Node;
 
 (* The word that link links to: poc cannot guard a call's result *)
@@ -231,6 +232,10 @@ PROCEDURE Insert(x: N.Word);
   VAR d, e: Dest; h: INTEGER;
 BEGIN
   NEW(d); d.name := x; d.next := NIL;
+  (* the C links x into its table, so that x keeps a parent and is not
+     disposed of with the object printed; unlinked, x was disposed and
+     its node reused, and LinkCheck missed the name (PLAN.md, Phase 8) *)
+  L.Link(linkDestNames, x);
   h := Hash(x.text^);
   IF linkDests[h] = NIL THEN linkDests[h] := d
   ELSE
@@ -597,6 +602,7 @@ BEGIN
   supplied := L.New(N.acat);
   incgFiles := NIL;
   FOR i := 0 TO linkBuckets - 1 DO linkDests[i] := NIL END;
+  linkDestNames := L.New(N.acat);
   linkSources := L.New(N.acat)
 END PrintInitialize;
 
