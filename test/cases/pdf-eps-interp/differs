@@ -1,0 +1,1 @@
+An EPS file in PDF is run by polout's PostScript interpreter (decision 23); lout's PDF leaves it out, with warning 50.4

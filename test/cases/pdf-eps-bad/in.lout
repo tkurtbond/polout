@@ -1,0 +1,4 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+Bad: @IncludeGraphic bad.eps
+@End @Text

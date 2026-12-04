@@ -48,26 +48,30 @@ stream
 q
 /F0 240 Tf
 0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
-% @DoBackground/LoutPageSet UNIMPLEMENTED
-Q
-q
 1.0 1.0 1.0 rg 1.0 1.0 1.0 RG q
-0 0 m 11900 0 l 11900 16840 l 0 16840 l h
-q 1.0 1.0 1.0 rg 1.0 1.0 1.0 RG f Q 0.00 w S
+q
+1 1 1 rg 1 1 1 RG
+0 0 m 11900 0 l 11900 16840 l 0 16840 l h f
+
+Q
+1 1 1 rg 1 1 1 RG
+0 w
+0 0 m 11900 0 l 11900 16840 l 0 16840 l h S
+
 Q
 q
 1 0 0 1 0.00 16840.00 cm
 q
 1 0 0 1 1417.00 -1417.00 cm
 0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
-% @MargSet/LoutMargSet UNIMPLEMENTED
+
 Q
 
 Q
 q
 1 0 0 1 1417.00 -15423.00 cm
 0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
-% @MargSet/LoutMargSet UNIMPLEMENTED
+
 Q
 q
 1 0 0 1 4178.00 13178.00 cm

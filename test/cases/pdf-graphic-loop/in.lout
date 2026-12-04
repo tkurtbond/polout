@@ -1,0 +1,5 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP
+A graphic that never ends: { "{ } loop" } @Graphic { looping }, one with an operator PostScript lacks: { "1 2 3 frob" } @Graphic { bad }, and after them, text.
+@End @Text

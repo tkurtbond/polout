@@ -1,0 +1,28 @@
+@SysInclude { diag }
+@SysInclude { doc }
+@Doc @Text @Begin
+@CD @Diag {
+A:: @Box { A } |2c B:: @Ellipse { B } |2c C:: @Circle { C }
+//1c
+D:: @Diamond { D } |2c E:: @Square { E } |2c F:: @Polygon sides { 5 } { F }
+//
+@Arrow from { A } to { B }
+@Link from { B } to { C } arrow { both } pathstyle { dashed }
+@Curve from { A } to { E } arrow { yes } label { curved }
+@ACurve from { C } to { F } arrow { yes }
+@Line from { D } to { E } ylabel { y }
+@HVArrow from { D } to { A }
+}
+@CD @Diag { @Tree {
+@Circle A
+@LeftSub { @Circle B }
+@RightSub {
+  @Circle C
+  @LeftSub @Box D
+  @RightSub @Box E
+}
+} }
+@CD @Diag outlinestyle { dotted } paint { lightgrey } {
+@Box { grey } |1c @Isosceles { tri }
+}
+@End @Text

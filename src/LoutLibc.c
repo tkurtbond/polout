@@ -16,10 +16,14 @@
    - z01.c's sscanf of -p's lengths, with C's float, so that the sizes
      are what lout's are.
    - a real rounded to a float's precision, through memory, which on
-     32-bit x86 a real kept in an x87 register has more of (Float).
+     32-bit x86 a real kept in an x87 register has more of (Float), and
+     a longreal to a double's (Double).
    - z48.c's and z50.c's sin and cos, computed as the C computes them,
      in double and rounded to float, so that PDF's printed matrices and
      graphic expressions are lout's.
+   - PostScript's sin, cos, atan, sqrt, exp, ln and log, and its cvs of
+     a real, for LoutPS, computed as ghostscript computes them: in
+     double, rounded to float, and cvs as printf's %g.
 
    A FILE * crosses as an address (SYSTEM.ADDRESS), text as the address
    of a string ending in 0X. Labelled LoutLibc.-<name>.
@@ -77,11 +81,20 @@ int32_t loutlibc_scanfloat(const char *s, length pos, float *f)
 int32_t loutlibc_scanfloatn(const char *s, length pos, float *f)
 	NAME("scanfloatn");
 float loutlibc_float(float x) NAME("float");
+double loutlibc_double(double x) NAME("double");
 float loutlibc_radians(int32_t t) NAME("radians");
 float loutlibc_cos(float a) NAME("cos");
 float loutlibc_sin(float a) NAME("sin");
 float loutlibc_sindeg(float v) NAME("sindeg");
 float loutlibc_cosdeg(float v) NAME("cosdeg");
+float loutlibc_pssin(float d) NAME("pssin");
+float loutlibc_pscos(float d) NAME("pscos");
+float loutlibc_psatan(float num, float den) NAME("psatan");
+float loutlibc_pssqrt(float x) NAME("pssqrt");
+float loutlibc_psexp(float b, float e) NAME("psexp");
+float loutlibc_psln(float x) NAME("psln");
+float loutlibc_pslog(float x) NAME("pslog");
+void loutlibc_psreal(float x, char *buf) NAME("psreal");
 
 intptr_t loutlibc_stdin(void) { return (intptr_t)stdin; }
 intptr_t loutlibc_stdout(void) { return (intptr_t)stdout; }
@@ -263,6 +276,13 @@ float loutlibc_float(float x)
 	return v;
 }
 
+/* x stored as a double and read back, as loutlibc_float */
+double loutlibc_double(double x)
+{
+	volatile double v = x;
+	return v;
+}
+
 /* z50.c's CoordRotate: t degrees in radians, (float) (t*M_PI/180.0) */
 float loutlibc_radians(int32_t t)
 {
@@ -294,4 +314,79 @@ float loutlibc_cosdeg(float d)
 {
 	volatile float v = (float) cos((double) d * M_PI / 180.0);
 	return v;
+}
+
+/* PostScript's sin and cos of degrees, as ghostscript's gs_sin_degrees
+   and gs_cos_degrees: exact at multiples of 90, so that a rotation by
+   them is exact */
+static double sin_degrees(double d)
+{
+	double q = d / 90.0;
+	if (q == floor(q) && fabs(q) < 1e9) {
+		switch (((long) q % 4 + 4) % 4) {
+		case 0: return 0.0;
+		case 1: return 1.0;
+		case 2: return 0.0;
+		default: return -1.0;
+		}
+	}
+	return sin(d * M_PI / 180.0);
+}
+
+float loutlibc_pssin(float d)
+{
+	volatile float v = (float) sin_degrees((double) d);
+	return v;
+}
+
+float loutlibc_pscos(float d)
+{
+	volatile float v = (float) sin_degrees((double) d + 90.0);
+	return v;
+}
+
+/* num den atan: the angle in degrees, from 0 to 360; both 0 is the
+   caller's undefinedresult */
+float loutlibc_psatan(float num, float den)
+{
+	double a = atan2((double) num, (double) den) * 180.0 / M_PI;
+	volatile float v;
+	if (a < 0) a += 360.0;
+	v = (float) a;
+	return v;
+}
+
+float loutlibc_pssqrt(float x)
+{
+	volatile float v = (float) sqrt((double) x);
+	return v;
+}
+
+float loutlibc_psexp(float b, float e)
+{
+	volatile float v = (float) pow((double) b, (double) e);
+	return v;
+}
+
+float loutlibc_psln(float x)
+{
+	volatile float v = (float) log((double) x);
+	return v;
+}
+
+float loutlibc_pslog(float x)
+{
+	volatile float v = (float) log10((double) x);
+	return v;
+}
+
+/* cvs of a real, as ghostscript writes it: %g, with ".0" after it if
+   it has neither a point nor an exponent; buf holds at least 32 */
+void loutlibc_psreal(float x, char *buf)
+{
+	if (x == 0) x = 0;  /* -0 is written as 0, as gs does */
+	snprintf(buf, 32, "%g", (double) x);
+	if (strchr(buf, '.') == NULL && strchr(buf, 'e') == NULL
+	    && strchr(buf, 'n') == NULL && strchr(buf, 'i') == NULL)
+		strcat(buf, ".0");
 }

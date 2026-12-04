@@ -48,26 +48,30 @@ stream
 q
 /F0 240 Tf
 0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
-% @DoBackground/LoutPageSet UNIMPLEMENTED
-Q
-q
 1.0 1.0 1.0 rg 1.0 1.0 1.0 RG q
-0 0 m 11900 0 l 11900 16840 l 0 16840 l h
-q 1.0 1.0 1.0 rg 1.0 1.0 1.0 RG f Q 0.00 w S
+q
+1 1 1 rg 1 1 1 RG
+0 0 m 11900 0 l 11900 16840 l 0 16840 l h f
+
+Q
+1 1 1 rg 1 1 1 RG
+0 w
+0 0 m 11900 0 l 11900 16840 l 0 16840 l h S
+
 Q
 q
 1 0 0 1 0.00 16840.00 cm
 q
 1 0 0 1 1417.00 -1417.00 cm
 0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
-% @MargSet/LoutMargSet UNIMPLEMENTED
+
 Q
 
 Q
 q
 1 0 0 1 1417.00 -15423.00 cm
 0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
-% @MargSet/LoutMargSet UNIMPLEMENTED
+
 Q
 /F0 600 Tf
 BT
@@ -75,10 +79,12 @@ BT
 [(A)]TJ
 574 0 Td
 [(B)]TJ
-506 0 Td
-[(C)]TJ
 ET
 /PCSrgb cs 0 0 0 /P1 scn /PCSrgb CS 0 0 0 /P1 SCN BT
+1 0 0 1 4602 13313 Tm
+[(C)]TJ
+ET
+/PCSrgb cs 0 0 0 /P2 scn /PCSrgb CS 0 0 0 /P2 SCN BT
 1 0 0 1 5132 13313 Tm
 [(D)]TJ
 ET
@@ -87,7 +93,7 @@ Q
 q
 1 0 0 1 1417.00 -15423.00 cm
 0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
-% @MargSet/LoutMargSet UNIMPLEMENTED
+
 Q
 
 Q
@@ -100,9 +106,9 @@ Q
 endstream
 endobj
 5 0 obj
-755
+717
 endobj
-7 0 obj
+8 0 obj
 <<
 /Type /FontDescriptor
 /FontName /Times-Roman
@@ -115,7 +121,7 @@ endobj
 /StemV 80
 >>
 endobj
-8 0 obj
+9 0 obj
 <<
 /Type /Font
 /Subtype /Type1
@@ -140,10 +146,10 @@ endobj
 444 444 444 444 444 444 667 444 444 444 444 444 278 278 278 278
 500 500 500 500 500 500 500 564 500 500 500 500 500 500 500 500
 ]
-/FontDescriptor 7 0 R
+/FontDescriptor 8 0 R
 >>
 endobj
-6 0 obj
+7 0 obj
 <<
 /Type /Pattern
 /PatternType 1
@@ -161,6 +167,24 @@ stream
 
 endstream
 endobj
+6 0 obj
+<<
+/Type /Pattern
+/PatternType 1
+/PaintType 2
+/TilingType 1
+/BBox [ 0 0 240 240 ]
+/XStep 240
+/YStep 240
+/Matrix [ 0.05 0 0 0.05 70.849998 70.849976 ]
+/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>
+/Length 41
+>>
+stream
+BT /F1 1 Tf 200 0 0 200 0 0 Tm (x) Tj ET
+
+endstream
+endobj
 3 0 obj
 <<
 /Type /Page
@@ -169,9 +193,9 @@ endobj
 /Contents 4 0 R
 /Resources
 <<
-/Font << /F0 8 0 R >>
+/Font << /F0 9 0 R >>
 /ColorSpace << /PCSrgb [/Pattern /DeviceRGB] >>
-/Pattern << /P1 6 0 R >>
+/Pattern << /P2 7 0 R /P1 6 0 R >>
 /ProcSet [ /PDF /Text ]
 >>
 >>
@@ -184,13 +208,13 @@ endobj
 /MediaBox [ 0 0 595 842 ]
 >>
 endobj
-9 0 obj
+10 0 obj
 <<
 /Type /Catalog
 /Pages 1 0 R
 >>
 endobj
-10 0 obj
+11 0 obj
 <<
 /Creator (@VERSION@)
 /Producer (@VERSION@)
@@ -198,8 +222,9 @@ endobj
 >>
 endobj
 xref
-0 11
+0 12
 @OFFSET@ 65535 f 
+@OFFSET@ 00000 n 
 @OFFSET@ 00000 n 
 @OFFSET@ 00000 n 
 @OFFSET@ 00000 n 
@@ -212,9 +237,9 @@ xref
 @OFFSET@ 00000 n 
 trailer
 <<
-/Size 11
-/Root 9 0 R
-/Info 10 0 R >>
+/Size 12
+/Root 10 0 R
+/Info 11 0 R >>
 startxref
 @OFFSET@
 %%EOF

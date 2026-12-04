@@ -1,0 +1,2 @@
+polout file "in.lout":
+    3,13: @IncludeGraphic scaled horizontally by factor 0.28 (too wide)

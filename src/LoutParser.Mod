@@ -52,6 +52,8 @@ TYPE
   Node = N.Node;
 
 VAR
+  choice: LS.String;   (* OptimizeCase's back end name being looked for *)
+  elseToo: BOOLEAN;    (* whether "else" is a choice too *)
   crossName: N.Word;  (* the name of the cross reference database *)
   objStack, tokStack: ARRAY maxStack OF Node;
   otop, ttop: INTEGER;
@@ -129,10 +131,10 @@ END ActualName;
    literal words or "else", the choice for this back end, else x *)
 
 PROCEDURE IsChoice(z: Node): BOOLEAN;
-  VAR s, b: LS.String;
+  VAR s: LS.String;
 BEGIN
-  s := Text(z); b := C.BackEndName();
-  RETURN LS.Equal(s^, b^) OR LS.Equal(s^, "else")
+  s := Text(z);
+  RETURN LS.Equal(s^, choice^) OR elseToo & LS.Equal(s^, "else")
 END IsChoice;
 
 PROCEDURE CheckYield(y: Node; VAR resYield: Node; VAR allLiterals: BOOLEAN);
@@ -158,10 +160,11 @@ BEGIN
   END
 END CheckYield;
 
-PROCEDURE OptimizeCase*(x: Node): Node;
-  VAR link, s2, y, resYield, res: Node; allLiterals: BOOLEAN;
+(* the yield of x chosen by choice and elseToo, or NIL if there is
+   none or its choices are not all literal words *)
+PROCEDURE ChosenYield(x: Node): Node;
+  VAR link, s2, y, resYield: Node; allLiterals: BOOLEAN;
 BEGIN
-  ASSERT(x.kind = N.case, broken);
   s2 := L.Child(L.LastDown(x));
   allLiterals := TRUE; resYield := NIL;
   IF s2.kind = N.yield THEN CheckYield(s2, resYield, allLiterals)
@@ -177,7 +180,28 @@ BEGIN
     END
   ELSE allLiterals := FALSE; resYield := NIL
   END;
-  IF allLiterals & (resYield # NIL) THEN
+  IF ~allLiterals THEN resYield := NIL END;
+  RETURN resYield
+END ChosenYield;
+
+(* Under PDF a PostScript choice is preferred where there is one
+   (decision 22): the packages' PostScript graphics are run by LoutPS,
+   and so draw everything their PostScript does, where their PDF
+   branches leave much out. *)
+PROCEDURE OptimizeCase*(x: Node): Node;
+  VAR resYield, res: Node;
+BEGIN
+  ASSERT(x.kind = N.case, broken);
+  resYield := NIL;
+  IF C.backEnd = C.pdf THEN
+    choice := LS.New("PostScript"); elseToo := FALSE;
+    resYield := ChosenYield(x)
+  END;
+  IF resYield = NIL THEN
+    choice := C.BackEndName(); elseToo := TRUE;
+    resYield := ChosenYield(x)
+  END;
+  IF resYield # NIL THEN
     res := L.Child(L.LastDown(resYield));
     L.DeleteLink(L.Up(res));
     L.DisposeObject(x)

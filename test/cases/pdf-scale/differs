@@ -1,0 +1,1 @@
+Upstream bug 82: lout's PDF writes a scale or rotation with two decimals, and leaves out a scale within 1% of 1; polout writes them as its PostScript does, with four, always (PLAN.md)

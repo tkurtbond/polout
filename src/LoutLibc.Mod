@@ -58,11 +58,20 @@ PROCEDURE ["C", "LoutLibc.-scanfloat"] CScanFloat(s: ARRAY OF CHAR;
 PROCEDURE ["C", "LoutLibc.-scanfloatn"] CScanFloatN(s: ARRAY OF CHAR;
   pos: LONGINT; VAR f: REAL): SYSTEM.INT32;
 PROCEDURE ["C", "LoutLibc.-float"] CFloat(x: REAL): REAL;
+PROCEDURE ["C", "LoutLibc.-double"] CDouble(x: LONGREAL): LONGREAL;
 PROCEDURE ["C", "LoutLibc.-radians"] CRadians(t: SYSTEM.INT32): REAL;
 PROCEDURE ["C", "LoutLibc.-cos"] CCos(a: REAL): REAL;
 PROCEDURE ["C", "LoutLibc.-sin"] CSin(a: REAL): REAL;
 PROCEDURE ["C", "LoutLibc.-sindeg"] CSinDeg(d: REAL): REAL;
 PROCEDURE ["C", "LoutLibc.-cosdeg"] CCosDeg(d: REAL): REAL;
+PROCEDURE ["C", "LoutLibc.-pssin"] CPsSin(d: REAL): REAL;
+PROCEDURE ["C", "LoutLibc.-pscos"] CPsCos(d: REAL): REAL;
+PROCEDURE ["C", "LoutLibc.-psatan"] CPsAtan(num, den: REAL): REAL;
+PROCEDURE ["C", "LoutLibc.-pssqrt"] CPsSqrt(x: REAL): REAL;
+PROCEDURE ["C", "LoutLibc.-psexp"] CPsExp(b, e: REAL): REAL;
+PROCEDURE ["C", "LoutLibc.-psln"] CPsLn(x: REAL): REAL;
+PROCEDURE ["C", "LoutLibc.-pslog"] CPsLog(x: REAL): REAL;
+PROCEDURE ["C", "LoutLibc.-psreal"] CPsReal(x: REAL; VAR buf: ARRAY OF CHAR);
 
 PROCEDURE Check(VAR s: ARRAY OF CHAR);
   VAR i: LONGINT;
@@ -334,6 +343,12 @@ PROCEDURE Float*(r: REAL): REAL;
 BEGIN RETURN CFloat(r)
 END Float;
 
+(* Double(r): r, a result of LONGREAL arithmetic, with a double's
+   precision, as Float for REAL *)
+PROCEDURE Double*(r: LONGREAL): LONGREAL;
+BEGIN RETURN CDouble(r)
+END Double;
+
 (* FloatInt(r): the C's (int) of a float result: Int(Float(r)) *)
 PROCEDURE FloatInt*(r: REAL): INTEGER;
 BEGIN RETURN Int(CFloat(r))
@@ -361,5 +376,43 @@ END SinDeg;
 PROCEDURE CosDeg*(d: REAL): REAL;
 BEGIN RETURN CCosDeg(d)
 END CosDeg;
+
+(* PostScript's arithmetic, for LoutPS, as ghostscript computes it: in
+   double, rounded to float. PsSin and PsCos take degrees and are exact
+   at multiples of 90; PsAtan(num, den) is in degrees, 0 to 360 *)
+PROCEDURE PsSin*(d: REAL): REAL;
+BEGIN RETURN CPsSin(d)
+END PsSin;
+
+PROCEDURE PsCos*(d: REAL): REAL;
+BEGIN RETURN CPsCos(d)
+END PsCos;
+
+PROCEDURE PsAtan*(num, den: REAL): REAL;
+BEGIN RETURN CPsAtan(num, den)
+END PsAtan;
+
+PROCEDURE PsSqrt*(x: REAL): REAL;
+BEGIN RETURN CPsSqrt(x)
+END PsSqrt;
+
+PROCEDURE PsExp*(b, e: REAL): REAL;
+BEGIN RETURN CPsExp(b, e)
+END PsExp;
+
+PROCEDURE PsLn*(x: REAL): REAL;
+BEGIN RETURN CPsLn(x)
+END PsLn;
+
+PROCEDURE PsLog*(x: REAL): REAL;
+BEGIN RETURN CPsLog(x)
+END PsLog;
+
+(* PsReal(x, s): x as PostScript's cvs writes a real, which is
+   ghostscript's %g, with ".0" when that has no point or exponent *)
+PROCEDURE PsReal*(x: REAL; VAR s: ARRAY OF CHAR);
+  VAR buf: ARRAY 32 OF CHAR;
+BEGIN CPsReal(x, buf); COPY(buf, s)
+END PsReal;
 
 END LoutLibc.

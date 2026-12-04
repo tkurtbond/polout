@@ -1,0 +1,44 @@
+# fill, in the base's space
+0 0 m 10 0 l 10 5 l h f
+# eofill and a curve
+0 0 m 1 2 3 4 5 6 c f*
+# a colour, written once
+0.5 g 0.5 G
+0 0 m 1 1 l f
+0 0 m 1 0 l f
+# a stroke, scaled evenly
+6 w 1 J
+0 0 m 8 8 l S
+# a stroke, scaled unevenly
+1 0 0 rg 1 0 0 RG
+q
+3 0 0 1 0 0 cm
+1 w 0 J 0 j 10 M [] 0 d
+0 0 m 1 1 l S
+Q
+# a dash
+[3 1] 0 d
+0 0 m 5 0 l S
+# gsave with nothing painted writes no q
+0 0 m 1 0 l 1 1 l f
+# gsave around a fill
+q
+0 0 1 rg 0 0 1 RG
+0 0 m 1 0 l 1 1 l f
+Q
+0 0 m 2 0 l 2 2 l f
+# a clip
+0 0 m 4 0 l 4 4 l W n
+0 0 m 8 8 l S
+# a clip of no path hides what follows
+0 0 0 0 re W n
+0 0 m 1 0 l 1 1 l f
+# cmyk
+0 1 0 0 k 0 1 0 0 K
+0 0 m 1 0 l 1 1 l f
+# solid: solid
+# a colour: bad, a colour, not a pattern
+# an unknown operator: bad, undefined in frob
+# a pattern: pattern, matrix 1.0E+00 0.0E+00 0.0E+00 1.0E+00 0.0E+00 0.0E+00
+0 0 m 5 0 l 5 5 l f
+# a pattern in a pattern: bad, a pattern painted in a pattern

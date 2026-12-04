@@ -445,7 +445,8 @@ PROCEDURE ManifestCase(x, env: Node; VAR style: N.Style; bthr, fthr: Threads;
                        VAR target, crs: Node; ok: BOOLEAN; VAR enclose: Node;
                        fcr: BOOLEAN): Node;
   VAR y, tag, ylink, yield, ytag, zlink, res, z, firsttag, firstres: Node;
-    p: D.Pos; tagText, firstText: LS.String; stop: BOOLEAN;
+    p: D.Pos; tagText, firstText: LS.String; stop, viaBackEnd: BOOLEAN;
+    psRes: Node;
 
   (* whether ytag, a word, chooses its yield *)
   PROCEDURE Chosen(ytag: Node): BOOLEAN;
@@ -459,9 +460,24 @@ PROCEDURE ManifestCase(x, env: Node; VAR style: N.Style; bthr, fthr: Threads;
     RETURN LS.Equal(s^, "else")
   END Chosen;
 
+  (* the PostScript branch's result, if ytag names it *)
+  PROCEDURE NotePostScript(ytag, yield: Node);
+    VAR s: LS.String;
+  BEGIN
+    s := Text(ytag);
+    IF viaBackEnd & (psRes = NIL) & LS.Equal(s^, "PostScript") THEN
+      psRes := L.Child(L.LastDown(yield))
+    END
+  END NotePostScript;
+
 BEGIN
   (* the left parameter, the tag *)
   tag := L.Child(L.Down(x));
+  (* Decision 22: under -PDF, @BackEnd @Case takes its PostScript
+     branch where it has one, since the PDF back end runs the
+     packages' PostScript (PLAN.md, Phase 14.2) *)
+  viaBackEnd := (tag.kind = N.backend) & (C.backEnd = C.pdf);
+  psRes := NIL;
   tag := Manifest(tag, env, style, nbt, nft, ntarget, crs, FALSE, FALSE,
     nenclose, fcr);
   tag := Tidy.ReplaceWithTidy(tag, Tidy.acatTidy);
@@ -484,7 +500,7 @@ BEGIN
   (* res, the case chosen *)
   res := NIL; firsttag := NIL; firstres := NIL;
   ylink := L.Down(y); stop := FALSE;
-  WHILE (ylink # y) & (res = NIL) & ~stop DO
+  WHILE (ylink # y) & ((res = NIL) OR viaBackEnd & (psRes = NIL)) & ~stop DO
     yield := L.Child(ylink);
     IF yield.kind = N.gapObj THEN (* skip it *)
     ELSIF yield.kind # N.yield THEN
@@ -499,7 +515,8 @@ BEGIN
         IF firsttag = NIL THEN
           firsttag := ytag; firstres := L.Child(L.LastDown(yield))
         END;
-        IF Chosen(ytag) THEN res := L.Child(L.LastDown(yield)) END
+        NotePostScript(ytag, yield);
+        IF (res = NIL) & Chosen(ytag) THEN res := L.Child(L.LastDown(yield)) END
       ELSIF ytag.kind = N.acat THEN
         z := ytag; zlink := L.Down(z);
         WHILE zlink # z DO
@@ -512,8 +529,11 @@ BEGIN
             IF firsttag = NIL THEN
               firsttag := ytag; firstres := L.Child(L.LastDown(yield))
             END;
-            IF Chosen(ytag) THEN
-              res := L.Child(L.LastDown(yield)); zlink := z
+            NotePostScript(ytag, yield);
+            IF (res = NIL) & Chosen(ytag) THEN
+              res := L.Child(L.LastDown(yield))
+            END;
+            IF (res # NIL) & ~(viaBackEnd & (psRes = NIL)) THEN zlink := z
             ELSE zlink := L.NextDown(zlink)
             END
           END
@@ -524,6 +544,7 @@ BEGIN
     END;
     ylink := L.NextDown(ylink)
   END;
+  IF psRes # NIL THEN res := psRes END;
   IF res = NIL THEN
     (* the C printed tag as a word when it was not one *)
     IF N.IsWord(tag.kind) THEN tagText := Text(tag)

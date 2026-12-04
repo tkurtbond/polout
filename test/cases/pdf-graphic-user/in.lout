@@ -1,0 +1,18 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP
+A graphic of the user's own:
+@CD { "newpath 0 0 moveto xsize ysize lineto 0 ysize moveto xsize 0 lineto"
+  "4 pt setlinewidth 1 setlinecap 0.2 0.4 0.8 setrgbcolor stroke"
+  "gsave 0.5 setgray 0 0 moveto xsize 2 div 0 rlineto 0 ysize 2 div rlineto closepath fill grestore"
+  "newpath xsize 2 div ysize 2 div 20 pt 0 360 arc closepath"
+  "gsave 1 0 0 setrgbcolor fill grestore stroke"
+  "[6 pt 3 pt] 0 setdash 0 ysize 3 div moveto xsize ysize 3 div lineto stroke" }
+@Graphic { 4c @Wide 3c @High {} }
+@CD { "0 0 moveto xsize 0 rlineto 0 ysize rlineto closepath clip"
+  "1 0.5 0 setrgbcolor 0 0 moveto xsize ysize 2 mul lineto 30 pt setlinewidth stroke" }
+@Graphic { 3c @Wide 2c @High { clipped } }
+@CD { "/Times-Roman findfont 14 pt scalefont setfont"
+  "0 0 moveto (a label) show 45 rotate 10 pt 0 rmoveto (turned) show" }
+@Graphic { 3c @Wide 2c @High {} }
+@End @Text

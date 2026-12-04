@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-12-04: Phases 1 to 13 and 14.1 are done. The research,
+As of 2026-12-04: Phases 1 to 13, 14.1 and 14.2 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -122,7 +122,23 @@ with `make polcase` and marked `differs` (`tools/mkpolcase`), 177 in
 all; the manuals' PDF renders as the reference's, page for page, but
 where polout draws what lout leaves out; passing on atla and the six
 BSD hosts with poc 0.17.0, 2026-12-04.
-Decisions 1–21 are answered.
+Phase 14.2, PDF parity for `@Graphic`, is done (2026-12-04): in
+PDF, a PostScript interpreter (`LoutPS`, with `LoutPDFDevice` turning
+its painting into PDF) runs the prologue, the packages' `.lpg` files,
+every `@Graphic` and EPS files; `@BackEnd @Case` takes its PostScript
+branch under `-PDF` (decision 22); EPS the interpreter can't run goes
+through `gs -sDEVICE=pdfwrite` when gs is on `PATH`, as a form XObject
+(`LoutPDFForm`), else warning 50.4 (decision 23); textures are drawn
+by the interpreter (`LoutPDFTexture` is gone); each page's
+dictionaries are restored at its end, as `pgsave restore` restores
+them; upstream bugs 80 to 82 and `@Outline` are fixed. The slides,
+design and expert manuals' PDF renders as the reference's PostScript,
+page for page, and the User's Guide's but for three pages that
+ghostscript draws a pixel apart (PLAN.md 14.2, step 6). Interpreter
+arithmetic rounds each operation to a float, so that i386's x87 gives
+SSE's results. 193 cases; `make valgrind` clean; passing on atla and
+the six BSD hosts, where the cases that need gs 10.06.0 are skipped.
+Decisions 1–23 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all

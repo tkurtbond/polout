@@ -4,8 +4,8 @@
 The last paragraph is on page @PageOf { last }, in @BackEnd.
 @DP
 @BackEnd @Case {
-  PostScript @Yield { 60c @High {} }
-  else @Yield {}
+  PDF @Yield {}
+  else @Yield { 60c @High {} }
 }
 @DP
 @PageMark { last } Last.

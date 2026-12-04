@@ -72,6 +72,8 @@ TYPE
 
 VAR
   out: LoutIO.File;       (* out_fp *)
+  toText: BOOLEAN;        (* PrintEPSFile writes to epsText, for EPSText *)
+  epsText: LS.Buffer;
   encapsulated: BOOLEAN;
   wordcount: INTEGER;     (* atoms printed since the last newline *)
   pagecount: INTEGER;
@@ -368,6 +370,19 @@ END StripOut;
 PROCEDURE PrintEPSFile(fp: LoutIO.File; pos: LoutDiag.Pos; stripAll: BOOLEAN);
   VAR state, x: INTEGER; count, len, at: LONGINT; buf: Line; ok: BOOLEAN;
 
+  (* the line, to the output or, for EPSText, to epsText, where a 0X,
+     which only binary data has, is a space *)
+  PROCEDURE Copy;
+    VAR k: LONGINT;
+  BEGIN
+    IF ~toText THEN LoutIO.Bytes(out, buf, 0, count)
+    ELSE
+      FOR k := 0 TO count - 1 DO
+        IF buf[k] = 0X THEN LS.Char(epsText, " ") ELSE LS.Char(epsText, buf[k]) END
+      END
+    END
+  END Copy;
+
   PROCEDURE Next(s: INTEGER);
   BEGIN
     IF ReadBinaryLine(fp, buf, count, len) = 0 THEN state := finished
@@ -382,7 +397,7 @@ BEGIN
     IF state = skipping THEN
       IF LS.BeginsWith(buf, "%%DocumentNeededResources:")
         & ~LS.Contains(buf, "(atend)") THEN
-        L.Link(needs, WordFrom(buf, 26));
+        IF ~toText THEN L.Link(needs, WordFrom(buf, 26)) END;
         Next(readingDnr)
       ELSE
         IF LS.BeginsWith(buf, "%%LanguageLevel:") THEN
@@ -396,22 +411,34 @@ BEGIN
           LoutDiag.Error(49, 11, "ignoring Extensions comment in EPS file",
             LoutDiag.warn, pos)
         END;
-        IF ~StripOut(buf, stripAll) THEN LoutIO.Bytes(out, buf, 0, count) END;
+        IF ~StripOut(buf, stripAll) THEN Copy END;
         Next(skipping)
       END
     ELSE (* readingDnr *)
       IF LS.BeginsWith(buf, "%%+") THEN
-        L.Link(needs, WordFrom(buf, 3));
+        IF ~toText THEN L.Link(needs, WordFrom(buf, 3)) END;
         Next(readingDnr)
       ELSE
-        IF ~StripOut(buf, stripAll) THEN LoutIO.Bytes(out, buf, 0, count) END;
+        IF ~StripOut(buf, stripAll) THEN Copy END;
         Next(skipping)
       END
     END
   END;
-  Ln;  (* in case the last line has no line ending *)
+  (* in case the last line has no line ending *)
+  IF toText THEN LS.Char(epsText, 0AX) ELSE Ln END;
   ok := LoutIO.Close(fp)
 END PrintEPSFile;
+
+(* EPSText(fp, pos, b): EPS file fp's PostScript in b, as PrintEPSFile
+   would print it, for the PDF back end's interpreter (PLAN.md, Phase
+   14.2.5); fp closed *)
+PROCEDURE EPSText*(fp: LoutIO.File; pos: LoutDiag.Pos; VAR b: LS.Buffer);
+BEGIN
+  toText := TRUE; LS.Clear(epsText);
+  PrintEPSFile(fp, pos, FALSE);
+  toText := FALSE;
+  LS.Clear(b); LS.Append(b, epsText.s^); LS.Clear(epsText)
+END EPSText;
 
 (* PS_FindBoundingBox(fp, pos, &llx, &lly, &urx, &ury): whether EPS file
    fp, if not NIL, has a bounding box, which is then in llx etc., else
@@ -653,6 +680,269 @@ BEGIN
   Ln
 END PrintMapping;
 
+(* A line of b *)
+PROCEDURE BP(VAR b: LS.Buffer; s: ARRAY OF CHAR);
+BEGIN LS.Append(b, s); LS.Char(b, 0AX)
+END BP;
+
+PROCEDURE BUnit(VAR b: LS.Buffer; name: ARRAY OF CHAR; n: INTEGER);
+BEGIN
+  LS.Char(b, "/"); LS.Append(b, name); LS.Append(b, " { "); LS.Int(b, n);
+  BP(b, " mul } bind def")
+END BUnit;
+
+(* StartUp(b): the prologue's procset, LoutStartUp, in b: the
+   procedures Lout's PostScript calls. The PDF back end runs it too,
+   in LoutPS, before any @Graphic's PostScript (PLAN.md, Phase 14.2). *)
+PROCEDURE StartUp*(VAR b: LS.Buffer);
+BEGIN
+  LS.Clear(b);
+  BP(b, "/cp_x 0 def");
+  BP(b, "/cp_y 0 def");
+  BP(b, "/louts 0 def");
+  BP(b, "/loutv 0 def");
+  BP(b, "/loutf 0 def");
+  BP(b, "/ymark 0 def");
+  BP(b, "/xmark 0 def");
+  BP(b, "/ysize 0 def");
+  BP(b, "/xsize 0 def");
+  BP(b, "/save_cp { currentpoint /cp_y exch def /cp_x exch def } bind def");
+  BP(b, "/restore_cp { cp_x cp_y moveto } bind def");
+  BP(b, "/outline { gsave 1 1 1 setrgbcolor dup show save_cp");
+  BP(b, "  grestore true charpath stroke restore_cp } bind def");
+  BP(b, "/m  { 3 1 roll moveto show } bind def");
+  BP(b, "/mo { 3 1 roll moveto outline } bind def");
+  BP(b, "/s  { exch currentpoint exch pop moveto show } bind def");
+  BP(b, "/so { exch currentpoint exch pop moveto outline } bind def");
+  BP(b, "/k  { exch neg 0 rmoveto show } bind def");
+  BP(b, "/ko { exch neg 0 rmoveto outline } bind def");
+  BP(b, "/r  { exch 0 rmoveto show } bind def");
+  BP(b, "/ro { exch 0 rmoveto outline } bind def");
+  BP(b, "/c  { gsave 3 1 roll rmoveto show grestore } bind def");
+  BP(b, "/co { gsave 3 1 roll rmoveto outline grestore } bind def");
+  BP(b, "/ul { gsave setlinewidth dup 3 1 roll");
+  BP(b, "      moveto lineto stroke grestore } bind def");
+  BUnit(b, "in", N.in);
+  BUnit(b, "cm", N.cm);
+  BUnit(b, "pt", N.pt);
+  BUnit(b, "em", N.em);
+  BP(b, "/sp { louts mul } def");
+  BP(b, "/vs { loutv mul } def");
+  BP(b, "/ft { loutf mul } def");
+  BP(b, "/dg {           } def");
+  LS.Char(b, 0AX);
+  BP(b, "/LoutGraphic {");
+  BP(b, "  /louts exch def");
+  BP(b, "  /loutv exch def");
+  BP(b, "  /loutf exch def");
+  BP(b, "  /ymark exch def");
+  BP(b, "  /xmark exch def");
+  BP(b, "  /ysize exch def");
+  BP(b, "  /xsize exch def");
+  BP(b, "} def");
+  LS.Char(b, 0AX);
+  BP(b, "/LoutGr2 { gsave translate LoutGraphic gsave } def");
+  LS.Char(b, 0AX);
+  (* print definition used by Lout output to recode fonts *)
+  (* adapted from PostScript Language Reference Manual (2nd Ed), p. 275 *)
+  (* usage: /<fullname> <encodingvector> /<originalname> LoutRecode - *)
+  BP(b, "/LoutFont");
+  BP(b, "{ findfont exch scalefont setfont");
+  BP(b, "} bind def");
+  LS.Char(b, 0AX);
+  BP(b, "/LoutRecode {");
+  BP(b, "  { findfont dup length dict begin");
+  BP(b, "    {1 index /FID ne {def} {pop pop} ifelse} forall");
+  BP(b, "    /Encoding exch def");
+  BP(b, "    currentdict end definefont pop");
+  BP(b, "  }");
+  BP(b, "  stopped pop");
+  BP(b, "} bind def");
+  LS.Char(b, 0AX);
+  (* print definitions used by Lout output when including EPSF files *)
+  (* copied from PostScript Language Reference Manual (2nd Ed.), p. 726 *)
+  (* but then revised to follow Adobe's Technical Note #5144 *)
+  BP(b, "/PreEPSF_state 0 def");
+  BP(b, "/dict_stack 0 def");
+  BP(b, "/ops_count 0 def");
+  BP(b, "/LoutStartEPSF { % prepare for EPSF inclusion");
+  BP(b, "  /PreEPSF_state save def");
+  BP(b, "  /dict_stack countdictstack def");
+  BP(b, "  /ops_count count 1 sub def");
+  BP(b, "  20 dict begin");
+  BP(b, "  /showpage {} def");
+  BP(b, "  0 setgray 0 setlinecap");
+  BP(b, "  1 setlinewidth 0 setlinejoin");
+  BP(b, "  10 setmiterlimit [] 0 setdash newpath");
+  BP(b, "  /languagelevel where");
+  BP(b, "  { pop languagelevel");
+  BP(b, "    1 ne");
+  BP(b, "    { false setstrokeadjust false setoverprint");
+  BP(b, "    } if");
+  BP(b, "  } if");
+  BP(b, "} bind def");
+  LS.Char(b, 0AX);
+  BP(b, "/LoutEPSFCleanUp { % clean up after EPSF inclusion");
+  BP(b, "  count ops_count sub { pop } repeat");
+  BP(b, "  countdictstack dict_stack sub { end } repeat");
+  BP(b, "  PreEPSF_state restore");
+  BP(b, "} bind def");
+  LS.Char(b, 0AX);
+  (* print textures definitions - see Expert's Guide for explanation *)
+  BP(b, "% Find current texture (may be null)");
+  BP(b, "% - LoutCurrentP p");
+  BP(b, "/LoutCurrentP");
+  BP(b, "{");
+  BP(b, "  currentcolorspace");
+  BP(b, "  0 get /Pattern eq");
+  BP(b, "  {");
+  BP(b, "    [ currentcolor ]");
+  BP(b, "    dup length 1 sub get");
+  BP(b, "  }");
+  BP(b, "  {");
+  BP(b, "    null");
+  BP(b, "  } ifelse");
+  BP(b, "} def");
+  LS.Char(b, 0AX);
+  BP(b, "% Find current color and color space");
+  BP(b, "% - LoutCurrentCCS c cs");
+  BP(b, "/LoutCurrentCCS");
+  BP(b, "{");
+  BP(b, "  LoutCurrentP dup null eq");
+  BP(b, "  {");
+  BP(b, "    pop [ currentcolor ]");
+  BP(b, "    currentcolorspace");
+  BP(b, "  }");
+  BP(b, "  {");
+  BP(b, "    dup");
+  BP(b, "    /UnderlyingColor get");
+  BP(b, "    exch /UnderlyingColorSpace get");
+  BP(b, "  } ifelse");
+  BP(b, "} def");
+  LS.Char(b, 0AX);
+  BP(b, "% Install c, cs, and (a copy of) p into graphics state");
+  BP(b, "% c cs p LoutSetCCSP -");
+  BP(b, "/LoutSetCCSP");
+  BP(b, "{");
+  BP(b, "  dup null eq");
+  BP(b, "  {");
+  BP(b, "    pop setcolorspace");
+  BP(b, "    aload pop setcolor");
+  BP(b, "  }");
+  BP(b, "  {");
+  BP(b, "    % copy pattern dictionary");
+  BP(b, "    12 dict copy");
+  LS.Char(b, 0AX);
+  BP(b, "    % record cs and c in p");
+  BP(b, "    dup /UnderlyingColorSpace 3 index");
+  BP(b, "    put");
+  BP(b, "    dup /UnderlyingColor 4 index");
+  BP(b, "    put");
+  LS.Char(b, 0AX);
+  BP(b, "    % do setcolorspace and setcolor");
+  BP(b, "    dup /PaintType get 1 eq");
+  BP(b, "    {");
+  BP(b, "      [ /Pattern ] setcolorspace");
+  BP(b, "      setcolor");
+  BP(b, "      pop pop");
+  BP(b, "    }");
+  BP(b, "    {");
+  BP(b, "      [ /Pattern");
+  BP(b, "      4 -1 roll");
+  BP(b, "      ] setcolorspace");
+  BP(b, "      exch aload length 1 add");
+  BP(b, "      -1 roll");
+  BP(b, "      setcolor");
+  BP(b, "    } ifelse");
+  BP(b, "  } ifelse");
+  BP(b, "} bind def");
+  LS.Char(b, 0AX);
+  BP(b, "% num LoutSetGray -");
+  BP(b, "/LoutSetGray");
+  BP(b, "{");
+  BP(b, "  [ 2 1 roll ]");
+  BP(b, "  [ /DeviceGray ]");
+  BP(b, "  LoutCurrentP");
+  BP(b, "  LoutSetCCSP");
+  BP(b, "} bind def");
+  LS.Char(b, 0AX);
+  BP(b, "% r g b LoutSetRGBColor -");
+  BP(b, "/LoutSetRGBColor");
+  BP(b, "{");
+  BP(b, "  [ 4 1 roll ]");
+  BP(b, "  [ /DeviceRGB ]");
+  BP(b, "  LoutCurrentP");
+  BP(b, "  LoutSetCCSP");
+  BP(b, "} bind def");
+  LS.Char(b, 0AX);
+  BP(b, "% h s b LoutSetHSBColor -");
+  BP(b, "/LoutSetHSBColor");
+  BP(b, "{");
+  BP(b, "  gsave sethsbcolor");
+  BP(b, "  currentrgbcolor grestore");
+  BP(b, "  LoutSetRGBColor");
+  BP(b, "} bind def");
+  LS.Char(b, 0AX);
+  BP(b, "% c m y k LoutSetRGBColor -");
+  BP(b, "/LoutSetCMYKColor");
+  BP(b, "{");
+  BP(b, "  [ 5 1 roll ]");
+  BP(b, "  [ /DeviceCMYK ]");
+  BP(b, "  LoutCurrentP");
+  BP(b, "  LoutSetCCSP");
+  BP(b, "} bind def");
+  LS.Char(b, 0AX);
+  BP(b, "% p LoutSetTexture -");
+  BP(b, "/LoutSetTexture");
+  BP(b, "{");
+  IF C.useTexture THEN
+    BP(b, "  LoutCurrentCCS");
+    BP(b, "  3 -1 roll");
+    BP(b, "  LoutSetCCSP")
+  ELSE
+    BP(b, "  pop % textures not used")
+  END;
+  BP(b, "} bind def");
+  LS.Char(b, 0AX);
+  BP(b, "% <scale > <scalex> <scaley> <rotate> <hshift> <vshift>");
+  BP(b, "% <painttype> <bbox> <xstep> <ystep> <paintproc> LoutMakeTexture p");
+  BP(b, "/LoutMakeTexture");
+  BP(b, "{");
+  BP(b, "  12 dict begin");
+  BP(b, "  /PaintProc exch def");
+  BP(b, "  /YStep exch def");
+  BP(b, "  /XStep exch def");
+  BP(b, "  /BBox exch def");
+  BP(b, "  /PaintType exch def");
+  BP(b, "  /PatternType 1 def");
+  BP(b, "  /TilingType 1 def");
+  BP(b, "  currentdict end");
+  BP(b, "  7 1 roll");
+  BP(b, "  matrix translate");
+  BP(b, "  5 1 roll");
+  BP(b, "  matrix rotate");
+  BP(b, "  4 1 roll");
+  BP(b, "  matrix scale");
+  BP(b, "  exch dup matrix scale");
+  BP(b, "  matrix concatmatrix");
+  BP(b, "  matrix concatmatrix");
+  BP(b, "  matrix concatmatrix");
+  BP(b, "  /makepattern where");
+  BP(b, "  {");
+  BP(b, "    pop makepattern");
+  BP(b, "  }");
+  BP(b, "  {");
+  BP(b, "    pop pop null");
+  BP(b, "  } ifelse");
+  BP(b, "} bind def");
+  LS.Char(b, 0AX);
+  BP(b, "/LoutTextureSolid");
+  BP(b, "{");
+  BP(b, "  null");
+  BP(b, "  LoutSetTexture");
+  BP(b, "} bind def")
+END StartUp;
+
 (* The PostScript prologue, augmented with each @PrependGraphic or
    @SysPrependGraphic file, a form for each @IncludeGraphicRepeated
    file, the encodings, and the first page's setup *)
@@ -661,7 +951,7 @@ PROCEDURE (b: BackEnd) PrintBeforeFirstPage*(h, v: INTEGER;
   VAR media: ARRAY 12 OF CHAR; time, name: LS.String; fnum, n: INTEGER;
     fp: LoutIO.File; line: LS.Buffer; pos: LoutDiag.Pos; ok, cp: BOOLEAN;
     link: Node; x, full: N.Word; llx, lly, urx, ury: INTEGER;
-    size: LONGINT;
+    size: LONGINT; sb: LS.Buffer;
 BEGIN
   time := Time.TimeString();
 
@@ -689,251 +979,7 @@ BEGIN
   END;
 
   S("%%BeginResource: procset "); P(startUpResource);
-  P("/cp_x 0 def");
-  P("/cp_y 0 def");
-  P("/louts 0 def");
-  P("/loutv 0 def");
-  P("/loutf 0 def");
-  P("/ymark 0 def");
-  P("/xmark 0 def");
-  P("/ysize 0 def");
-  P("/xsize 0 def");
-  P("/save_cp { currentpoint /cp_y exch def /cp_x exch def } bind def");
-  P("/restore_cp { cp_x cp_y moveto } bind def");
-  P("/outline { gsave 1 1 1 setrgbcolor dup show save_cp");
-  P("  grestore true charpath stroke restore_cp } bind def");
-  P("/m  { 3 1 roll moveto show } bind def");
-  P("/mo { 3 1 roll moveto outline } bind def");
-  P("/s  { exch currentpoint exch pop moveto show } bind def");
-  P("/so { exch currentpoint exch pop moveto outline } bind def");
-  P("/k  { exch neg 0 rmoveto show } bind def");
-  P("/ko { exch neg 0 rmoveto outline } bind def");
-  P("/r  { exch 0 rmoveto show } bind def");
-  P("/ro { exch 0 rmoveto outline } bind def");
-  P("/c  { gsave 3 1 roll rmoveto show grestore } bind def");
-  P("/co { gsave 3 1 roll rmoveto outline grestore } bind def");
-  P("/ul { gsave setlinewidth dup 3 1 roll");
-  P("      moveto lineto stroke grestore } bind def");
-  Unit("in", N.in);
-  Unit("cm", N.cm);
-  Unit("pt", N.pt);
-  Unit("em", N.em);
-  P("/sp { louts mul } def");
-  P("/vs { loutv mul } def");
-  P("/ft { loutf mul } def");
-  P("/dg {           } def");
-  Ln;
-  P("/LoutGraphic {");
-  P("  /louts exch def");
-  P("  /loutv exch def");
-  P("  /loutf exch def");
-  P("  /ymark exch def");
-  P("  /xmark exch def");
-  P("  /ysize exch def");
-  P("  /xsize exch def");
-  P("} def");
-  Ln;
-  P("/LoutGr2 { gsave translate LoutGraphic gsave } def");
-  Ln;
-  (* print definition used by Lout output to recode fonts *)
-  (* adapted from PostScript Language Reference Manual (2nd Ed), p. 275 *)
-  (* usage: /<fullname> <encodingvector> /<originalname> LoutRecode - *)
-  P("/LoutFont");
-  P("{ findfont exch scalefont setfont");
-  P("} bind def");
-  Ln;
-  P("/LoutRecode {");
-  P("  { findfont dup length dict begin");
-  P("    {1 index /FID ne {def} {pop pop} ifelse} forall");
-  P("    /Encoding exch def");
-  P("    currentdict end definefont pop");
-  P("  }");
-  P("  stopped pop");
-  P("} bind def");
-  Ln;
-  (* print definitions used by Lout output when including EPSF files *)
-  (* copied from PostScript Language Reference Manual (2nd Ed.), p. 726 *)
-  (* but then revised to follow Adobe's Technical Note #5144 *)
-  P("/PreEPSF_state 0 def");
-  P("/dict_stack 0 def");
-  P("/ops_count 0 def");
-  P("/LoutStartEPSF { % prepare for EPSF inclusion");
-  P("  /PreEPSF_state save def");
-  P("  /dict_stack countdictstack def");
-  P("  /ops_count count 1 sub def");
-  P("  20 dict begin");
-  P("  /showpage {} def");
-  P("  0 setgray 0 setlinecap");
-  P("  1 setlinewidth 0 setlinejoin");
-  P("  10 setmiterlimit [] 0 setdash newpath");
-  P("  /languagelevel where");
-  P("  { pop languagelevel");
-  P("    1 ne");
-  P("    { false setstrokeadjust false setoverprint");
-  P("    } if");
-  P("  } if");
-  P("} bind def");
-  Ln;
-  P("/LoutEPSFCleanUp { % clean up after EPSF inclusion");
-  P("  count ops_count sub { pop } repeat");
-  P("  countdictstack dict_stack sub { end } repeat");
-  P("  PreEPSF_state restore");
-  P("} bind def");
-  Ln;
-  (* print textures definitions - see Expert's Guide for explanation *)
-  P("% Find current texture (may be null)");
-  P("% - LoutCurrentP p");
-  P("/LoutCurrentP");
-  P("{");
-  P("  currentcolorspace");
-  P("  0 get /Pattern eq");
-  P("  {");
-  P("    [ currentcolor ]");
-  P("    dup length 1 sub get");
-  P("  }");
-  P("  {");
-  P("    null");
-  P("  } ifelse");
-  P("} def");
-  Ln;
-  P("% Find current color and color space");
-  P("% - LoutCurrentCCS c cs");
-  P("/LoutCurrentCCS");
-  P("{");
-  P("  LoutCurrentP dup null eq");
-  P("  {");
-  P("    pop [ currentcolor ]");
-  P("    currentcolorspace");
-  P("  }");
-  P("  {");
-  P("    dup");
-  P("    /UnderlyingColor get");
-  P("    exch /UnderlyingColorSpace get");
-  P("  } ifelse");
-  P("} def");
-  Ln;
-  P("% Install c, cs, and (a copy of) p into graphics state");
-  P("% c cs p LoutSetCCSP -");
-  P("/LoutSetCCSP");
-  P("{");
-  P("  dup null eq");
-  P("  {");
-  P("    pop setcolorspace");
-  P("    aload pop setcolor");
-  P("  }");
-  P("  {");
-  P("    % copy pattern dictionary");
-  P("    12 dict copy");
-  Ln;
-  P("    % record cs and c in p");
-  P("    dup /UnderlyingColorSpace 3 index");
-  P("    put");
-  P("    dup /UnderlyingColor 4 index");
-  P("    put");
-  Ln;
-  P("    % do setcolorspace and setcolor");
-  P("    dup /PaintType get 1 eq");
-  P("    {");
-  P("      [ /Pattern ] setcolorspace");
-  P("      setcolor");
-  P("      pop pop");
-  P("    }");
-  P("    {");
-  P("      [ /Pattern");
-  P("      4 -1 roll");
-  P("      ] setcolorspace");
-  P("      exch aload length 1 add");
-  P("      -1 roll");
-  P("      setcolor");
-  P("    } ifelse");
-  P("  } ifelse");
-  P("} bind def");
-  Ln;
-  P("% num LoutSetGray -");
-  P("/LoutSetGray");
-  P("{");
-  P("  [ 2 1 roll ]");
-  P("  [ /DeviceGray ]");
-  P("  LoutCurrentP");
-  P("  LoutSetCCSP");
-  P("} bind def");
-  Ln;
-  P("% r g b LoutSetRGBColor -");
-  P("/LoutSetRGBColor");
-  P("{");
-  P("  [ 4 1 roll ]");
-  P("  [ /DeviceRGB ]");
-  P("  LoutCurrentP");
-  P("  LoutSetCCSP");
-  P("} bind def");
-  Ln;
-  P("% h s b LoutSetHSBColor -");
-  P("/LoutSetHSBColor");
-  P("{");
-  P("  gsave sethsbcolor");
-  P("  currentrgbcolor grestore");
-  P("  LoutSetRGBColor");
-  P("} bind def");
-  Ln;
-  P("% c m y k LoutSetRGBColor -");
-  P("/LoutSetCMYKColor");
-  P("{");
-  P("  [ 5 1 roll ]");
-  P("  [ /DeviceCMYK ]");
-  P("  LoutCurrentP");
-  P("  LoutSetCCSP");
-  P("} bind def");
-  Ln;
-  P("% p LoutSetTexture -");
-  P("/LoutSetTexture");
-  P("{");
-  IF C.useTexture THEN
-    P("  LoutCurrentCCS");
-    P("  3 -1 roll");
-    P("  LoutSetCCSP")
-  ELSE
-    P("  pop % textures not used")
-  END;
-  P("} bind def");
-  Ln;
-  P("% <scale > <scalex> <scaley> <rotate> <hshift> <vshift>");
-  P("% <painttype> <bbox> <xstep> <ystep> <paintproc> LoutMakeTexture p");
-  P("/LoutMakeTexture");
-  P("{");
-  P("  12 dict begin");
-  P("  /PaintProc exch def");
-  P("  /YStep exch def");
-  P("  /XStep exch def");
-  P("  /BBox exch def");
-  P("  /PaintType exch def");
-  P("  /PatternType 1 def");
-  P("  /TilingType 1 def");
-  P("  currentdict end");
-  P("  7 1 roll");
-  P("  matrix translate");
-  P("  5 1 roll");
-  P("  matrix rotate");
-  P("  4 1 roll");
-  P("  matrix scale");
-  P("  exch dup matrix scale");
-  P("  matrix concatmatrix");
-  P("  matrix concatmatrix");
-  P("  matrix concatmatrix");
-  P("  /makepattern where");
-  P("  {");
-  P("    pop makepattern");
-  P("  }");
-  P("  {");
-  P("    pop pop null");
-  P("  } ifelse");
-  P("} bind def");
-  Ln;
-  P("/LoutTextureSolid");
-  P("{");
-  P("  null");
-  P("  LoutSetTexture");
-  P("} bind def")
-;
+  StartUp(sb); LoutIO.String(out, sb.s^);
 
   (* PostScript forms, if needed *)
   IF incgFiles # NIL THEN
@@ -1465,6 +1511,7 @@ BEGIN
 END New;
 
 BEGIN
+  toText := FALSE;
   H.IncGRepeated := IncGRepeated;
   H.IncGraphicBBox := IncGraphicBBox
 END LoutPostScript.

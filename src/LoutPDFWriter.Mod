@@ -40,7 +40,7 @@ MODULE LoutPDFWriter;
    GNU General Public License for more details (COPYING). *)
 
 IMPORT LoutIO, LoutLibc, LS := LoutStrings, LoutDiag, C := LoutCommand,
-  Time := LoutTime, LoutDeflate, Img := LoutPDFImage;
+  Time := LoutTime, LoutDeflate, Img := LoutPDFImage, Form := LoutPDFForm;
 
 CONST
   Broken = 105;      (* halt: a structure not as an operation needs *)
@@ -112,11 +112,14 @@ TYPE
     key, pdfName: LS.String;  (* the file's full name; "/Im<n>" *)
     obj, smaskObj: LONGINT;   (* smaskObj 0 if none *)
     img: Img.Image;           (* NIL once written *)
+    isForm: BOOLEAN;          (* gs's page of an EPS file, not an image *)
+    form: Form.Form;          (* NIL once written *)
+    x, y: REAL;               (* the form's f.x and f.y *)
     onPage: BOOLEAN
   END;
 
   (* A texture's tiling pattern (PLAN.md, Phase 14.1.5), made by
-     LoutPDFTexture from the PostScript of coltex's @TextureCommand:
+     LoutPDFDevice from the PostScript of coltex's @TextureCommand:
      its matrix is the one LoutMakeTexture makes, from the pattern's
      space to the space of the moment it is set in, as makepattern
      takes it; content is its PDF content stream, and font the
@@ -261,6 +264,13 @@ END U;
 PROCEDURE F(VAR b: LS.Buffer; r: REAL);
 BEGIN LS.Fixed(b, r, 2)
 END F;
+
+(* F4(b, r): r as %.4f, as the PostScript back end writes a scale; the
+   C's PDF wrote scale and rotation factors as %.2f, so that a 0.9492
+   @Scale became 0.95 (PLAN.md, upstream bug 82) *)
+PROCEDURE F4(VAR b: LS.Buffer; r: REAL);
+BEGIN LS.Fixed(b, r, 4)
+END F4;
 
 PROCEDURE At(VAR s: ARRAY OF CHAR; i: LONGINT): CHAR;
 BEGIN
@@ -414,6 +424,29 @@ BEGIN
   RETURN e
 END FindFont;
 
+(* ActualName(short): the PostScript name of the font whose short name
+   ("fnt1") is short, or NIL, for LoutPDFDevice's findfont *)
+PROCEDURE ActualName*(short: ARRAY OF CHAR): LS.String;
+  VAR e: FontEntry;
+BEGIN
+  e := FindFont(short);
+  IF e = NIL THEN RETURN NIL ELSE RETURN e.actual END
+END ActualName;
+
+(* FontByName(psName): the resource name ("/F<n>") of the font whose
+   PostScript name is psName, used on this page: Lout's entry for it if
+   it has one, else a new one, with no encoding of Lout's; for the
+   PostScript of @Graphic, which names fonts so (LoutPDFDevice) *)
+PROCEDURE FontByName*(psName: ARRAY OF CHAR): LS.String;
+  VAR e: FontEntry;
+BEGIN
+  e := fonts;
+  WHILE (e # NIL) & ~LS.Equal(e.actual^, psName) DO e := e.next END;
+  IF e = NIL THEN AddFont(psName, psName, "", NIL); e := fonts END;
+  e.inUse := TRUE; usesFonts := TRUE;
+  RETURN e.pdfName
+END FontByName;
+
 (* A REAL as PDF has it: whole, or with one or two decimals *)
 PROCEDURE RealNum(VAR b: LS.Buffer; r: REAL);
 BEGIN
@@ -531,11 +564,29 @@ BEGIN
   END
 END FlushBuffer;
 
+(* Mark: the page marked, as a drawing of LoutPDFDevice's marks it, so
+   that the q ... Q around it is kept *)
+PROCEDURE Mark*;
+BEGIN FlushBuffer; hasGraphics := TRUE
+END Mark;
+
+(* GetCTM(m): the ctm, from Lout's coordinates now to the page's
+   default space, for LoutPDFDevice *)
+PROCEDURE GetCTM*(VAR m: ARRAY OF REAL);
+  VAR i: INTEGER;
+BEGIN FOR i := 0 TO 5 DO m[i] := ctm[i] END
+END GetCTM;
+
 (* PDFPage_End: the stream ended; its length *)
 PROCEDURE End(): LONGINT;
   VAR len: LONGINT;
 BEGIN
   IF buffering THEN LS.Clear(buffer); FlushBuffer END;
+  (* text still open is closed here: the C leaves it to the next write,
+     so a page whose last mark is text, with no Q after it, ended in
+     the middle of a string (upstream bug 80) *)
+  IF tjPending THEN tjPending := FALSE; StreamLit(")]TJ|") END;
+  IF etPending THEN etPending := FALSE; StreamLit("ET|"); valid := FALSE END;
   IF compressing THEN LoutDeflate.End; Lit("|") END;
   ASSERT(contents # 0, Broken);
   len := count - start;
@@ -692,14 +743,22 @@ END Close;
 
 (* Transformations *)
 
+(* x * a + y * b + c, each operation's result rounded to a float, as
+   LoutPS's FAdd and the rest: on 32-bit x86 the x87 keeps the partial
+   results with more precision, which moved points by 0.001 there *)
+PROCEDURE Affine(x, a, y, b, c: REAL): REAL;
+BEGIN
+  RETURN LoutLibc.Float(LoutLibc.Float(LoutLibc.Float(x * a) + LoutLibc.Float(y * b)) + c)
+END Affine;
+
 (* ctm := [a b c d e f] x ctm, as cm does *)
 PROCEDURE Concat(a, b, c, d, e, f: REAL);
   VAR m: ARRAY 6 OF REAL;
 BEGIN
-  m[0] := a * ctm[0] + b * ctm[2]; m[1] := a * ctm[1] + b * ctm[3];
-  m[2] := c * ctm[0] + d * ctm[2]; m[3] := c * ctm[1] + d * ctm[3];
-  m[4] := e * ctm[0] + f * ctm[2] + ctm[4];
-  m[5] := e * ctm[1] + f * ctm[3] + ctm[5];
+  m[0] := Affine(a, ctm[0], b, ctm[2], 0); m[1] := Affine(a, ctm[1], b, ctm[3], 0);
+  m[2] := Affine(c, ctm[0], d, ctm[2], 0); m[3] := Affine(c, ctm[1], d, ctm[3], 0);
+  m[4] := Affine(e, ctm[0], f, ctm[2], ctm[4]);
+  m[5] := Affine(e, ctm[1], f, ctm[3], ctm[5]);
   ctm := m
 END Concat;
 
@@ -711,21 +770,21 @@ BEGIN
   x[0] := llx; y[0] := lly; x[1] := urx; y[1] := lly;
   x[2] := urx; y[2] := ury; x[3] := llx; y[3] := ury;
   FOR i := 0 TO 3 DO
-    px := x[i] * ctm[0] + y[i] * ctm[2] + ctm[4];
-    py := x[i] * ctm[1] + y[i] * ctm[3] + ctm[5];
+    px := Affine(x[i], ctm[0], y[i], ctm[2], ctm[4]);
+    py := Affine(x[i], ctm[1], y[i], ctm[3], ctm[5]);
     IF (i = 0) OR (px < x0) THEN x0 := px END;
     IF (i = 0) OR (px > x1) THEN x1 := px END;
     IF (i = 0) OR (py < y0) THEN y0 := py END;
     IF (i = 0) OR (py > y1) THEN y1 := py END
   END;
-  llx := SHORT(ENTIER(x0 + 0.5)); lly := SHORT(ENTIER(y0 + 0.5));
-  urx := SHORT(ENTIER(x1 + 0.5)); ury := SHORT(ENTIER(y1 + 0.5))
+  llx := SHORT(ENTIER(LoutLibc.Float(x0 + 0.5))); lly := SHORT(ENTIER(LoutLibc.Float(y0 + 0.5)));
+  urx := SHORT(ENTIER(LoutLibc.Float(x1 + 0.5))); ury := SHORT(ENTIER(LoutLibc.Float(y1 + 0.5)))
 END UserRect;
 
 PROCEDURE Scale*(h, v: REAL);
   VAR b: LS.Buffer;
 BEGIN
-  LS.Clear(b); F(b, h); LS.Append(b, " 0 0 "); F(b, v); L(b, " 0 0 cm|");
+  LS.Clear(b); F4(b, h); LS.Append(b, " 0 0 "); F4(b, v); L(b, " 0 0 cm|");
   Write(b.s^);
   Concat(h, 0, 0, v, 0, 0);
   hScale := LoutLibc.Float(hScale * h); vScale := LoutLibc.Float(vScale * v)
@@ -735,8 +794,8 @@ PROCEDURE Rotate*(radians: REAL);
   VAR b: LS.Buffer; c, s: REAL;
 BEGIN
   c := LoutLibc.Cos(radians); s := LoutLibc.Sin(radians);
-  LS.Clear(b); F(b, c); LS.Char(b, " "); F(b, s); LS.Char(b, " ");
-  F(b, -s); LS.Char(b, " "); F(b, c); L(b, " 0 0 cm|");
+  LS.Clear(b); F4(b, c); LS.Char(b, " "); F4(b, s); LS.Char(b, " ");
+  F4(b, -s); LS.Char(b, " "); F4(b, c); L(b, " 0 0 cm|");
   Write(b.s^);
   Concat(c, s, -s, c, 0, 0)
 END Rotate;
@@ -749,6 +808,13 @@ BEGIN
   ELSE WriteLit("1 0 0 -1 0 0 cm|"); Concat(1, 0, 0, -1, 0, 0)
   END
 END Mirror;
+
+(* Transform(m, text): text, LoutPDFDevice's cm of m, written, and the
+   ctm moved by m with it, so that what the page writes next, and the Q
+   that ends it, know where they are *)
+PROCEDURE Transform*(VAR m: ARRAY OF REAL; text: ARRAY OF CHAR);
+BEGIN Write(text); Concat(m[0], m[1], m[2], m[3], m[4], m[5])
+END Transform;
 
 PROCEDURE Translate*(dh, dv: REAL);
   VAR b: LS.Buffer;
@@ -1206,8 +1272,16 @@ END FindImage;
 (* KnownImage(key): whether the image of file key has been drawn
    before, so that it need not be read again *)
 PROCEDURE KnownImage*(key: ARRAY OF CHAR): BOOLEAN;
-BEGIN RETURN FindImage(key) # NIL
+  VAR e: ImageEntry;
+BEGIN e := FindImage(key); RETURN (e # NIL) & ~e.isForm
 END KnownImage;
+
+(* KnownForm(key): whether gs's form of EPS file key has been drawn
+   before, so that gs need not run again *)
+PROCEDURE KnownForm*(key: ARRAY OF CHAR): BOOLEAN;
+  VAR e: ImageEntry;
+BEGIN e := FindImage(key); RETURN (e # NIL) & e.isForm
+END KnownForm;
 
 (* DrawImage(key, img, w, h): the image of file key, img (NIL if
    KnownImage(key)), drawn w by h from the origin of the moment *)
@@ -1222,7 +1296,7 @@ BEGIN
     LS.Clear(b); LS.Append(b, "/Im"); U(b, imageCount); e.pdfName := LS.Result(b);
     e.obj := New();
     IF img.smask # NIL THEN e.smaskObj := New() ELSE e.smaskObj := 0 END;
-    e.img := img;
+    e.img := img; e.isForm := FALSE; e.form := NIL;
     IF img.version > version THEN version := img.version END;
     e.next := images; images := e
   END;
@@ -1232,6 +1306,54 @@ BEGIN
   LS.Append(b, e.pdfName^); L(b, " Do|Q|");
   Write(b.s^)
 END DrawImage;
+
+(* DrawForm(key, f): gs's form of EPS file key, f (NIL if
+   KnownForm(key)), drawn with its origin at f.x f.y from the origin of
+   the moment (PLAN.md, Phase 14.2.5). Its objects are numbered now
+   and written as an image's are. *)
+PROCEDURE DrawForm*(key: ARRAY OF CHAR; f: Form.Form);
+  VAR e: ImageEntry; b: LS.Buffer; i: LONGINT;
+BEGIN
+  e := FindImage(key);
+  IF e = NIL THEN
+    ASSERT(f # NIL, Broken);
+    NEW(e); e.key := LS.New(key);
+    INC(imageCount);
+    LS.Clear(b); LS.Append(b, "/Im"); U(b, imageCount); e.pdfName := LS.Result(b);
+    e.obj := New(); e.smaskObj := 0; e.img := NIL;
+    e.isForm := TRUE; e.form := f; e.x := f.x; e.y := f.y;
+    FOR i := 0 TO f.count - 1 DO Form.Map(f, i, New()) END;
+    IF f.version > version THEN version := f.version END;
+    e.next := images; images := e
+  END;
+  ASSERT(e.isForm, Broken);
+  e.onPage := TRUE; usesImages := TRUE;
+  FlushBuffer;  (* a mark *)
+  LS.Clear(b); L(b, "q|1 0 0 1 "); LS.Fixed(b, e.x, 4); LS.Char(b, " "); LS.Fixed(b, e.y, 4);
+  L(b, " cm|");
+  LS.Append(b, e.pdfName^); L(b, " Do|Q|");
+  Write(b.s^)
+END DrawForm;
+
+(* gs's form f, as object n, and the objects it refers to *)
+PROCEDURE WriteFormObjs(n: LONGINT; f: Form.Form);
+  VAR b: LS.Buffer; i, pos, len: LONGINT;
+BEGIN
+  FOR i := 0 TO f.count - 1 DO
+    Form.Object(f, i, b, pos, len);
+    WriteObj(Form.Number(f, i)); Put(b);
+    IF len >= 0 THEN
+      Lit("|stream|"); LoutIO.Bytes(out, f.pdf^, pos, len); INC(count, len);
+      Lit("|endstream")
+    END;
+    Lit("|endobj|")
+  END;
+  Form.Head(f, b);
+  WriteObj(n); Put(b);
+  Lit("|stream|"); LoutIO.Bytes(out, f.pdf^, f.dataPos, f.dataLen);
+  INC(count, f.dataLen);
+  Lit("|endstream|endobj|")
+END WriteFormObjs;
 
 (* An image XObject, as object n; smask the object of its soft mask,
    or 0 *)
@@ -1260,7 +1382,10 @@ PROCEDURE WriteImages;
 BEGIN
   e := images;
   WHILE e # NIL DO
-    IF e.onPage & (e.img # NIL) THEN
+    IF e.onPage & (e.form # NIL) THEN
+      WriteFormObjs(e.obj, e.form);
+      e.form := NIL  (* gs's file no longer needed *)
+    ELSIF e.onPage & (e.img # NIL) THEN
       IF e.smaskObj # 0 THEN WriteImageObj(e.smaskObj, e.img.smask, 0) END;
       WriteImageObj(e.obj, e.img, e.smaskObj);
       e.img := NIL  (* its data no longer needed *)
@@ -1309,12 +1434,12 @@ PROCEDURE SetPattern*(p: Pattern; space: INTEGER; VAR comps: ARRAY OF REAL;
   VAR e: PatternEntry; m: ARRAY 6 OF REAL; b, c: LS.Buffer; i: INTEGER;
 BEGIN
   (* p's matrix, then the ctm, as makepattern takes the CTM *)
-  m[0] := p.matrix[0] * ctm[0] + p.matrix[1] * ctm[2];
-  m[1] := p.matrix[0] * ctm[1] + p.matrix[1] * ctm[3];
-  m[2] := p.matrix[2] * ctm[0] + p.matrix[3] * ctm[2];
-  m[3] := p.matrix[2] * ctm[1] + p.matrix[3] * ctm[3];
-  m[4] := p.matrix[4] * ctm[0] + p.matrix[5] * ctm[2] + ctm[4];
-  m[5] := p.matrix[4] * ctm[1] + p.matrix[5] * ctm[3] + ctm[5];
+  m[0] := Affine(p.matrix[0], ctm[0], p.matrix[1], ctm[2], 0);
+  m[1] := Affine(p.matrix[0], ctm[1], p.matrix[1], ctm[3], 0);
+  m[2] := Affine(p.matrix[2], ctm[0], p.matrix[3], ctm[2], 0);
+  m[3] := Affine(p.matrix[2], ctm[1], p.matrix[3], ctm[3], 0);
+  m[4] := Affine(p.matrix[4], ctm[0], p.matrix[5], ctm[2], ctm[4]);
+  m[5] := Affine(p.matrix[4], ctm[1], p.matrix[5], ctm[3], ctm[5]);
   e := patterns;
   WHILE (e # NIL) & ~SamePattern(e, p, m) DO e := e.next END;
   IF e = NIL THEN

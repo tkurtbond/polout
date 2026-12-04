@@ -55,6 +55,11 @@ difference not listed here is a bug (PLAN.md, decision 2).
   of another paragraph or file, or 1,1. polout gives the paragraph's
   position, or the galley's. Test: `plain-lines-deleted`, where lout
   gives three lines of one paragraph three positions.
+- **A scaled `@IncludeGraphic` is named so** (PLAN.md, upstream bug
+  81). lout's warning 13.7, "... scaled horizontally by factor ...
+  (too wide)", names `@SysIncludeGraphic` for `@IncludeGraphic` as
+  well; polout names the keyword used. Test: the case
+  `incgraphic-too-wide`.
 
 ## Reading Lout
 
@@ -318,8 +323,22 @@ difference not listed here is a bug (PLAN.md, decision 2).
 - **Degrees in PDF graphics** (PLAN.md, upstream bug 66). The
   library's `d` (degrees) is `__mul(__loutd, x)` in PDF, and lout
   doesn't know `__loutd`, so an angle in a graphic stops it with error
-  48.33, as the pie package's does. polout's `__loutd` is 1, as
-  PostScript's `dg` is. Test: `pdf-degrees`.
+  48.33. polout's `__loutd` is 1, as PostScript's `dg` is. (In
+  polout the library's `d` is PostScript's `dg` in PDF too, by the
+  rule that the PostScript branch is taken, below, so only a graphic
+  that writes `__loutd` itself reaches it.) Test: `pdf-degrees`.
+- **A page's last text is closed** (PLAN.md, upstream bug 80). lout
+  closes text (`)]TJ`, `ET`) only when it next writes to the page, so
+  a page whose last mark is text, with no `Q` after it, as an object
+  printed without a document's page setup, ends in the middle of a
+  string, and viewers show it blank. polout closes it at the page's
+  end. Test: `pdf-baselinemark` (differs).
+- **Scales are kept in PDF** (PLAN.md, upstream bug 82). lout's PDF
+  leaves out a scale within 1% of 1, and writes scale and rotation
+  factors with two decimals, so a scaled object is drawn up to 1%
+  larger or smaller than the room Lout gave it. polout writes every
+  scale, and both kinds of factor with four decimals, as PostScript
+  does. Test: `pdf-scale`.
 - **PDF does what lout's PDF leaves out** (PLAN.md, decision 19 and
   Phase 14.1), always, with no option to turn it off:
   - `@HMirror` and `@VMirror` mirror in PDF, where lout prints the
@@ -341,12 +360,55 @@ difference not listed here is a bug (PLAN.md, decision 2).
     `pdf-images`, `pdf-images-bad`, `ps-images`.
   - Textures draw in PDF, as tiling patterns, where lout draws every
     texture solid. New warning 50.9 for a texture whose PostScript
-    the PDF back end can't evaluate (an operator it lacks, or
-    coltex's string texture in a font the document has not loaded),
-    which is then drawn solid. A `@Box` (bsf) with `paint` and
+    the PDF back end can't evaluate (an error in its PostScript, or a
+    colour where a pattern should be, as `"1 setgray"`), which is
+    then drawn solid. A `@Box` (bsf) with `paint` and
     `texture` stays solid in PDF, as data/ asks. `-t` draws them
     solid. Tests: `pdf-textures`, `pdf-textures-bad`,
     `pdf-textures-off`.
+- **PDF draws `@Graphic` and EPS files** (PLAN.md, decisions 22 and
+  23 and Phase 14.2), where lout's PDF leaves out every graphic not
+  written in its own PDF graphic language, and refuses EPS:
+  - **PostScript branches.** Under `-PDF`, a `@BackEnd @Case` takes its
+    `PostScript` branch when it has one. A `PDF` branch is taken only
+    when there is no `PostScript` one. So the packages (bsf, `@Diag`,
+    `@Graph`, `@Fig`, `@Pie`, `@Tab`, equations) lay out and draw in
+    PDF as in PostScript, and the library's own PDF branches, which
+    leave drawings out and break pages otherwise, are not used. data/
+    is unchanged.
+  - **PostScript is run.** The PDF back end runs PostScript, as a
+    printer would: z49's prologue, each `@PrependGraphic` and
+    `@SysPrependGraphic` file, and the text of each `@Graphic`. The
+    painting is written as PDF operators. One PostScript state lasts
+    each page, as in PostScript, and what a page defines is undone at
+    its end, as `pgsave restore` undoes it. A `@Graphic` whose text
+    holds `__` is lout's PDF graphic language, and is written into the
+    page as lout writes it.
+  - **New warnings.** 50.10, "@Graphic not drawn in full, as PDF
+    cannot (...)", is for a graphic that fails, draws what PDF can't
+    draw, or runs too long; it is given once for each `@Graphic`.
+    50.11, "@PrependGraphic file ... not run in full, as PDF cannot
+    (...)", is the same for a prepended file. In lout's PDF a prepended
+    file is never read.
+  - **EPS.** `@IncludeGraphic` of an EPS file is run by the same
+    interpreter, and what it can't run (an image, say) is made a
+    PDF form by `gs -sDEVICE=pdfwrite -dEPSCrop`, when gs is on PATH
+    and `-S` is not given. gs clips to the file's
+    `%%HiResBoundingBox` when it has one, so a stroke past that box
+    is cut where PostScript draws it whole. Otherwise warning 50.4,
+    as in lout, now ends with the reasons, such as "(undefined in
+    image; no gs to run)".
+  - **Textures in a string.** coltex's string texture in a font with
+    metrics, which 14.1 drew solid, is drawn.
+  - **`@Outline`** outlines its words in PDF, as in PostScript
+    (stroked in the colour, filled white); lout's PDF ignores it and
+    shows them plainly. Test: `pdf-outline`.
+
+  Tests: the `pdf-graphic-` cases (bsf, diag, graph, fig, pie, tab,
+  eq, user, loop), `pdf-eps-interp`, `pdf-eps-gs` and `pdf-eps-bad`
+  (the last two only where gs is the version that made them),
+  `pdf-outline`, `pdf-page-restore`, `pdf-images`, `pdf-textures-bad`, and the manuals' PDF, rendered
+  beside their PostScript (`tools/rendercompare`).
 
 ## Filters
 

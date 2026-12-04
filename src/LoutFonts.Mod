@@ -1615,7 +1615,7 @@ END FaceNames;
    of s shown from the origin in the font whose PostScript name is
    psName, at size, from the metrics of the first of its sizes loaded,
    and the width s advances by; FALSE if no size of it is loaded. For
-   the string texture in PDF (LoutPDFTexture), where PostScript has
+   the string texture in PDF (LoutPDFDevice), where PostScript has
    charpath and pathbbox *)
 PROCEDURE InkBox*(psName, s: ARRAY OF CHAR; size: INTEGER;
     VAR llx, lly, urx, ury, adv: INTEGER): BOOLEAN;

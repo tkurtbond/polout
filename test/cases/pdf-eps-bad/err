@@ -1,0 +1,2 @@
+polout file "in.lout":
+     3,6: cannot include EPS file in PDF output; EPS file bad.eps ignored (undefined in nosuchoperator; gs failed)

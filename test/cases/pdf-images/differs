@@ -1,1 +1,3 @@
 PDF: JPEG and PNG images for @IncludeGraphic, each kind, one object for a file drawn often, and a file of neither kind (PLAN.md, Phase 14.1.4)
+PDF: @Graphic's PostScript drawn by polout's interpreter, the page background among it (PLAN.md, Phase 14.2)
+PDF: the file of neither kind is EPS, and is drawn by polout's interpreter, not refused (PLAN.md, Phase 14.2, decision 23)

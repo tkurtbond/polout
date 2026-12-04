@@ -1,0 +1,23 @@
+@SysInclude { fig }
+@SysInclude { doc }
+@Doc @Text @Begin
+@CD @Fig {
+@Box margin { 0.3c } { box }
+||1c
+@Ellipse linestyle { dashed } { ellipse }
+||1c
+@Circle paint { lightgrey } { c }
+||1c
+@Square linewidth { 2 pt } { s }
+||1c
+@Polygon sides { 6 } angle { 30 dg } { hex }
+//1c
+@Arrow 2c @Wide {}
+||1c
+@Line linestyle { dotted } 2c @Wide 1c @High {}
+||1c
+@Figure shape { 0 0 xsize ysize [] xsize 0 [0 0] 0 ysize } 2c @Wide 1c @High {}
+||1c
+@Box paint { grey } linestyle { noline } 1c @Wide 1c @High {}
+}
+@End @Text

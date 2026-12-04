@@ -1,0 +1,105 @@
+ok   - 1 2 add 5 3 sub 4 6 mul
+ok   - 2147483647 1 add
+ok   - 7 2 div 1 4 div 6 3 div
+ok   - 7 -2 mod -7 2 mod -7 2 idiv 7 2 idiv
+ok   - 2.5 round -2.5 round 2.5 floor -2.5 ceiling -2.7 truncate 3 round
+ok   - 90 sin 90 cos 180 cos 270 sin 30 sin
+ok   - 1 2 atan 0 1 atan -1 0 atan
+ok   - 16 sqrt 2 sqrt 2 10 exp 100 log 1 ln
+ok   - 5 neg -3 abs 2.5 neg
+ok   - rand rand
+ok   - rand pop 1 srand rand rrand
+ok   - 16#ff 8#17 2#101 36#z
+ok   - 1.5e2 1. .5 -.5e1 +3 1E1
+ok   - 1 3 div 1e10 0.00001 100000.0 1000000.0
+ok   - 0 -1 mul 0.0 -1 mul
+ok   - 3 2 bitshift -8 -1 bitshift 12 10 and 12 10 or 12 10 xor 5 not
+ok   - 1 0 div
+ok   - 0 0 atan
+ok   - (abc) /abc eq 1 1.0 eq (a) (b) lt 2 1 gt 1 2 ne
+ok   - true false and true false or true not
+ok   - /a type /a type xcheck 1 type 1.0 type (x) type [] type
+ok   - 1 2 3 3 1 roll
+ok   - 1 2 3 3 -1 roll
+ok   - 1 2 exch dup 2 index
+ok   - 1 2 3 2 copy count
+ok   - mark 1 2 counttomark
+ok   - 1 mark 2 3 cleartomark
+ok   - [1 2 3] length [1 [2]] 1 get 0 get
+ok   - pop
+ok   - 0 1 1 4 {add} for
+ok   - 0 0 0.5 1 {add} for
+ok   - 0 3 {1 add} repeat
+ok   - 0 {1 add dup 5 eq {exit} if} loop
+ok   - true {1} {2} ifelse false {3} if
+ok   - 0 [1 2 3] {add} forall 0 (ab) {add} forall
+ok   - {1 0 div} stopped
+ok   - {1 2} stopped
+ok   - {stop} stopped {exit} loop
+ok   - (1 2 add) cvx exec
+ok   - foo
+ok   - /f {f} def f
+ok   - errordict begin /undefined {pop 42} def end foo
+ok   - $error /errorname get
+ok   - {1 0 div} stopped pop pop pop $error /command get $error /errorname get
+ok   - /x 5 def x x mul
+ok   - << /a 1 (b) 2 >> dup /a get exch /b get
+ok   - 5 dict maxlength 5 dict length
+ok   - /d 1 dict def d /k 3 put d /k known d /z known
+ok   - /q 1 def 5 dict begin /q 2 store end q
+ok   - /q where {pop 1} {0} ifelse
+ok   - /d 2 dict def d 1.0 (one) put d 1 get
+ok   - /p {add} bind def 1 2 p /p load 0 get type
+ok   - 1 dict dup /a 1 put dup /a undef length
+ok   - /a 1 def save /a 2 def /b 3 def restore a /b where
+ok   - /a 1 def save currentdict /a undef restore a
+ok   - save 1 dict dup /k 5 put exch restore /k get
+ok   - save save exch restore restore
+ok   - /a 1 def save /a 2 def save /a 3 def exch restore pop a
+ok   - (hello) 1 3 getinterval
+ok   - 3 4 string cvs 1.5 10 string cvs /n 5 string cvs
+ok   - (a.b) (.) search
+ok   - (a.b) (a) anchorsearch (x) (y) search
+ok   - (a\(b\)c\101\n) length (a(b)c) length <41 42> (AB) eq
+ok   - (12) cvi (3.5) cvr (2.7) cvi -2.7 cvi (x) cvn
+ok   - 255 16 3 string cvrs
+ok   - (abc) dup 0 88 put
+ok   - /s (abcde) def s 1 (XY) putinterval s
+ok   - [1 2] aload pop 3 2 array astore
+ok   - matrix currentmatrix
+ok   - 10 20 translate 0 0 transform
+ok   - 2 3 scale 1 1 transform 4 6 itransform
+ok   - 90 rotate 1 0 transform
+ok   - 10 0 matrix translate 2 2 matrix scale matrix concatmatrix
+ok   - [2 0 0 4 10 20] matrix invertmatrix
+ok   - gsave 5 5 translate grestore 0 0 transform
+ok   - newpath 0 0 moveto 10 0 lineto 10 5 lineto pathbbox
+ok   - newpath 0 0 10 0 90 arc currentpoint
+ok   - newpath 1 1 moveto 2 3 rlineto currentpoint closepath currentpoint
+ok   - newpath 0 0 lineto
+ok   - 2 2 scale newpath 1 1 moveto currentpoint
+ok   - newpath 0 0 moveto 0 10 10 10 5 arct currentpoint
+ok   - newpath 0 0 moveto 1 0 lineto 1 1 lineto closepath 0 {pop pop 1 add} {pop pop 1 add} {6 {pop} repeat} {1 add} pathforall
+ok   - newpath 0 0 moveto 1 1 lineto stroke 0 0 1 1 rectfill
+ok   - stroke and rectfill reach the device
+ok   - 1 0 0 0 setcmykcolor currentrgbcolor
+ok   - 0.5 setgray currentgray currentrgbcolor
+ok   - 0 1 1 sethsbcolor currentrgbcolor
+ok   - /DeviceRGB setcolorspace 0.1 0.2 0.3 setcolor currentcolor
+ok   - [/Pattern /DeviceGray] setcolorspace currentcolorspace 0 get
+ok   - [/Pattern [/DeviceRGB]] setcolorspace currentcolorspace 0 get
+ok   - << /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 1 1] /XStep 1 /YStep 1 /PaintProc {pop} >> matrix makepattern /Implementation known
+ok   - /Times-Roman findfont 10 scalefont setfont (ab) stringwidth
+ok   - /Times-Roman findfont dup /FontName get exch /FontMatrix get
+ok   - /Times-Roman findfont 10 scalefont setfont 0 0 moveto (ab) show currentpoint
+ok   - /Times-Roman findfont 10 scalefont setfont newpath 0 0 moveto (ab) true charpath pathbbox
+ok   - /F /Times-Roman findfont definefont pop /F findfont /FontName get
+ok   - a loop without end is ended
+ok   - z49's prologue, LoutStartUp
+ok   - its procedures
+ok   - bsf.lpg
+ok   - diagf.lpg
+ok   - figf.lpg
+ok   - graphf.lpg
+ok   - pief.lpg
+ok   - tabf.lpg

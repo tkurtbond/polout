@@ -1,0 +1,5 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+Plain, then @Outline { outlined words }, then
+{ red @Colour @Outline { red outline } } and plain again.
+@End @Text

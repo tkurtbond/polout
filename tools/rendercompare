@@ -1,0 +1,101 @@
+#!/bin/sh
+# rendercompare REFDIR BINDIR OUTDIR DIR ARGS...
+#
+# The oracle of PLAN.md's Phase 14.2: polout's PDF should draw what
+# the reference's PostScript of the same source draws. Runs the
+# reference (REFDIR/lout ARGS, PostScript) and polout (BINDIR/polout
+# -PDF ARGS), each in its own copy of DIR ("@DOC@" at its start stands
+# for upstream's doc/, as in tools/compare), so that cross references
+# settle as ARGS's -r says; renders both with ghostscript at RES dots
+# an inch (72 by default) in grey; and compares them page by page with
+# ImageMagick, counting the pixels that differ by more than FUZZ (25%
+# by default, so that anti-aliasing and gs's snapping of PostScript
+# patterns to the device, PLAN.md 14.1.5, are not counted). Both are
+# blurred by a pixel first, and a page counts as differing only when
+# more than LIMIT (30 by default) pixels do: PDF's positions are
+# rounded otherwise than PostScript's, so that a glyph or rule can land
+# a pixel over, which is not a difference (on the slides, 2026-12-04,
+# such pages counted 0.4 to 17 and a missing drawing 800 and more).
+#
+# Leaves in OUTDIR ref/ and polout/ (the runs, out.ps or out.pdf, err,
+# and the pages as p-NNNN.png) and, for each page that differs,
+# d-NNNN.png, the difference to look at. Prints a line for each such
+# page, then "same - DIR" or "DIFF - DIR", and exits 1 if they differ.
+
+if [ $# -lt 4 ]; then
+  echo "usage: rendercompare REFDIR BINDIR OUTDIR DIR ARGS..." >&2
+  exit 2
+fi
+refdir=$1 bindir=$2 outdir=$3 dir=$4
+shift 4
+# absolute, since the runs are made in the copies
+refdir=$(cd "$refdir" && pwd) || exit 2
+bindir=$(cd "$bindir" && pwd) || exit 2
+doc=${LOUTDOC:-/usr/local/sw/src/doctools/lout-2023_06_19/doc}
+res=${RES:-72}
+fuzz=${FUZZ:-25%}
+limit=${LIMIT:-30}
+case $dir in @DOC@*) dir=$doc${dir#@DOC@} ;; esac
+[ -d "$dir" ] || { echo "rendercompare: no directory $dir" >&2; exit 2; }
+for t in gs compare magick; do
+  command -v $t > /dev/null || { echo "rendercompare: no $t" >&2; exit 2; }
+done
+
+# Each side starts afresh, so that nothing an earlier run left counts.
+for side in ref polout; do
+  chmod -R u+w "$outdir/$side" 2>/dev/null
+  rm -rf "${outdir:?}/$side"
+  mkdir -p "$outdir/$side" || exit 2
+  cp -R "$dir" "$outdir/$side/case" || exit 2
+  chmod -R u+w "$outdir/$side/case"
+done
+
+# each with its own directory first on PATH, for @Filter's prg2lout
+# and poprg2lout
+(cd "$outdir/ref/case" && PATH=$refdir:$PATH "$refdir/lout" "$@" > ../out.ps 2> ../err)
+echo "reference: status $?" >> "$outdir/ref/err"
+(cd "$outdir/polout/case" && PATH=$bindir:$PATH "$bindir/polout" -PDF "$@" > ../out.pdf 2> ../err)
+echo "polout: status $?" >> "$outdir/polout/err"
+
+# The PostScript sets no page size, so gs would use its own (Letter);
+# both sides get the one in its %%BoundingBox, as the PDF's /MediaBox.
+size=$(sed -n 's/^%%BoundingBox: *0 0 \([0-9]*\) \([0-9]*\).*/\1 \2/p;/^%%EndComments/q' \
+  "$outdir/ref/out.ps" | head -1)
+set -- $size
+media=
+[ $# = 2 ] && media="-dDEVICEWIDTHPOINTS=$1 -dDEVICEHEIGHTPOINTS=$2 -dFIXEDMEDIA"
+render() {
+  gs -q -dBATCH -dNOPAUSE -dSAFER $media -sDEVICE=pnggray -r"$res" \
+    -o "$1/p-%04d.png" "$2" > "$1/gs.log" 2>&1
+}
+render "$outdir/ref" "$outdir/ref/out.ps"
+render "$outdir/polout" "$outdir/polout/out.pdf"
+
+differ=0
+nref=$(ls "$outdir/ref" | grep -c '^p-.*\.png$')
+npol=$(ls "$outdir/polout" | grep -c '^p-.*\.png$')
+if [ "$nref" -ne "$npol" ]; then
+  echo "pages: reference $nref, polout $npol"
+  differ=1
+fi
+for f in "$outdir/ref"/p-*.png; do
+  [ -f "$f" ] || continue
+  p=$(basename "$f")
+  g=$outdir/polout/$p
+  rm -f "$outdir/d-${p#p-}"   # an earlier run's
+  [ -f "$g" ] || continue
+  # compare prints the count on stderr, and exits 1 when they differ;
+  # blurred, the count may have a fraction
+  magick "$f" -blur 0x1 "$outdir/a.png" && magick "$g" -blur 0x1 "$outdir/b.png"
+  n=$(compare -metric AE -fuzz "$fuzz" "$outdir/a.png" "$outdir/b.png" \
+    null: 2>&1)
+  n=${n%% *}; n=${n%%.*}
+  if [ "$n" -gt "$limit" ]; then
+    echo "page ${p#p-}: $n pixels differ" | sed 's/\.png//'
+    compare -fuzz "$fuzz" "$f" "$g" "$outdir/d-${p#p-}" 2>/dev/null
+    differ=1
+  fi
+done
+rm -f "$outdir/a.png" "$outdir/b.png"
+if [ $differ = 0 ]; then echo "same - $dir"; else echo "DIFF - $dir"; fi
+exit $differ

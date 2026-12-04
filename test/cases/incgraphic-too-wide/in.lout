@@ -1,0 +1,4 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+A: 2c @Wide @IncludeGraphic box.eps
+@End @Text

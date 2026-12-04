@@ -1,0 +1,10 @@
+@SysInclude { eq }
+@SysInclude { doc }
+@Doc @Text @Begin
+@CD @Eq { x sup 2 + y sub i over z = sqrt { a + b } }
+@CD @Eq { big sum from { i = 1 } to n i = { n ( n + 1 ) } over 2 }
+@CD @Eq { matrix { row col a col b row col c col d } }
+@CD @Eq { 3 root { x - 1 } + { a over b } over { c over d } }
+@CD @Eq { bar x + hat y + tilde z + vec v + dot w }
+@CD @Eq { big int from 0 to infty e sup { - x sup 2 } dx = sqrt pi over 2 }
+@End @Text

@@ -7,8 +7,12 @@ MODULE LoutPDF;
    links as the PostScript back end's pdfmarks make them, named
    destinations with the same names, checked at the end as there.
    @IncludeGraphic of a JPEG or PNG file is polout's own too
-   (LoutPDFImage); of an EPS file it is still refused. So are
-   textures, as tiling patterns (LoutPDFTexture), set with the colour
+   (LoutPDFImage). An EPS file is run by LoutPS on the page
+   (LoutPDFDevice.EPS), after a trial run that keeps a failure off the
+   page; what it can't run is made a form by gs, when gs is on PATH
+   and -S is not given (LoutPDFForm, decision 23), and otherwise left
+   out with warning 50.4 and the reasons. So are textures polout's
+   own, as tiling patterns (LoutPDFDevice, through LoutPS), set with the colour
    as the PostScript back end sets them. Links come from @Graphic's
    keywords too (LoutPDFWriter).
 
@@ -35,7 +39,8 @@ IMPORT LoutDiag, LoutIO, LoutLibc, K := LoutKeywords, N := LoutNodes,
   LS := LoutStrings, L := LoutList, C := LoutCommand, B := LoutBackEnd,
   Fonts := LoutFonts, Maps := LoutMaps, Col := LoutColour,
   F := LoutFiles, PS := LoutPostScript, W := LoutPDFWriter,
-  H := LoutHooks, Img := LoutPDFImage, Tex := LoutPDFTexture;
+  H := LoutHooks, Img := LoutPDFImage, Dev := LoutPDFDevice, Form := LoutPDFForm,
+  Interp := LoutPS;
 
 CONST
   broken = 105;    (* halt: as LoutList's *)
@@ -46,6 +51,7 @@ CONST
 
 TYPE
   Flags = POINTER TO ARRAY OF BOOLEAN;
+  Strings = POINTER TO ARRAY OF LS.String;
   Node = N.Node;
 
   BackEnd = POINTER TO RECORD (B.BackEndDesc) END;
@@ -72,6 +78,7 @@ VAR
   (* the current texture's pattern, NIL if it is solid or not drawn *)
   currentpattern: W.Pattern;
   warned: Flags;  (* the textures 50.9 was given *)
+  pdfColours: Strings;  (* each colour's PDF operators, once made *)
   currentbaselinemark: BOOLEAN;
   currentxheight2: INTEGER;
   cpexists: BOOLEAN;     (* whether a current point exists *)
@@ -89,43 +96,102 @@ BEGIN
   END
 END XHeight2;
 
-(* The colour col's command and a space *)
-PROCEDURE WriteColour(col: INTEGER);
-  VAR w: N.Word; b: LS.Buffer;
+(* The PDF operators that set colour col. Under PDF coltex gives its
+   PostScript commands (decision 22), "r g b LoutSetRGBColor" and "c m
+   y k LoutSetCMYKColor", which become what its PDF branch gave, "r g b
+   rg r g b RG" and "c m y k k c m y k K", with the numbers' text kept,
+   so that a page is the same as before. Other text is run as
+   PostScript; what does not run is taken to be PDF, as it was. *)
+PROCEDURE PDFColour(col: INTEGER): LS.String;
+  VAR w: N.Word; words: ARRAY 6 OF LS.String; n, i: INTEGER; pos: LONGINT;
+    b, ops: LS.Buffer; new: Strings; op: ARRAY 3 OF CHAR;
+
+  PROCEDURE IsNumber(s: LS.String): BOOLEAN;
+    VAR i: LONGINT;
+  BEGIN
+    i := 0;
+    WHILE (s[i] >= "0") & (s[i] <= "9") OR (s[i] = ".") DO INC(i) END;
+    RETURN (i > 0) & (s[i] = 0X)
+  END IsNumber;
+
 BEGIN
-  w := Col.ColourCommand(col);
-  LS.Clear(b); LS.Append(b, w.text^); LS.Char(b, " "); W.Write(b.s^)
+  IF col >= LEN(pdfColours^) THEN
+    NEW(new, 2 * col);
+    FOR i := 0 TO SHORT(LEN(new^)) - 1 DO
+      IF i < LEN(pdfColours^) THEN new[i] := pdfColours[i] ELSE new[i] := NIL END
+    END;
+    pdfColours := new
+  END;
+  IF pdfColours[col] = NIL THEN
+    w := Col.ColourCommand(col);
+    (* its words, up to six *)
+    n := 0; pos := 0;
+    LOOP
+      WHILE (w.text[pos] # 0X) & (w.text[pos] <= " ") DO INC(pos) END;
+      IF w.text[pos] = 0X THEN EXIT END;
+      IF n = LEN(words) THEN n := 0; EXIT END;
+      LS.Clear(b);
+      WHILE w.text[pos] > " " DO LS.Char(b, w.text[pos]); INC(pos) END;
+      words[n] := LS.Result(b); INC(n)
+    END;
+    op := "";
+    IF (n = 4) & LS.Equal(words[3]^, "LoutSetRGBColor") THEN op := "rg"
+    ELSIF (n = 5) & LS.Equal(words[4]^, "LoutSetCMYKColor") THEN op := "k"
+    END;
+    FOR i := 0 TO n - 2 DO
+      IF ~IsNumber(words[i]) THEN op := "" END
+    END;
+    LS.Clear(b);
+    IF op # "" THEN
+      FOR i := 0 TO n - 2 DO LS.Append(b, words[i]^); LS.Char(b, " ") END;
+      LS.Append(b, op); LS.Char(b, " ");
+      FOR i := 0 TO n - 2 DO LS.Append(b, words[i]^); LS.Char(b, " ") END;
+      op[0] := CAP(op[0]); op[1] := CAP(op[1]); LS.Append(b, op)
+    ELSIF Dev.Colour(w.text^, ops) THEN LS.Append(b, ops.s^)
+    ELSE LS.Append(b, w.text^)
+    END;
+    pdfColours[col] := LS.Result(b)
+  END;
+  RETURN pdfColours[col]
+END PDFColour;
+
+(* The colour col's operators and a space *)
+PROCEDURE WriteColour(col: INTEGER);
+  VAR b: LS.Buffer; t: LS.String;
+BEGIN
+  t := PDFColour(col);
+  LS.Clear(b); LS.Append(b, t^); LS.Char(b, " "); W.Write(b.s^)
 END WriteColour;
 
-(* The colour components and colour space of colour col, from its
-   command, which coltex makes "r g b rg r g b RG" or "c m y k k c m y
-   k K": in PDF a pattern's colour is given apart from it; black in
-   gray if there is no colour yet, as PDF's is *)
+(* The colour components and colour space of colour col, from its PDF
+   operators, "r g b rg r g b RG", "c m y k k c m y k K" or "g g g G":
+   in PDF a pattern's colour is given apart from it; black in gray if
+   there is no colour yet, as PDF's is *)
 PROCEDURE Components(col: INTEGER; VAR comps: ARRAY OF REAL; VAR n, space: INTEGER);
-  VAR w: N.Word; pos, start: LONGINT; t: LS.Buffer; r, f: REAL; c: CHAR;
+  VAR w: LS.String; pos, start: LONGINT; t: LS.Buffer; r, f: REAL; c: CHAR;
     ok: BOOLEAN;
 BEGIN
   n := 0;
   IF col > 0 THEN
-    w := Col.ColourCommand(col); pos := 0; ok := TRUE;
+    w := PDFColour(col); pos := 0; ok := TRUE;
     LOOP
-      WHILE (w.text[pos] # 0X) & (w.text[pos] <= " ") DO INC(pos) END;
-      c := w.text[pos];
+      WHILE (w[pos] # 0X) & (w[pos] <= " ") DO INC(pos) END;
+      c := w[pos];
       IF ~((c >= "0") & (c <= "9") OR (c = ".")) OR (n = 4) THEN EXIT END;
       r := 0; start := pos;
-      WHILE (w.text[pos] >= "0") & (w.text[pos] <= "9") DO
-        r := r * 10 + ORD(w.text[pos]) - ORD("0"); INC(pos)
+      WHILE (w[pos] >= "0") & (w[pos] <= "9") DO
+        r := r * 10 + ORD(w[pos]) - ORD("0"); INC(pos)
       END;
-      IF w.text[pos] = "." THEN
+      IF w[pos] = "." THEN
         INC(pos); f := 1;
-        WHILE (w.text[pos] >= "0") & (w.text[pos] <= "9") DO
-          f := f / 10; r := r + f * (ORD(w.text[pos]) - ORD("0")); INC(pos)
+        WHILE (w[pos] >= "0") & (w[pos] <= "9") DO
+          f := f / 10; r := r + f * (ORD(w[pos]) - ORD("0")); INC(pos)
         END
       END;
       comps[n] := r; INC(n)
     END;
     LS.Clear(t);
-    WHILE (w.text[pos] # 0X) & (w.text[pos] > " ") DO LS.Char(t, w.text[pos]); INC(pos) END;
+    WHILE (w[pos] # 0X) & (w[pos] > " ") DO LS.Char(t, w[pos]); INC(pos) END;
     IF (n = 3) & LS.Equal(t.s^, "rg") THEN space := W.rgb
     ELSIF (n = 4) & LS.Equal(t.s^, "k") THEN space := W.cmyk
     ELSIF (n = 1) & LS.Equal(t.s^, "g") THEN space := W.gray
@@ -144,7 +210,7 @@ BEGIN
   p := NIL;
   IF (pat > 0) & C.useTexture THEN
     w := Col.TextureCommand(pat);
-    IF Tex.Make(w.text^, p, msg) = Tex.bad THEN
+    IF Dev.Texture(w.text^, p, msg) = Dev.bad THEN
       IF pat >= LEN(warned^) THEN
         NEW(new, 2 * pat);
         FOR i := 0 TO LEN(new^) - 1 DO new[i] := (i < LEN(warned^)) & warned[i] END;
@@ -168,12 +234,15 @@ END Pattern;
    goes *)
 PROCEDURE SetColourAndTexture(col, pat: INTEGER; x: Node);
   VAR colourChanged, patternChanged: BOOLEAN; old: W.Pattern;
-    comps: ARRAY 4 OF REAL; n, space: INTEGER;
+    comps: ARRAY 4 OF REAL; n, space: INTEGER; w: N.Word;
 BEGIN
   colourChanged := col # currentcolour;
   currentcolour := col;
+  (* the session told what the PostScript back end writes *)
+  IF colourChanged & (col > 0) THEN w := Col.ColourCommand(col); Dev.Tell(w.text^) END;
   patternChanged := FALSE;
   IF pat # currenttexture THEN
+    IF pat > 0 THEN w := Col.TextureCommand(pat); Dev.Tell(w.text^) END;
     currenttexture := pat;
     old := currentpattern;
     currentpattern := Pattern(pat, x);
@@ -192,10 +261,17 @@ BEGIN
 END SetColourAndTexture;
 
 PROCEDURE FontSet(x: Node);
-  VAR name: LS.String;
+  VAR name: LS.String; t: LS.Buffer;
 BEGIN
   name := Fonts.Name(currentfont);
-  W.FontSet(Fonts.Size(currentfont, x), name^)
+  W.FontSet(Fonts.Size(currentfont, x), name^);
+  (* the session told, as the PostScript back end's font change is
+     written, for @Graphic's show *)
+  name := W.ActualName(name^);
+  IF name # NIL THEN
+    LS.Clear(t); LS.Int(t, Fonts.Size(currentfont, x)); LS.Append(t, " /");
+    LS.Append(t, name^); LS.Append(t, " LoutFont"); Dev.Tell(t.s^)
+  END
 END FontSet;
 
 PROCEDURE (b: BackEnd) PrintInitialize*(fp: LoutIO.File; enc: BOOLEAN);
@@ -212,6 +288,8 @@ BEGIN
   currentpattern := NIL;
   NEW(warned, 16);
   FOR i := 0 TO 15 DO warned[i] := FALSE END;
+  NEW(pdfColours, 16);
+  FOR i := 0 TO 15 DO pdfColours[i] := NIL END;
   cpexists := FALSE;
   lastHpos := 0;
   FOR i := 0 TO linkBuckets - 1 DO linkDests[i] := NIL END;
@@ -292,12 +370,43 @@ BEGIN
   W.EndFontEncoding
 END PrintMapping;
 
+(* Each @PrependGraphic and @SysPrependGraphic file run in the
+   interpreter, once, as the PostScript back end puts it in the
+   prologue (PLAN.md, Phase 14.2). The C's PDF reads none of them, so
+   one that cannot be read is passed over here, as there; one that
+   fails gets 50.11. It is run before the first page begins, as the
+   prologue comes before the first page's save, so that the pages'
+   restores leave what it defines *)
+PROCEDURE Prepend;
+  VAR fnum: INTEGER; fp: LoutIO.File; line, text, msg: LS.Buffer;
+    pos: LoutDiag.Pos; name: LS.String; ok: BOOLEAN;
+BEGIN
+  fnum := F.FirstFile(F.prependFile);
+  WHILE fnum # F.noFile DO
+    fp := F.OpenFile(fnum, FALSE, FALSE);
+    IF fp # NIL THEN
+      LS.Clear(text);
+      WHILE LoutIO.ReadLine(fp, line) DO LS.Append(text, line.s^); LS.Char(text, 0AX) END;
+      ok := LoutIO.Close(fp);
+      IF ~Dev.Define(text.s^, msg) THEN
+        F.PosOfFile(fnum, pos); name := F.FileName(fnum);
+        LoutDiag.Begin(50, 11, "%s file %s not run in full, as PDF cannot (%s)",
+          LoutDiag.warn, pos);
+        LoutDiag.S(K.prepend); LoutDiag.S(name^); LoutDiag.S(msg.s^); LoutDiag.End
+      END
+    END;
+    fnum := F.NextFile(fnum)
+  END
+END Prepend;
+
 PROCEDURE (b: BackEnd) PrintBeforeFirstPage*(h, v: INTEGER;
     label: ARRAY OF CHAR);
 BEGIN
   W.FileInit(h DIV N.pt, v DIV N.pt, N.in, N.cm, N.pt, N.em);
   B.FontPageSetup;
   W.PageInit(LoutLibc.Float(1.0 / N.pt), N.pt DIV 2);
+  Prepend;
+  Dev.BeginPage(N.pt DIV 2);
   B.FontPageResources;
   Fonts.AdvanceCurrentPage;
   prologueDone := TRUE
@@ -306,8 +415,9 @@ END PrintBeforeFirstPage;
 (* The graphics state is not reset here, as the C does not reset it *)
 PROCEDURE (b: BackEnd) PrintBetweenPages*(h, v: INTEGER; label: ARRAY OF CHAR);
 BEGIN
-  W.PageCleanup;
+  Dev.EndPage; W.PageCleanup;
   W.PageInit(LoutLibc.Float(1.0 / N.pt), N.pt DIV 2);
+  Dev.BeginPage(N.pt DIV 2);
   B.FontPageResources;
   B.FontPageSetup;
   Fonts.AdvanceCurrentPage
@@ -315,7 +425,7 @@ END PrintBetweenPages;
 
 PROCEDURE (b: BackEnd) PrintAfterLastPage*;
 BEGIN
-  IF prologueDone THEN W.PageCleanup; W.FileCleanup END
+  IF prologueDone THEN Dev.EndPage; W.PageCleanup; W.FileCleanup END
 END PrintAfterLastPage;
 
 (* Each character and kern goes to the page alone, as the C writes
@@ -346,6 +456,12 @@ BEGIN
   SetColourAndTexture(x.wordColour, x.wordTexture, x);
 
   vpos := vpos - currentxheight2;
+  (* @Outline, which the C's PDF ignores: as PostScript's outline shows
+     the word in white and strokes its charpath in the colour, the word
+     is drawn in render mode 2, filled white and stroked, in a q of its
+     own, which Q ends with the colour and mode as they were. W.Write
+     ends the text before it, so the word is placed afresh *)
+  IF x.wordOutline THEN W.Write("q 1 g 2 Tr ") END;
   move := ~(cpexists & (currenty = vpos) & W.HasValidTextMatrix());
   IF move THEN currenty := vpos; cpexists := TRUE END;
 
@@ -375,7 +491,8 @@ BEGIN
     PrintChar(s[p]);
     INC(p)
   END;
-  W.Close
+  W.Close;
+  IF x.wordOutline THEN W.Write("Q ") END
 END PrintWord;
 
 PROCEDURE (b: BackEnd) PrintPlainGraphic*(x: Node; xmk, ymk: INTEGER; z: Node);
@@ -390,45 +507,59 @@ BEGIN
   W.PrintUnderline(xstart, xstop, ymk - f.underlinePos, f.underlineThick)
 END PrintUnderline;
 
+(* Lout's transformations are told to the session (LoutPDFDevice), as
+   PostScript's are made in its one graphics state: Moved(before), after
+   one, before the ctm it began with *)
+PROCEDURE Moved(VAR before: Interp.Matrix);
+  VAR after: Interp.Matrix;
+BEGIN W.GetCTM(after); Dev.Transformed(before, after)
+END Moved;
+
 PROCEDURE (b: BackEnd) CoordTranslate*(xdist, ydist: INTEGER);
+  VAR m: Interp.Matrix;
 BEGIN
-  IF (xdist # 0) OR (ydist # 0) THEN W.Translate(xdist, ydist) END;
+  IF (xdist # 0) OR (ydist # 0) THEN W.GetCTM(m); W.Translate(xdist, ydist); Moved(m) END;
   cpexists := FALSE
 END CoordTranslate;
 
 (* Whole degrees only, as the C has it *)
 PROCEDURE (b: BackEnd) CoordRotate*(amount: INTEGER);
-  VAR t: INTEGER;
+  VAR t: INTEGER; m: Interp.Matrix;
 BEGIN
   (* the C's (amount / DG) % 360, both truncating *)
   IF amount >= 0 THEN t := amount DIV N.dg MOD 360
   ELSE t := -((-amount) DIV N.dg MOD 360)
   END;
-  IF t # 0 THEN W.Rotate(LoutLibc.Radians(t)) END;
+  IF t # 0 THEN W.GetCTM(m); W.Rotate(LoutLibc.Radians(t)); Moved(m) END;
   cpexists := FALSE
 END CoordRotate;
 
+(* Every scale is written, as the PostScript back end writes it: the
+   C's PDF left out one within 1% of 1 in both directions, so that a
+   0.9922 @VScale, which Lout made to fit, did not (PLAN.md, upstream
+   bug 82) *)
 PROCEDURE (b: BackEnd) CoordScale*(hfactor, vfactor: REAL);
+  VAR m: Interp.Matrix;
 BEGIN
-  IF (ABS(hfactor - 1.0) > 0.01) OR (ABS(vfactor - 1.0) > 0.01) THEN
-    W.Scale(hfactor, vfactor)
-  END;
+  W.GetCTM(m); W.Scale(hfactor, vfactor); Moved(m);
   cpexists := FALSE
 END CoordScale;
 
 (* Mirrors are polout's own in PDF (PLAN.md, Phase 14.1) *)
 PROCEDURE (b: BackEnd) CoordHMirror*;
-BEGIN W.Mirror(TRUE); cpexists := FALSE
+  VAR m: Interp.Matrix;
+BEGIN W.GetCTM(m); W.Mirror(TRUE); Moved(m); cpexists := FALSE
 END CoordHMirror;
 
 PROCEDURE (b: BackEnd) CoordVMirror*;
-BEGIN W.Mirror(FALSE); cpexists := FALSE
+  VAR m: Interp.Matrix;
+BEGIN W.GetCTM(m); W.Mirror(FALSE); Moved(m); cpexists := FALSE
 END CoordVMirror;
 
 PROCEDURE (b: BackEnd) SaveGraphicState*(x: Node);
   VAR pos: LoutDiag.Pos;
 BEGIN
-  W.Push;
+  Dev.Save;  (* q, through the session *)
   INC(gsTop);
   IF gsTop >= maxGs THEN
     N.GetPos(x, pos);
@@ -448,7 +579,7 @@ END SaveGraphicState;
 
 PROCEDURE (b: BackEnd) RestoreGraphicState*;
 BEGIN
-  W.Pop;
+  Dev.Restore;  (* Q, if the level the session ends wrote its q *)
   currentfont := gsStack[gsTop].font;
   currentbaselinemark := gsStack[gsTop].baselinemark;
   currentcolour := gsStack[gsTop].colour;
@@ -460,22 +591,23 @@ BEGIN
   DEC(gsTop)
 END RestoreGraphicState;
 
-PROCEDURE (b: BackEnd) PrintGraphicObject*(x: Node);
-  VAR link, y: Node; w: N.Word; pos: LoutDiag.Pos; nl: ARRAY 2 OF CHAR;
+(* x's text into t, words as they are and gaps as a space or a newline,
+   as the PostScript back end prints it *)
+PROCEDURE GraphicText(x: Node; VAR t: LS.Buffer);
+  VAR link, y: Node; w: N.Word; pos: LoutDiag.Pos;
 BEGIN
-  nl[0] := 0AX; nl[1] := 0X;
   IF (x.kind = N.word) OR (x.kind = N.qword) THEN
-    w := x(N.Word); W.WriteGraphic(w.text^)
+    w := x(N.Word); LS.Append(t, w.text^)
   ELSIF x.kind = N.acat THEN
     link := L.Down(x);
     WHILE link # x DO
       y := L.Child(link);
       IF y.kind = N.gapObj THEN
-        IF y(N.Item).vspace > 0 THEN W.Write(nl)
-        ELSIF y(N.Item).hspace > 0 THEN W.Write(" ")
+        IF y(N.Item).vspace > 0 THEN LS.Char(t, 0AX)
+        ELSIF y(N.Item).hspace > 0 THEN LS.Char(t, " ")
         END
       ELSIF N.IsWord(y.kind) OR (y.kind = N.acat) THEN
-        b.PrintGraphicObject(y)
+        GraphicText(y, t)
       ELSIF (y.kind = N.wide) OR N.IsIndex(y.kind) THEN
         (* ignored: @Wide, and indexes Manifest sometimes inserts *)
       ELSE
@@ -490,11 +622,57 @@ BEGIN
     LoutDiag.Begin(50, 3, "error in left parameter of %s", LoutDiag.warn, pos);
     LoutDiag.S(K.graphic); LoutDiag.End
   END
+END GraphicText;
+
+(* @Graphic's text x written into the page as it is, its "__"
+   keywords replaced, as the C's PDF writes all of it *)
+PROCEDURE WritePDFGraphic(x: Node);
+  VAR link, y: Node; w: N.Word; nl: ARRAY 2 OF CHAR;
+BEGIN
+  nl[0] := 0AX; nl[1] := 0X;
+  IF (x.kind = N.word) OR (x.kind = N.qword) THEN
+    w := x(N.Word); W.WriteGraphic(w.text^)
+  ELSIF x.kind = N.acat THEN
+    link := L.Down(x);
+    WHILE link # x DO
+      y := L.Child(link);
+      IF y.kind = N.gapObj THEN
+        IF y(N.Item).vspace > 0 THEN W.Write(nl)
+        ELSIF y(N.Item).hspace > 0 THEN W.Write(" ")
+        END
+      ELSIF N.IsWord(y.kind) OR (y.kind = N.acat) THEN WritePDFGraphic(y)
+      END;
+      link := L.NextDown(link)
+    END
+  END
+END WritePDFGraphic;
+
+(* @Graphic's text x run in polout's PostScript interpreter, painting
+   the page (PLAN.md, Phase 14.2): where the C's PDF wrote it into the
+   page as it is, PDF operators that its packages' PDF branches
+   held, those branches now give way to their PostScript ones
+   (decision 22). It runs in the page's session (LoutPDFDevice), whose
+   state is PostScript's at this point: the page's line width, Lout's
+   colour, texture and font, and whatever the graphics before it left.
+   What cannot be drawn gets 50.10, once for each @Graphic. Text with
+   "__" in it is lout's PDF graphic language, whose keywords (__xsize,
+   __link_source and the rest) mean nothing in PostScript: it is
+   written as the C writes it. *)
+PROCEDURE (b: BackEnd) PrintGraphicObject*(x: Node);
+  VAR t, msg: LS.Buffer; pos: LoutDiag.Pos;
+BEGIN
+  LS.Clear(t); GraphicText(x, t);
+  IF LS.Contains(t.s^, "__") THEN WritePDFGraphic(x); RETURN END;
+  IF ~Dev.Graphic(t.s^, msg) THEN
+    N.GetPos(x, pos);
+    LoutDiag.Begin(50, 10, "%s not drawn in full, as PDF cannot (%s)", LoutDiag.warn, pos);
+    LoutDiag.S(K.graphic); LoutDiag.S(msg.s^); LoutDiag.End
+  END
 END PrintGraphicObject;
 
 (* The values of __xsize and the rest for @Graphic x *)
 PROCEDURE (b: BackEnd) DefineGraphicNames*(x: Node);
-  VAR o: N.Object; size: INTEGER;
+  VAR o: N.Object; size: INTEGER; t: LS.Buffer;
 BEGIN
   ASSERT(x.kind = N.graphic, broken);
   o := x(N.Object);
@@ -515,7 +693,17 @@ BEGIN
   END;
   W.SetVars(N.Size(x, N.colm), N.Size(x, N.rowm), N.Back(x, N.colm),
     N.Fwd(x, N.rowm), size, o.saveStyle.lineGap.width,
-    o.saveStyle.spaceGap.width)
+    o.saveStyle.spaceGap.width);
+  (* LoutGraphic's names, defined in the session as PostScript defines
+     them: they outlast the graphic, as there, where grestore leaves
+     them *)
+  LS.Clear(t);
+  LS.Int(t, N.Size(x, N.colm)); LS.Char(t, " "); LS.Int(t, N.Size(x, N.rowm));
+  LS.Char(t, " "); LS.Int(t, N.Back(x, N.colm)); LS.Char(t, " ");
+  LS.Int(t, N.Fwd(x, N.rowm)); LS.Char(t, " "); LS.Int(t, size); LS.Char(t, " ");
+  LS.Int(t, o.saveStyle.lineGap.width); LS.Char(t, " ");
+  LS.Int(t, o.saveStyle.spaceGap.width); LS.Append(t, " LoutGraphic");
+  Dev.Tell(t.s^)
 END DefineGraphicNames;
 
 PROCEDURE (b: BackEnd) SaveTranslateDefineSave*(x: Node; xdist, ydist: INTEGER);
@@ -571,33 +759,62 @@ BEGIN
 END ImageBBox;
 
 PROCEDURE (b: BackEnd) PrintGraphicInclude*(x: Node; colmark, rowmark: INTEGER);
+  CONST image = 0; knownImage = 1; eps = 2; knownForm = 3;
   VAR c: Node; y, full: N.Word; pos: LoutDiag.Pos; fp: LoutIO.File;
-    cp, ok, done: BOOLEAN; img: Img.Image; why: ARRAY 64 OF CHAR;
+    cp, ok, done: BOOLEAN; img: Img.Image; why, gsWhy: ARRAY 64 OF CHAR;
+    text, msg: LS.Buffer; kind, res: INTEGER; form: Form.Form;
 BEGIN
   c := L.Child(L.Down(x)); y := c(N.Word);
   fp := F.OpenIncGraphicFile(y.text^, x.kind = N.sincgraphic,
     C.safeExecution, full, y.pos, cp);
   ASSERT(fp # NIL, broken);  (* the size hook opened it *)
-  img := NIL; ok := TRUE;
-  IF ~W.KnownImage(full.text^) THEN
-    IF ImageKind(fp) = Img.none THEN ok := FALSE
-    ELSE ok := Img.Read(fp, C.compress, img, why); ASSERT(ok, broken)
+  img := NIL; form := NIL;
+  IF W.KnownImage(full.text^) THEN done := LoutIO.Close(fp); kind := knownImage
+  ELSIF W.KnownForm(full.text^) THEN done := LoutIO.Close(fp); kind := knownForm
+  ELSIF ImageKind(fp) = Img.none THEN
+    kind := eps; PS.EPSText(fp, y.pos, text)  (* which closes fp *)
+  ELSE
+    kind := image;
+    ok := Img.Read(fp, C.compress, img, why); ASSERT(ok, broken);
+    done := LoutIO.Close(fp)
+  END;
+  b.SaveGraphicState(x);
+  b.CoordTranslate(colmark - N.Back(x, N.colm), rowmark - N.Fwd(x, N.rowm));
+  IF kind <= knownImage THEN
+    W.DrawImage(full.text^, img, N.Back(x, N.colm) + N.Fwd(x, N.colm),
+      N.Back(x, N.rowm) + N.Fwd(x, N.rowm))
+  ELSE
+    (* as PostScript's PrintGraphicInclude places it: run by the
+       interpreter, or else made a form by gs (decision 23) *)
+    b.CoordScale(N.pt, N.pt);
+    b.CoordTranslate(-N.Back(y, N.colm), -N.Back(y, N.rowm));
+    IF kind = knownForm THEN W.DrawForm(full.text^, NIL)
+    ELSE
+      res := Dev.EPS(text.s^, msg);
+      IF res = Interp.failed THEN
+        IF C.safeExecution THEN gsWhy := "-S runs no gs"
+        ELSIF cp & Form.Make(louteps, C.compress, form, gsWhy)
+          OR ~cp & Form.Make(full.text^, C.compress, form, gsWhy) THEN
+          (* gs's page begins at %%HiResBoundingBox's corner, if any *)
+          IF ~Form.HiRes(text.s^, form.x, form.y) THEN
+            form.x := N.Back(y, N.colm); form.y := N.Back(y, N.rowm)
+          END;
+          form.x := form.x - form.box[0]; form.y := form.y - form.box[1];
+          W.DrawForm(full.text^, form);
+          res := Interp.ok
+        END
+      END;
+      IF res # Interp.ok THEN
+        IF res = Interp.failed THEN LS.Append(msg, "; "); LS.Append(msg, gsWhy) END;
+        N.GetPos(x, pos);
+        LoutDiag.Begin(50, 4, "cannot include EPS file in PDF output; EPS file %s ignored (%s)",
+          LoutDiag.warn, pos);
+        LoutDiag.S(y.text^); LoutDiag.S(msg.s^); LoutDiag.End
+      END
     END
   END;
-  done := LoutIO.Close(fp);
   IF cp THEN done := LoutLibc.Remove(louteps) END;
-  IF ok THEN
-    b.SaveGraphicState(x);
-    b.CoordTranslate(colmark - N.Back(x, N.colm), rowmark - N.Fwd(x, N.rowm));
-    W.DrawImage(full.text^, img, N.Back(x, N.colm) + N.Fwd(x, N.colm),
-      N.Back(x, N.rowm) + N.Fwd(x, N.rowm));
-    b.RestoreGraphicState
-  ELSE
-    N.GetPos(x, pos);
-    LoutDiag.Begin(50, 4, "cannot include EPS file in PDF output; EPS file %s ignored",
-      LoutDiag.warn, pos);
-    LoutDiag.S(y.text^); LoutDiag.End
-  END
+  b.RestoreGraphicState
 END PrintGraphicInclude;
 
 (* Links, polout's own: what PostScript's back end does, in PDF *)

@@ -1,0 +1,8 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+Near one: 0.995 @Scale { Text } and { 1.0 0.992 } @Scale { Text }
+@LP
+Four places: 0.9492 @Scale -1px @Break @OneRow { one // two // three }
+@LP
+Rotated: 30d @Rotate { Text }
+@End @Text

@@ -1,0 +1,21 @@
+@SysInclude { tbl }
+@SysInclude { tab }
+@SysInclude { doc }
+@Doc @Text @Begin
+@CD @Tbl
+  rule { yes } rulewidth { 1p }
+  aformat { @Cell paint { lightgrey } A | @Cell B | @Cell rulehorizontal { double } C }
+  bformat { @Cell rule { single } A | @StartHSpan @Cell B | @HSpan }
+{
+@Rowa A { one } B { two } C { three }
+@Rowb A { four } B { spanning }
+@Rowa A { five } B { six } C { seven } rulebelow { double }
+}
+@CD @Tab
+  vmargin { 0.5vx }
+  @Fmta { @Col A ! @Col B ! @Col C }
+{
+@Rowa above { yes } A { a } B { b } C { c }
+@Rowa above { double } A { d } B { e } C { f } below { yes } side { double }
+}
+@End @Text

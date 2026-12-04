@@ -48,26 +48,30 @@ stream
 q
 /F0 240 Tf
 0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
-% @DoBackground/LoutPageSet UNIMPLEMENTED
-Q
-q
 1.0 1.0 1.0 rg 1.0 1.0 1.0 RG q
-0 0 m 11900 0 l 11900 16840 l 0 16840 l h
-q 1.0 1.0 1.0 rg 1.0 1.0 1.0 RG f Q 0.00 w S
+q
+1 1 1 rg 1 1 1 RG
+0 0 m 11900 0 l 11900 16840 l 0 16840 l h f
+
+Q
+1 1 1 rg 1 1 1 RG
+0 w
+0 0 m 11900 0 l 11900 16840 l 0 16840 l h S
+
 Q
 q
 1 0 0 1 0.00 16840.00 cm
 q
 1 0 0 1 1417.00 -1417.00 cm
 0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
-% @MargSet/LoutMargSet UNIMPLEMENTED
+
 Q
 
 Q
 q
 1 0 0 1 1417.00 -15423.00 cm
 0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
-% @MargSet/LoutMargSet UNIMPLEMENTED
+
 Q
 BT
 1 0 0 1 480 13517 Tm
@@ -120,8 +124,9 @@ q
 1 0 0 1 5069.00 13571.00 cm
 -1 0 0 1 0 0 cm
 q
-0.87 0.50 -0.50 0.87 0 0 cm
+0.8660 0.5000 -0.5000 0.8660 0 0 cm
 q
+0.9961 0 0 1.0000 0 0 cm
 BT
 1 0 0 1 0 -54 Tm
 [(turned)]TJ
@@ -141,7 +146,7 @@ q
 1 0 0 -1 0 0 cm
 q
 1 0 0 1 5587.00 0.00 cm
-2.00 0 0 2.00 0 0 cm
+2.0000 0 0 2.0000 0 0 cm
 BT
 1 0 0 1 0 -54 Tm
 [(lar)18(ge)]TJ
@@ -185,7 +190,7 @@ Q
 q
 1 0 0 1 1417.00 -15423.00 cm
 0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
-% @MargSet/LoutMargSet UNIMPLEMENTED
+
 Q
 
 Q
@@ -198,7 +203,7 @@ Q
 endstream
 endobj
 5 0 obj
-1599
+1529
 endobj
 6 0 obj
 <<

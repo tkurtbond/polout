@@ -1,0 +1,14 @@
+@SysInclude { doc }
+@SysInclude { graph }
+@Doc @Text @Begin
+A graph with a large square among its objects:
+@CD @Graph
+    objects { @CTR at { 1740 20000 } @GraphSquare symbolsize { 0.5f } save { yes } }
+{
+    @Data  points { plus }  pairs { solid }
+    { 1720 12000  1730 13000  1740 15601  1760 15631  1770 15877 }
+}
+@NP
+Symbols on the next page: @GraphCross and @GraphPlus and @GraphSquare and
+@GraphFilledSquare and @GraphTriangle.
+@End @Text

@@ -1,0 +1,4 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+A figure: @IncludeGraphic fig.eps and scaled: 2c @Wide @IncludeGraphic fig.eps
+@End @Text

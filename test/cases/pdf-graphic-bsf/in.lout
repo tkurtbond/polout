@@ -1,0 +1,17 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP
+A @Box { box }, a @CurveBox { curve box }, a @ShadowBox { shadow box },
+a @Box paint { lightgrey } { painted box },
+a @Box paint { blue } texture { striped } { textured box },
+a @Box linewidth { 2p } { thick box } and
+a @CurveBox paint { yellow } margin { 0.5c } { yellow }.
+@LP
+@FullWidthRule
+@LP
+Text @Underline { underlined }, { red @Colour { red } },
+{ { rgb 0.5 0 1 } @Colour { in RGB } } and
+{ { cmyk 0.1 0.2 0.3 0.4 } @Colour { in CMYK } }.
+@LP
+@CD @Box margin { 0.5c } { @I { A } } |1c 30d @Rotate @Box { turned }
+@End @Text

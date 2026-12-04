@@ -23,6 +23,8 @@
 #            2000-01-01 once copied, so older than the rest (an index
 #            older than its database), which neither a checkout nor a
 #            copy keeps;
+#   gs       optional, the version of Ghostscript (gs --version) the
+#            case's results need, which runcases checks;
 #
 # and the expected results, which runcase leaves alone: out, err,
 # status, files/, run<i>/ and differs. Every other file in CASE is copied into
@@ -80,7 +82,7 @@ rm -rf "$outdir"
 mkdir -p "$outdir/work" "$outdir/files" || exit 2
 (cd "$case" && for f in * .[!.]*; do
    case $f in
-     args|runs|program|locale|pipe|compressed|older|out|err|status|files|differs|run[0-9]*|'*'|'.[!.]*') ;;
+     args|runs|program|locale|pipe|compressed|older|gs|out|err|status|files|differs|run[0-9]*|'*'|'.[!.]*') ;;
      *) cp -R "$f" "$outdir/work/" || exit 2 ;;
    esac
  done) || exit 2

@@ -296,6 +296,30 @@ record the answer here with its date.
     polout's widths, not their substitutes'. The other choice: only
     fonts outside the 14, which keeps most PDF smaller and closer to
     the reference's.
+22. **How the packages' PostScript reaches PDF** (decided 2026-12-04,
+    as recommended). Lout's packages choose with `@BackEnd @Case {
+    PostScript @Yield ... PDF @Yield ... }` (all 270 uses of
+    `@BackEnd` in `include/` are so), and their PDF branches are often
+    empty (55 of `diagf`'s 64; `@BoxLabels` yields `{}`, dropping the
+    labels), so an interpreter in the PDF back end would never see
+    their PostScript. Under `-PDF`, a `@Case` whose left parameter is
+    `@BackEnd` itself takes its `PostScript` branch where it has one,
+    and otherwise chooses as now; `@BackEnd` still yields `PDF`, and
+    `data/` is unchanged. Every package's `@Graphic` text is then
+    PostScript, and polout's PDF draws what its PostScript draws,
+    which is checked by rendering beside the reference's PostScript.
+    A document's own `PDF` branches under such a `@Case` are taken no
+    more where a `PostScript` branch stands beside them. The other
+    choices: `@BackEnd` yielding `PostScript` under `-PDF`; patching
+    the installed packages' PDF branches; an option, off by default.
+23. **EPS in PDF** (decided 2026-12-04, the second choice).
+    `@IncludeGraphic` of an EPS file in PDF is run by polout's
+    PostScript interpreter; what that cannot run is converted by
+    ghostscript (`gs -sDEVICE=pdfwrite`), when `gs` is on the
+    `PATH`, and its page included as a form XObject, through a small
+    reader of PDF; without `gs`, or when it fails, the EPS file is
+    left out with 50.4 as now. Recommended was the interpreter alone,
+    warning for the rest; the third choice left EPS for later.
 
 ## Design
 
@@ -1103,9 +1127,12 @@ is raised with the user before it goes here.
     `lout -PDF` are PDF's in every run. polout takes the null back
     end of the back end asked for (`LoutBackEnd.Null`), so `-r2
     -PDF` gives what two runs of `-PDF` give. Test:
-    `pdf-runs-backend` (differs), where a tall object only in
-    PostScript moves the page mark: lout's `-r2 -PDF` prints no page
-    number for it, two runs print 1, as polout's `-r2` does.
+    `pdf-runs-backend` (differs), where a tall object in every back
+    end but PDF moves the page mark: lout's `-r2 -PDF` prints no page
+    number for it, two runs print 1, as polout's `-r2` does. (Its
+    tall object was in a `PostScript` branch until Phase 14.2, whose
+    decision 22 takes that branch in PDF too; it is now `else`, with
+    an empty `PDF` branch.)
 59. **A link_source's option is never found** (found 2026-12-03,
     reading z48.c). `PDFPage_ProcessLinkKeyword` looks for the
     option (`__FitH` and the others) after the link's name, but at
@@ -1155,17 +1182,19 @@ is raised with the user before it goes here.
     when the baseline mark changes, before a font is set, where
     font 0 is no font (as in bug 35). The value is not used, since
     the font's change that follows sets it again, so nothing shows.
-    polout gives 0 for no font. Test: `pdf-baselinemark`, the
-    reference's.
+    polout gives 0 for no font. Test: `pdf-baselinemark` (made by
+    the reference until bug 80's fix, by polout since).
 66. **PDF has no unit of degrees** (found 2026-12-03, the User's Guide
     in PDF). The library's `lengths` gives `d` in PDF as
     `__mul(__loutd, x)`, as it gives `x dg` in PostScript, where `dg`
     does nothing; but z48.c has no `__loutd`, so the first angle in a
     graphic is fatal error 48.33. The pie package's `initialangle {
     0d }` reaches it, which stops the User's Guide in PDF at its fifth
-    run (its pie graphs are PostScript, and are not drawn in PDF by
-    either program). polout's `__loutd` is 1, as `dg` is. Test:
-    `pdf-degrees` (differs), `__sin` of `30d`.
+    run (its pie graphs are PostScript, which lout does not draw in
+    PDF; polout does from Phase 14.2). polout's `__loutd` is 1, as
+    `dg` is. Test: `pdf-degrees` (differs), `__sin` of
+    `__mul(__loutd, 30)`, written out since Phase 14.2: decision 22
+    gives `30d` as PostScript's `30 dg` in PDF too.
 67. **A filter's standard output lands where the buffer stands**
     (found 2026-11-23 in the filter spike; decided 2026-12-03). z40.c
     runs a `@Filter` command with `system()` without flushing stdio,
@@ -1254,6 +1283,36 @@ is raised with the user before it goes here.
     galley as over a closure, and increments the number before it, or
     once the footnote is numbered, the footnote's number, the last
     one in the object. Test: `next-galley` (differs).
+80. **A page's last text is left open in PDF** (found 2026-12-04, in
+    `pdf-baselinemark`'s expected output). The PDF back end writes a
+    pending `)]TJ` and `ET` only before its next write to the page
+    (`PDFPage_Write`, z48.c), and `PDFPage_End` writes none, so a page
+    whose last mark is text, with no `Q` after it, ends in an
+    unterminated string (`[(helloendstream`); poppler draws the page
+    blank. A document's pages end with `Q`, so only an object printed
+    bare shows it. polout's `End` (LoutPDFWriter) closes it. Test:
+    `pdf-baselinemark` (differs, made with polout).
+81. **A scaled `@IncludeGraphic` is called `@SysIncludeGraphic`**
+    (found 2026-12-04, including EPS in PDF). `BreakObject` (z13.c),
+    after `InsertScale`, sets `x` to the `@Scale` it inserted before
+    warning 13.7 asks whether `x` is an `INCGRAPHIC`, so the warning
+    names `@SysIncludeGraphic` for either. polout's `BreakObject`
+    (LoutBreak) asks before. Test: `incgraphic-too-wide` (differs,
+    made with polout; its PostScript is the reference's).
+82. **PDF's scales are rounded, or left out** (found 2026-12-04,
+    rendering the User's Guide). `PDF_CoordScale` (z50.c) writes a
+    scale only when a factor is more than 0.01 from 1, and
+    `PDFPage_Scale` and `PDFPage_Rotate` (z48.c) write factors as
+    `%.2f`. PostScript's `PS_CoordScale` writes every scale, as
+    `%.4f`. Lout's factors are 1/128ths, so `0.9922` (a `@VScale` to
+    fit, or `0.995 @Scale`) is left out, and `0.9492` is written as
+    `0.95`. A scaled object then takes up to 1% more room or less than
+    Lout gave it: the User's Guide's page 246 (the `@Graph` sources
+    in `0.95 @Scale`) ends a few points lower than in PostScript, and
+    a rotation's sines and cosines lose their third place. polout
+    writes every scale, and scale and rotation factors as `%.4f`.
+    Test: `pdf-scale` (differs, made with polout; rendered, the same
+    as the reference's PostScript).
 
 ## Phase 1: The repository, the harness and the spikes [done]
 
@@ -2558,3 +2617,401 @@ Progress, verified on atla with poc 0.16.0, 2026-12-03:
   `make test` passes 177 of 177 cases on atla and 173 of 173, 4
   skipped, on alerik, rackhir, artos, yishana, jherek and cymoril,
   and `make valgrind` on atla finds no error (231 logs), 2026-12-04.
+
+### Phase 14.2: PDF parity, `@Graphic` [done 2026-12-04]
+
+Chosen by the user 2026-12-04, with decisions 22 and 23. A
+PostScript interpreter in the PDF back end runs what Lout writes as
+PostScript (the prologue z49 writes, the packages' `.lpg` files that
+`@SysPrependGraphic` names, every `@Graphic` text, and EPS files),
+and turns its painting into PDF operators. The `.lpg` files use 118
+operators, and the manuals' PostScript 149 names in all (counted
+2026-12-04, step 1): arithmetic, stacks,
+dictionaries (`def`, `begin`, `end`, `known`, `where`, `store`),
+control (`if`, `ifelse`, `for`, `forall`, `loop`, `repeat`, `exit`,
+`stopped`, `exec`), strings and names (`cvs`, `cvn`, `cvx`,
+`search`, `putinterval`, `getinterval`), paths (`moveto` to `arcn`,
+`curveto`, `closepath`, `clip`), the matrix (`translate`, `rotate`,
+`scale`, `currentmatrix`, `setmatrix`, `transform`), painting and
+line state, and `findfont`, `scalefont`, `setfont`, `show`,
+`stringwidth` and `currentpoint` for labels. As in 14.1, every
+result is a deliberate difference from the reference (decision 19),
+its cases made by polout, marked `differs`, and checked by
+rendering. The oracle is the reference's PostScript of the same
+source: polout's PDF and the reference's PostScript, rendered by
+ghostscript at the same resolution, should match page for page,
+within what anti-aliasing and gs's pattern snapping (14.1.5) move.
+
+1. **The oracle and the inventory.** `tools/rendercompare` renders a
+   document both ways (polout `-PDF`; the reference's PostScript)
+   with `gs` and reports, page by page, how many pixels differ, with
+   a difference image to look at. The inventory: the PostScript of
+   the corpus and of the User's Guide's chapters on `@Diag`,
+   `@Graph`, `@Fig`, `@Pie`, `@Tab`, equations and maths, as the
+   reference writes it, run through a list of operators, so that the
+   interpreter's set is the one Lout uses, not a guess.
+
+   Done 2026-12-04 (poc 0.17.0). `tools/rendercompare REFDIR BINDIR
+   OUTDIR DIR ARGS...` runs both in copies of DIR, renders both at
+   the page size of the PostScript's `%%BoundingBox` (else gs takes
+   Letter, and every page differs by its shift), blurs both by a
+   pixel, and counts a page as differing when more than `LIMIT` (30)
+   pixels differ by more than `FUZZ` (25%). The blur is needed:
+   PDF's positions are rounded otherwise than PostScript's, so that
+   whole glyphs and rules land a pixel over (slides 8, 19, 21, 29, 30
+   and 34, which counted 0.4 to 17 blurred and 4 to 232 unblurred).
+   On the slides (`-r2 all`) exactly the four drawings differ, by 810
+   to 1,219 pixels: 36 (an ellipse, `@Graphic`), 38 (`@Diag`'s
+   nodes), 40 and 42 (`@Graph`). The design, expert and user manuals
+   can't be compared page for page yet: under `-PDF` the packages'
+   `@BackEnd @Case` take their PDF branches, which leave drawings out
+   and break pages otherwise (the design paper is 36 pages in PDF, 40
+   in PostScript, and lout's own `-PDF` makes the same 36 pages with
+   the same text), so they wait for decision 22's switch (step 4).
+
+   The inventory: the tokens of the reference's PostScript of the
+   four manuals (`-r2`/`-r3`/`-r5 all`; the User's Guide has every
+   package's chapter, and the `.lpg` files and z49's prologue are in
+   it, copied into the output) that are names in gs's systemdict,
+   written as literals or not (a first count that left out every name
+   written once as a literal lost `itransform`, which diagf writes as
+   `/itransform cvx`). 149, leaving out `max` and `min` (bsf's and
+   graphf's own procedures) and `copyright` (a glyph's name): the
+   syntax `[` `]` `<<` `>>`; the names `$error`, `errordict`,
+   `userdict`, `null`, `true` and `false`; and the operators
+
+   `abs` `add` `aload` `and` `arc` `arcn` `array` `atan` `begin`
+   `bind` `ceiling` `charpath` `cleartomark` `clip` `closepath`
+   `concat` `concatmatrix` `copy` `cos` `count` `countdictstack`
+   `counttomark` `currentcolor` `currentcolorspace` `currentdict`
+   `currentfont` `currentlinewidth` `currentmatrix` `currentpoint`
+   `currentrgbcolor` `curveto` `cvi` `cvlit` `cvn` `cvr` `cvs` `cvx`
+   `def` `definefont` `dict` `dictstack` `div` `dup` `end` `eq`
+   `exch` `exec` `exit` `exp` `fill` `findfont` `flattenpath`
+   `floor` `for` `forall` `ge` `get` `getinterval` `grestore`
+   `gsave` `gt` `handleerror` `idiv` `if` `ifelse` `index`
+   `initgraphics` `itransform` `known` `languagelevel` `le` `length`
+   `lineto` `ln` `load` `log` `loop` `lt` `makefont` `makepattern`
+   `mark` `matrix` `mod` `moveto` `mul` `ne` `neg` `newpath` `not`
+   `or` `pathbbox` `pathforall` `pdfmark` `pop` `put` `putinterval`
+   `rand` `repeat` `restore` `rlineto` `rmoveto` `roll` `rotate`
+   `round` `save` `scale` `scalefont` `search` `setcolor`
+   `setcolorspace` `setdash` `setfont` `setgray` `sethsbcolor`
+   `setlinecap` `setlinejoin` `setlinewidth` `setmatrix`
+   `setmiterlimit` `setoverprint` `setrgbcolor` `setstrokeadjust`
+   `show` `showpage` `sin` `sqrt` `stop` `stopped` `store` `string`
+   `stringwidth` `stroke` `sub` `transform` `translate` `truncate`
+   `type` `where` `xcheck`.
+
+   The six `.lpg` files alone use 118 of them. `handleerror` and
+   `showpage` are in the error handler that diagf, figf, graphf and
+   pief put in `errordict`, and `pdfmark` is used only under
+   `/pdfmark where`. It is a static count: some come from the EPS
+   files the User's Guide includes (step 5), and a name made at run
+   time (`cvn`, `cvx`, `exec`) is not seen; step 2's unit tests,
+   which run each `.lpg` file, show any such.
+2. **The interpreter.** A new module, `LoutPS`: objects (integer,
+   real, boolean, name, string, array, procedure, dictionary, mark,
+   null, font, and the operators themselves), the operand,
+   dictionary and execution stacks, the scanner, the operators of
+   the inventory but those that paint, and errors as PostScript's
+   (`stopped`, `errordict`, which the prologues use), with a limit on
+   steps so that a looping text ends with a warning. 14.1.5's
+   evaluator (`LoutPDFTexture`) becomes a client of it. Unit tests:
+   the operators, and each `.lpg` file and z49's prologue run
+   without error.
+
+   Done 2026-12-04 (poc 0.17.0), but for `LoutPDFTexture`, whose
+   conversion moves to step 3: a texture's PaintProc paints, and so
+   needs the PDF device that step 3 writes. `LoutPS` (about 3,500
+   lines) has the objects, the three stacks, the scanner (with `__`
+   expressions handed to a hook, as `LoutPDFTexture`'s were), the
+   inventory's operators, and the graphics state and path, kept but
+   painted through an abstract `Device` (`Paint`, `Show`,
+   `MakePattern`, `FindFont`, `Width`, `GSave`, `GRestore`), which
+   step 3 implements for PDF. Errors are PostScript's: an operator's
+   error pushes the command and runs `errordict`'s procedure, whose
+   default (`.errorhandler`) records `$error`'s `errorname` and
+   `command` and unwinds to the nearest `stopped`, as gs does; a run
+   that nothing catches ends with "error in OP", and one that passes
+   `maxSteps` (50,000,000) or 300 nested procedures ends aborted.
+   Integers are PostScript's 32 bits, overflowing to reals as the
+   PLRM says: gs 10.06.0's are 64 bits (`2147483647 1 add` gives
+   2147483648 as an integer there), which no Lout text needs, and
+   arithmetic is done in `HUGEINT` so that i386 gives the same.
+   z49's prologue is now `LoutPostScript.StartUp`, which the
+   PostScript back end writes as before (177 of 177 cases unchanged)
+   and the interpreter runs. `test/LoutPSTest` has 99 checks, each
+   result gs 10.06.0's (but for how reals print, the messages, and
+   integers past 32 bits): arithmetic, relations, the stack, control
+   and errors, dictionaries, strings, matrices, paths, colours,
+   fonts and the step limit; then StartUp's text and the six `.lpg`
+   files (bsf, diagf, figf, graphf, pief, tabf) run, each ending ok
+   with an empty stack.
+3. **Painting into PDF.** The graphics state (the matrix, the path,
+   colour, line width, cap, join, dash, clip, font) kept by the
+   interpreter; `gsave`/`grestore` as `q`/`Q`; paths written in
+   default user space, or under a `cm`, as PDF path operators;
+   `stroke`, `fill`, `eofill` and `clip`; colours through the
+   colour spaces 14.1 set up, with textures (`LoutSetTexture`) as
+   14.1.5's patterns. `show` writes text with the PDF font
+   resources (14.1.3), and `stringwidth` uses polout's metrics.
+   `showpage`, `initgraphics` and the like are ignored or refused
+   with a warning. 14.1.5's evaluator (`LoutPDFTexture`) becomes a
+   client of the interpreter. Unit tests: content streams of small
+   programs.
+
+   Done 2026-12-04 (poc 0.17.0). `LoutPDFDevice` is the PDF device:
+   its space is the stream's, mapped from LoutPS's device space by
+   the inverse of a base matrix (for a page, `W.ctm` where the
+   graphic starts). It remembers what the stream has been told at
+   each level of `q` (colour, line width, cap, join, miter limit,
+   dash) and writes an operator only when it changes; `gsave` writes
+   `q` only when something is painted inside it, and `grestore` `Q`
+   only after a `q` was written. A path is written in the stream's
+   space; a stroke too when the matrix scales evenly (the width
+   scaled with it), and otherwise under `q <matrix> cm … S Q`, so a
+   line is as wide as PostScript draws it. Text is `BT … Tj ET` in
+   the font `LoutPDFWriter.FontByName` gives, at 1 with the size in
+   `Tm`, and `Width` and `charpath`'s box come from polout's
+   metrics (`LoutFonts.InkBox`). A clip of text is `7 Tr`. A pattern
+   is painted by running its PaintProc in a device of its own,
+   whose stream becomes a `W.Pattern`; its matrix, from pattern
+   space to the space it is painted in, is fixed when it is first
+   painted. `LoutPDFTexture` is gone: a texture (`Dev.Texture`)
+   runs coltex's command in the interpreter and takes the pattern
+   it sets, solid if none, bad (warning 50.9, as before) if it fails
+   or sets a colour, as `"1 setgray"` does. In lout's PostScript such
+   a colour lasts until Lout's next colour, here white to the page's
+   end; polout keeps Lout's colour. A string texture whose font has
+   metrics, which 14.1.5 refused, is now drawn. `pdf-textures`
+   renders the same as before, pixel for pixel at 100 dpi in gs;
+   both texture cases were made again with `make polcase` for the
+   new stream's spacing. Not reproduced: PostScript's `save` and
+   `restore` of VM around each page, which no package's graphic
+   depends on, and a clip of text, which intersects with the clip
+   as a path's does. `setcolorspace` takes an array as the
+   underlying space (`[/Pattern [/DeviceRGB]]`, as `LoutSetCCSP`
+   makes it). `test/LoutPDFDeviceTest` has 16 streams, each checked
+   by hand: fills, a curve, colours written once, strokes scaled
+   evenly and not, a dash, `q` written lazily, a clip, a clip of no
+   path (step 4), CMYK, and
+   textures solid, bad and patterned; it found `Rg` written for
+   `RG`. LoutPSTest has 100 checks. 177 of 177 cases pass.
+4. **`@Graphic` and the packages.** The PDF back end runs z49's
+   prologue and each `@SysPrependGraphic` file once per document,
+   and each `@Graphic`'s text with `xsize`, `ysize`, `xmark`,
+   `ymark` and the units set as `LoutGraphic` sets them; at `//`
+   the object is printed in the interpreter's current matrix (`q`,
+   `cm`, the object, `Q`). `@Case` on `@BackEnd` takes `PostScript`
+   (decision 22). Cases, rendered beside the reference's PostScript:
+   bsf's rules, boxes (now with textures) and margin notes; `@Diag`
+   (shapes, links, arrows, labels, trees); `@Graph` (axes, data,
+   ticks, keys); `@Fig`; `@Pie`; `@Tab`'s rules; equations and
+   maths; a `@Graphic` of the user's own. The manuals' PDF then
+   renders as their PostScript does.
+
+   Begun 2026-12-04 (poc 0.17.0). What is done:
+   - **Decision 22**: `LoutParser.OptimizeCase` looks first for a
+     `PostScript` choice when the back end is PDF, then for the back
+     end's own name or `else`, so data/ is unchanged and its PDF
+     branches give way where there is a PostScript one; a branch
+     `PDF` with no `PostScript` beside it is still taken.
+   - **The session.** One PostScript state lasts a page
+     (`Dev.BeginPage`, `Dev.EndPage`): Lout's own work and the
+     graphics share it, as the C's PostScript shares the printer's.
+     Every `q` and `Q` of the page goes through the device's levels
+     (its `OpenQ` and `CloseQ` are `W.Push` and `W.Pop`), so Lout's
+     `SaveGraphicState` is the interpreter's `gsave`, written at
+     once, and `RestoreGraphicState` its `grestore`, after which the
+     interpreter's matrix and the writer's are brought together
+     (`Settle`, a `cm` of the one over the other). Lout's translates,
+     rotations, scales and mirrors are told to the interpreter as the
+     matrix they made; its colours, textures and fonts as the
+     PostScript back end writes them (`ColourCommand`,
+     `TextureCommand`, `size /Name LoutFont`). The operand and
+     dictionary stacks last the page, so graphf's PRE leaves the
+     `save` that its POST's `restore` takes. `__xsize` and the rest
+     are defined by running `DefineGraphicNames`'s PostScript.
+   - **The `__` rule.** A `@Graphic` whose text holds `__` is lout's
+     PDF graphic language, whose keywords mean nothing in
+     PostScript: it is written into the page as the C writes it.
+     Everything else is run, and what can't be drawn gets new
+     warning 50.10, once for each `@Graphic`.
+   - **Forget.** After Lout's own writes the device can't know what
+     the stream's colour and line state are, so it forgets them at
+     each graphic and writes them again before it paints: a few bytes
+     more, never a wrong colour.
+   - **The cases**: the 17 PDF cases were looked at line by line and
+     made again with `make polcase` (`pdf-div-zero` now `differs`):
+     the page background is the PostScript form's `fill` and
+     `stroke` (lout wrote its PDF branch, filling under a stray `S`),
+     and `@MargSet`'s and `@DoBackground`'s "UNIMPLEMENTED" comments
+     are gone. `pdf-textures-bad`'s string texture in Helvetica now
+     draws, since the session knows the font. `pdf-degrees` and
+     `pdf-runs-backend` have new inputs (upstream bugs 58 and 66).
+     Upstream bug 80 was found in `pdf-baselinemark`'s expected
+     output. 177 of 177 cases pass.
+   - **Rendered** (`tools/rendercompare`): the slides (`-r2 all`) and
+     the design paper (`-r3 all`) match the reference's PostScript on
+     every page, the slides' page 42 `@Graph` labels included, with
+     the same warnings. The expert's guide (`-r3`) differs on pages
+     57 (50 pixels) and 64 (62), not by graphics: 64 was upstream bug
+     82 and 57 `@Outline`, both found and fixed in step 6. `pdf-compressed`'s one
+     page differs only where its `__` graphics are, which the
+     reference's PostScript can't run.
+
+   - **A clip of no path.** `newpath clip` is a clip to nothing in
+     PostScript, hiding what follows; diagf's labels write it for a
+     label not shown. LoutPS ignored it, so `@Diag` drew arrowheads
+     and labels the reference hides; now the device writes
+     `0 0 0 0 re W n`.
+   - **New cases**, each rendered beside the reference's PostScript
+     and the same, with the same messages, then made with
+     `make polcase`: `pdf-graphic-bsf` (boxes with paint, texture,
+     linewidth and margin, rules, underlines, colours in RGB and
+     CMYK, a rotated box), `pdf-graphic-diag` (shapes, links,
+     curves, labels, a `@Tree` in a `@Diag`, outline styles),
+     `pdf-graphic-graph` (two graphs, with data, keys and `xlog`),
+     `pdf-graphic-fig`, `pdf-graphic-pie` (detached slices, label
+     radius, textures, fingers), `pdf-graphic-tab` (tbl's and tab's
+     rules), `pdf-graphic-eq` (six equations), `pdf-graphic-user` (a
+     `@Graphic` of the user's own, with a clip and `show`) and
+     `pdf-graphic-loop` (`{ } loop` and an unknown name, each
+     warning 50.10; never rendered, since gs would not stop). 186 of
+     186 cases pass, 2026-12-04.
+
+   To do: the User's Guide.
+5. **EPS in PDF** (decision 23). The interpreter runs the EPS file
+   between `%%BeginDocument` and its end as PostScript's
+   `PrintGraphicInclude` brackets it; when it meets an operator it
+   lacks (images, Level 2 resources), the file goes to `gs
+   -sDEVICE=pdfwrite -dEPSCrop` through `LoutFilter`'s processes,
+   and the one page of the result is read (a small reader: the
+   cross-reference table or a scan for objects, the page's content
+   and resources, inflating through `LoutDeflate`) and written as a
+   form XObject. Without `gs`, or when it fails, 50.4 as now, with
+   the reason. Cases: a vector EPS, an EPS with an image (through
+   `gs`, skipped where `gs` is missing), a broken EPS.
+
+   Done 2026-12-04 (poc 0.17.0, gs 10.06.0).
+   - **The run** (`LoutPDFDevice.EPS`). The file's text, bracketed
+     by `LoutStartEPSF` and `LoutEPSFCleanUp` as the PostScript back
+     end brackets it, is run twice in the page's session:
+     - first on a trial device, which paints nothing, so that a file
+       that fails halfway leaves nothing on the page;
+     - then, only if the trial ran and drew all of it, for real.
+   - **The VM journal.** `LoutEPSFCleanUp`'s `restore` must undo what
+     the file did to the dictionaries; LoutPS's `save` had kept only
+     the graphics state. Now each dictionary records the save level
+     it was made at, and a change to an older one is journaled. So
+     `restore` undoes the file's `def`s in `userdict` and elsewhere,
+     and so does `PS.Mark`/`PS.Release` around each of the two runs.
+     The stacks are cut back to their depth before the run.
+   - **gs** (`LoutPDFForm`). When the interpreter fails, as on
+     `image`, `colorimage`, `imagemask`, `currentfile` or a filter,
+     none of which LoutPS has, the file goes to:
+
+         gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dEPSCrop
+           -dCompatibilityLevel=1.4 -dAutoRotatePages=/None
+
+     It is run through `UnixProcesses`, with no shell, all its
+     streams on /dev/null. Under `-z` it also gets the flags that
+     turn its compression off. It writes `lout.gs.pdf` beside the
+     document, which is read and removed.
+     - Level 1.4 keeps gs from writing object or cross-reference
+       streams, so a small reader suffices. It reads the classic
+       xref table and trailer, the first page's MediaBox, Resources,
+       Group and one content stream, with the stream's own Filter.
+     - Every object the page reaches is copied byte for byte, its
+       references renumbered, and the page becomes a form XObject
+       (`LoutPDFWriter.DrawForm`). It is written once, however often
+       the file is drawn, as an image is.
+     - With `-dEPSCrop`, gs takes `%%HiResBoundingBox` when there is
+       one: the page's origin is that box's corner, and the content
+       is clipped to it. So the form is placed at the HiRes corner in
+       the EPS's space, else at the `%%BoundingBox` corner. A stroke
+       that runs past the HiRes box is cut where lout's PostScript
+       draws it whole: the box says it is the drawing's extent.
+     - A file that runs too long (`PS.aborted`) does not go to gs,
+       and under `-S` (safe execution) none is run.
+   - **Warning 50.4** now ends with its reasons, in parentheses: the
+     interpreter's ("undefined in image"), then "no gs to run", "-S
+     runs no gs", "gs failed" or "gs wrote no PDF".
+   - **Checked.** At 72 dpi and placed exactly: su_crest.eps (vector,
+     run by LoutPS, the same but for anti-aliasing), and an image EPS
+     with a HiRes box (through gs, the same but for the frame the
+     HiRes box cuts). Also checked: a compressed `.eps.gz`; a broken
+     file with gs, without gs on PATH, and under `-S`; and that
+     every PDF passes `qpdf --check`.
+   - **Cases**: `pdf-eps-interp`, `pdf-eps-gs` and `pdf-eps-bad`, the
+     last two marked with a `gs` file. A case holding a `gs` file
+     names the gs version that made it, and `tools/runcases` skips
+     it unless `gs --version` is that version. `pdf-images`'s file
+     of neither kind is an EPS file, and is now drawn. Upstream bug
+     81 was found here (`incgraphic-too-wide`). 190 of 190 cases
+     pass, 2026-12-04.
+6. **The end**: the corpus compared as before and by rendering;
+   differences.md, README and AGENTS; `make valgrind`; the BSD
+   hosts.
+   - **Upstream bug 82**, found by rendering the User's Guide (page
+     254 drew a few points low): lout's PDF leaves out a scale within
+     1% of 1 and writes scale and rotation factors as `%.2f`. polout
+     writes every scale, with four decimals, as PostScript does
+     (`pdf-scale`); eleven PDF cases were made again, differing only
+     in their `cm` lines, lengths and offsets.
+   - **`@Outline`**, found by rendering the expert's guide (page 57):
+     the C's PDF ignores it. As PostScript's `outline` shows the word
+     in white and strokes its charpath, polout writes the word in
+     render mode 2 with a white fill, `q 1 g 2 Tr ... Q`
+     (`pdf-outline`, the same as the reference's PostScript when
+     rendered). The expert's guide (`-r5 all`) now matches on every
+     page, 2026-12-04.
+   - **A page's dictionaries restored**, found by rendering the User's
+     Guide's graph chapter (graph symbols in tables drawn far too
+     large or as dots): lout's PostScript brackets each page with
+     `/pgsave save def` and `pgsave restore`, which the session did
+     not, so that what one page defined in a dictionary outlived it.
+     The guide leaves `lgraphdict` on the dictionary stack, and a
+     `@Graph`'s objects define LoutGraphic's names in it; a graph
+     symbol's `lgraphdict begin xmark ...` on a later page then found
+     those. `LoutPDFDevice.BeginPage` now saves the dictionaries
+     (`LoutPS.Mark`) and `EndPage` restores them; the prepend files
+     are run before the first page, as the prologue is, so that they
+     outlast it (`pdf-page-restore`, which the session without the
+     restore draws wrong on its second page). 193 of 193 cases pass.
+   - **The corpus**, 2026-12-04 (poc 0.17.0, gs 10.06.0). Rendered
+     (`tools/rendercompare`) beside the reference's PostScript: the
+     slides (`-r2 all`), the design paper (`-r3 all`) and the
+     expert's guide (`-r5 all`) the same on every page; the User's
+     Guide (`-r5 all`) the same but on pages 175 and 176 (167 and
+     168 printed), where textures' patterns fall at another phase,
+     as gs snaps PostScript's patterns to the device (14.1.5), and
+     182 (174 printed), where both write the same 6.0938 scale and
+     text positions and gs draws the scaled glyphs' edges a pixel
+     apart; by eye the pages are the same. Their messages are the
+     reference's but for the programs' names. `make compare`: the
+     PostScript and plain text as before (the User's Guide's time,
+     and upstream bugs 56 and 57), the PDF now differing from lout's
+     throughout, as this phase means it to.
+   - **i386's x87**, found on yishana and cymoril, where ten cases
+     that run PostScript failed by a thousandth here and there (`0
+     1651 m` for `0 1651.001 m`). LoutPS rounded each matrix and
+     point to a float only at the end of its expression, and the x87
+     keeps the partial results, and a local variable's value, with
+     more precision. Each operation of the interpreter's matrices,
+     points, arcs, curves and colours is now rounded by itself
+     (`LoutPS.FAdd`, `FSub`, `FMul`, `FDiv`), as SSE's float
+     arithmetic and the C's round it; `Invert`, in double, rounds
+     each operation to a double (`LoutLibc.Double`); and
+     `LoutPDFWriter`'s ctm, pattern matrices and boxes do the same
+     (`Affine`). No expected output changed on atla.
+   - **`make valgrind`**: 193 of 193 cases, 249 logs, none failed,
+     2026-12-04, before and after the x87 change. The renders were
+     made again after it, with the same results.
+   - **The BSD hosts**, 2026-12-04 (poc 0.17.0): alerik, rackhir,
+     artos, jherek, yishana and cymoril pass 187 of 187 cases, with 6
+     skipped: the 3 that collate as glibc does, `pdf-compressed`
+     (zlib-ng's bytes), and `pdf-eps-bad` and `pdf-eps-gs`, which
+     need gs 10.06.0 (the hosts have 10.07.1 or 10.08.0).
+

@@ -27,6 +27,13 @@
 # the same, and the PDF's lengths and offsets follow them. Such a case
 # is skipped, with a "skip - " line, unless the libz polout is linked
 # with is zlib-ng's.
+#
+# A case holding a "gs" file depends on Ghostscript: an EPS file that
+# polout's PostScript interpreter can't run is made a PDF form by gs
+# (decision 23), whose bytes, and whose failures, are its version's. The
+# file holds the version (gs --version) that made the case's expected
+# results, and the case is skipped, with a "skip - " line, unless gs on
+# PATH is that version.
 
 if [ $# -lt 2 ]; then
   echo "usage: runcases BINDIR OUTDIR [CASEDIR]" >&2
@@ -74,6 +81,12 @@ for args in "$casedir"/*/args; do
   if [ -f "$case/compressed" ] &&
      grep -qi -- '-pdf' "$case/args" && ! zlibng; then
     echo "skip - $name (its compressed bytes are zlib-ng's, and polout's zlib is another)"
+    skipped=$((skipped + 1))
+    continue
+  fi
+  if [ -f "$case/gs" ] &&
+     [ "$(gs --version 2>/dev/null)" != "$(cat "$case/gs")" ]; then
+    echo "skip - $name (it needs gs $(cat "$case/gs"), and gs here is $(gs --version 2>/dev/null || echo missing))"
     skipped=$((skipped + 1))
     continue
   fi

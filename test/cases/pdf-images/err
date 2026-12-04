@@ -1,2 +1,0 @@
-polout file "in.lout":
-    15,7: cannot include EPS file in PDF output; EPS file neither.dat ignored

@@ -1,0 +1,1 @@
+lout's PDF leaves out the graph and its symbols (PostScript branches, decision 22); polout draws them, and restores each page's dictionaries as PostScript's pgsave restore does, so that a @Graph's objects leave no xmark in lgraphdict for the symbols on the next page (PLAN.md, Phase 14.2.6)

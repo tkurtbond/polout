@@ -1,0 +1,14 @@
+@SysInclude { pie }
+@SysInclude { doc }
+@Doc @Text @Begin
+@CD @Pie abovecaption { A pie } {
+  @Slice weight { 30 } label { three } paint { red }
+  @Slice weight { 20 } label { two } paint { green } detach { yes }
+  @Slice weight { 40 } label { four } outlinestyle { dashed } labelradius { external }
+  @Slice weight { 10 } paint { blue } texture { striped } outlinewidth { thick }
+}
+@CD @Pie radius { 2c } initialangle { 90d } {
+  @Slice weight { 25 } label { one } finger { yes } fingerstyle { dotted }
+  @Slice weight { 75 } label { another } finger { yes } fingerarrow { yes }
+}
+@End @Text

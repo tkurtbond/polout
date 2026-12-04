@@ -22,9 +22,12 @@ After the port, polout's PDF does what lout's leaves out (Phase 14.1,
 2026-12-03): `@HMirror` and `@VMirror`, links (`@LinkSource`,
 `@LinkDest`, `@URLLink`, and so the doc packages' cross links), font
 widths and descriptors, JPEG and PNG images through `@IncludeGraphic`,
-and textures, as tiling patterns. PDF still can't take an EPS file,
-or PostScript written in `@Graphic` (the diagram, graph and pie
-packages).
+and textures, as tiling patterns. Since Phase 14.2 (2026-12-04) it
+also draws what is written in PostScript: a PostScript interpreter in
+the PDF back end runs `@Graphic` (so the diagram, graph, figure, pie
+and table packages, and equations, draw in PDF), and EPS files, with
+`gs` (Ghostscript), when it is on PATH, for what the interpreter
+can't run, such as images.
 
 ## Why
 
@@ -71,7 +74,9 @@ for it, and ends with the library's initializing run (`polout -x`).
 valgrind. Testing against the original (`make case`, `make compare`)
 needs lout 3.41 built from source, with and without PDF compression
 (see AGENTS.md); ghostscript, poppler-utils and qpdf are used to
-check PostScript and PDF output.
+check PostScript and PDF output, and `tools/rendercompare` renders
+polout's PDF beside lout's PostScript. A few cases need the version
+of gs named in their `gs` file, and are skipped elsewhere.
 
 ## Licence
 

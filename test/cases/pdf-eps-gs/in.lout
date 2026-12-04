@@ -1,0 +1,4 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+An image: @IncludeGraphic img.eps and again: @IncludeGraphic img.eps
+@End @Text
