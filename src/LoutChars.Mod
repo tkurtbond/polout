@@ -11,6 +11,13 @@ MODULE LoutChars;
    octal but for 327 and 367 (the multiplication and division signs).
    Both LF and CR are newlines, and 0X ends a file's text.
 
+   Under -8 (PLAN.md, Phase 14.4, decision 29) the input is UTF-8, and
+   a byte above 177 octal is part of a character of several bytes,
+   whose class is that character's: a letter if it is a Unicode
+   letter, else other. Such a character is seen whole only through
+   ClassAt; Class gives a byte's class, which for those bytes says
+   only that they are letters or others, as in 8-bit.
+
    Translated to Oberon-2 for polout from Basser Lout 3.41's z02.c
    (LexLegalName, LexInit) and externs.h (the STR_LETTERS strings):
 
@@ -27,6 +34,8 @@ MODULE LoutChars;
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
    GNU General Public License for more details (COPYING). *)
 
+IMPORT Utf8, Unicode;
+
 CONST
   (* The classes, z02's *)
   other* = 0;     (* punctuation and every character not named *)
@@ -42,26 +51,69 @@ CONST
 
 VAR
   class: ARRAY 256 OF SHORTINT;
+  utf8*: BOOLEAN;  (* -8: the input is UTF-8 *)
 
 (* The class of c *)
 PROCEDURE Class*(c: CHAR): INTEGER;
 BEGIN RETURN class[ORD(c)]
 END Class;
 
+(* The class of the character at s[i], and in n its length in bytes:
+   under -8, a character of several bytes is a letter if it is a
+   Unicode letter, and a sequence that is not UTF-8 is one other
+   byte. ClassIn says with u what ClassAt says with utf8: the lexer
+   reads the library's files byte by byte under -8 (PLAN.md,
+   decision 32). *)
+PROCEDURE ClassIn*(u: BOOLEAN; VAR s: ARRAY OF CHAR; i: LONGINT;
+                   VAR n: LONGINT): INTEGER;
+  VAR j: LONGINT; r: Utf8.Rune;
+BEGIN
+  IF ~u OR (s[i] < 80X) THEN n := 1; RETURN class[ORD(s[i])] END;
+  j := i;
+  IF Utf8.Decode(s, j, r) THEN
+    n := j - i;
+    IF Unicode.IsLetter(r) THEN RETURN letter END
+  ELSE n := 1
+  END;
+  RETURN other
+END ClassIn;
+
+PROCEDURE ClassAt*(VAR s: ARRAY OF CHAR; i: LONGINT; VAR n: LONGINT): INTEGER;
+BEGIN RETURN ClassIn(utf8, s, i, n)
+END ClassAt;
+
+(* The characters of s[from] to s[to - 1]: bytes, or under -8 the
+   bytes that are not continuations, for columns; CountIn with u in
+   place of utf8 *)
+PROCEDURE CountIn*(u: BOOLEAN; VAR s: ARRAY OF CHAR; from, to: LONGINT): LONGINT;
+  VAR i, n: LONGINT;
+BEGIN
+  IF ~u THEN RETURN to - from END;
+  n := 0;
+  FOR i := from TO to - 1 DO
+    IF (s[i] < 80X) OR (s[i] > 0BFX) THEN INC(n) END
+  END;
+  RETURN n
+END CountIn;
+
+PROCEDURE Count*(VAR s: ARRAY OF CHAR; from, to: LONGINT): LONGINT;
+BEGIN RETURN CountIn(utf8, s, from, to)
+END Count;
+
 (* LexLegalName: whether s can name a symbol: a letter, or an escape
    (for the internal names), followed by letters, or a run of others *)
 PROCEDURE LegalName*(s: ARRAY OF CHAR): BOOLEAN;
-  VAR i: LONGINT; first: INTEGER; ok: BOOLEAN;
+  VAR i, n: LONGINT; first: INTEGER; ok: BOOLEAN;
 BEGIN
-  first := class[ORD(s[0])];
+  first := ClassAt(s, 0, n);
   IF (first = letter) OR (first = escape) THEN
-    i := 1;
-    WHILE (i < LEN(s)) & (class[ORD(s[i])] = letter) DO INC(i) END;
-    ok := (i = LEN(s)) OR (s[i] = 0X)
+    i := n;
+    WHILE (i < LEN(s)) & (ClassAt(s, i, n) = letter) DO INC(i, n) END;
+    ok := (i >= LEN(s)) OR (s[i] = 0X)
   ELSIF first = other THEN
-    i := 1;
-    WHILE (i < LEN(s)) & (class[ORD(s[i])] = other) DO INC(i) END;
-    ok := (i = LEN(s)) OR (s[i] = 0X)
+    i := n;
+    WHILE (i < LEN(s)) & (ClassAt(s, i, n) = other) DO INC(i, n) END;
+    ok := (i >= LEN(s)) OR (s[i] = 0X)
   ELSE ok := FALSE
   END;
   RETURN ok
@@ -87,5 +139,5 @@ BEGIN
 END Init;
 
 BEGIN
-  Init
+  utf8 := FALSE; Init
 END LoutChars.

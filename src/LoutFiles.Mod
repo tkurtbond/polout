@@ -108,6 +108,7 @@ VAR
   types: ARRAY maxTypes OF N.Node;   (* file_type: ACATs of files *)
   paths: ARRAY maxPaths OF N.Node;   (* file_path: ACATs of directories *)
   emptyPath: N.Node;                 (* a path of one empty directory *)
+  library: LS.String;                (* lout's library's directory *)
 
 (* The table *)
 
@@ -277,6 +278,22 @@ BEGIN
   LS.Append(b, w.text^);
   IF x.usedSuffix THEN LS.Append(b, sourceSuffix) END
 END FullFileName;
+
+(* SetLibrary(dir): dir is lout's library, for InLibrary *)
+PROCEDURE SetLibrary*(dir: ARRAY OF CHAR);
+BEGIN library := LS.New(dir)
+END SetLibrary;
+
+(* Whether file f, opened, was found in lout's library, whose files
+   stay Latin-1 under -8 (PLAN.md, decision 32): by where it was found,
+   since -I and -D put other directories on the system paths *)
+PROCEDURE InLibrary*(f: INTEGER): BOOLEAN;
+  VAR b: LS.Buffer; n: LONGINT;
+BEGIN
+  IF (library = NIL) OR (library[0] = 0X) THEN RETURN FALSE END;
+  LS.Clear(b); FullFileName(b, f); n := LS.Length(library^);
+  RETURN LS.BeginsWith(b.s^, library^) & (b.len > n) & (b.s[n] = dirSep)
+END InLibrary;
 
 PROCEDURE FileType*(f: INTEGER): INTEGER;
   VAR x: File;

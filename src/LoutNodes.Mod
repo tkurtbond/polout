@@ -58,6 +58,9 @@ MODULE LoutNodes;
 IMPORT LoutDiag, LoutIO, LS := LoutStrings, K := LoutKeywords;
 
 CONST
+  (* A word's textMap: UTF-8, or raw codes from a library file *)
+  utf8Text* = 0; rawText* = -1;
+
   (* The kinds, externs.h's type codes in its order: LINK is link,
      GAP_OBJ is gapObj. The comments there say which are objects,
      tokens, indexes and the rest. *)
@@ -474,7 +477,12 @@ TYPE
   Word* = POINTER TO WordDesc;
   WordDesc* = RECORD (SizedDesc)
     text*: LS.String;
-    saveMark*: INTEGER  (* word_save_mark, over fpos's line and column *)
+    saveMark*: INTEGER;  (* word_save_mark, over fpos's line and column *)
+    (* what text's bytes are (Phase 14.4, decisions 30 and 32): under
+       -8, utf8Text until Manifest gives the word its font, and then the
+       codes of that font's mapping, the number here; rawText, codes
+       from a library file, which are never translated *)
+    textMap*: INTEGER
   END;
 
   (* os2, os3: closures and the other objects *)

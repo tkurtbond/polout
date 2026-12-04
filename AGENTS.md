@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-12-04: Phases 1 to 13 and 14.1 to 14.3 are done. The research,
+As of 2026-12-04: Phases 1 to 13 and 14.1 to 14.4 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -152,7 +152,21 @@ The oracle is the reference with AFM files fontforge writes
 (`tools/mkafm`, `tools/otfref`). `docs/user/fonts.md` is the user's
 guide. 204 cases; `make valgrind` clean; passing on atla and the six
 BSD hosts.
-Decisions 1–28 are answered.
+Phase 14.4, UTF-8 input, is done (2026-12-04): under `-8`, polout's
+own option (decision 29), the document's files are read as UTF-8
+(error 2.50 for a bad sequence) and the library's as bytes
+(decision 32); a word is turned into its font's codes when it is set
+(`LoutFonts.Turn`), by the font's mapping and the AGL, a character
+with no code being a space with warning 37.80 (decision 33), and a
+quoted `\ddd` over 127 being a font code (decision 34). What leaves a
+run is UTF-8 (`LoutText`): database files and cross-reference keys,
+messages and plain text (decision 31); PDF document information
+above Latin-1 is UTF-16BE. The four manuals under `-8` write the same
+PostScript and PDF as without it, and the same plain text but for
+Symbol's characters; `docs/user/utf8.md` is the user's guide.
+209 cases; `make valgrind` clean; passing on atla and the six BSD
+hosts.
+Decisions 1–34 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all

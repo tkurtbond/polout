@@ -37,7 +37,8 @@ MODULE LoutPostScript;
 IMPORT LoutDiag, LoutIO, LoutLibc, K := LoutKeywords, N := LoutNodes,
   LS := LoutStrings, L := LoutList, H := LoutHooks, C := LoutCommand,
   F := LoutFiles, B := LoutBackEnd, Fonts := LoutFonts, Maps := LoutMaps,
-  Col := LoutColour, Time := LoutTime, PSF := LoutPSFonts;
+  Col := LoutColour, Time := LoutTime, PSF := LoutPSFonts,
+  Ch := LoutChars, Text := LoutText;
 
 CONST
   broken = 105;          (* halt: as LoutList's *)
@@ -258,22 +259,25 @@ BEGIN
 END Insert;
 
 (* ConvertToPDFName(name): "LOUT" and name, each character not a letter
-   or digit made "_" *)
+   or digit made "_". Under -8 a character is the name's as UTF-8
+   (LoutText), not a byte, so that a tag is named as without -8 *)
 PROCEDURE ConvertToPDFName*(name: Node; VAR b: LS.Buffer);
-  VAR w: N.Word; i: LONGINT; ch: CHAR;
+  VAR w: N.Word; i: LONGINT; ch: CHAR; t: LS.Buffer; u: BOOLEAN;
 BEGIN
   w := name(N.Word);
+  Text.Utf8(w, t); u := Ch.utf8 & Text.Plain(w);
   LS.Clear(b); LS.Append(b, "LOUT");
   i := 0;
-  WHILE w.text[i] # 0X DO
+  WHILE t.s[i] # 0X DO
     IF b.len >= 199 THEN
       LoutDiag.Begin(49, 12, "tag %s is too long", LoutDiag.fatal, w.pos);
-      LoutDiag.S(w.text^); LoutDiag.End
+      LoutDiag.S(t.s^); LoutDiag.End
     END;
-    ch := w.text[i];
+    ch := t.s[i];
     IF (ch >= "a") & (ch <= "z") OR (ch >= "A") & (ch <= "Z")
       OR (ch >= "0") & (ch <= "9") THEN
       LS.Char(b, ch)
+    ELSIF u & (ch >= 80X) & (ch < 0C0X) THEN  (* within a character *)
     ELSE LS.Char(b, "_")
     END;
     INC(i)

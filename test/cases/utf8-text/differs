@@ -1,0 +1,1 @@
+-8, polout's own (PLAN.md, Phase 14.4, decisions 29 to 34): a UTF-8 document, whose PostScript is the reference's on the same document in Latin-1 (iconv), but for the warning of a character with no code (37.80, Œ, which Latin-1 lacks)

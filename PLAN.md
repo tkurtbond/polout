@@ -356,6 +356,71 @@ record the answer here with its date.
     font's licence. Recommended was to embed anyway with a warning
     where `fsType` forbids it; the other choice refused a restricted
     font, leaving it needed as an AFM font is.
+29. **How a run is told its input is UTF-8** (decided 2026-12-04, as
+    recommended). By a polout-only option, `-8`: every file the run
+    reads as Lout (the command line's, `@Include`d, databases, filter
+    output) is UTF-8. Without it nothing changes, and polout stays
+    byte-identical to the reference. The library is not pure ASCII,
+    as was first thought: decision 32 says how it is read. A sequence that is not UTF-8,
+    under `-8`, is an error at its position, not a guess. The other
+    choices: UTF-8 by default, with an option for 8-bit; detected per
+    run, from whether the files are valid UTF-8.
+30. **Which characters a UTF-8 document can show** (decided
+    2026-12-04, as recommended). In two steps. First (Phase 14.4)
+    each character that the font's `@Mapping` gives a code: a word's
+    UTF-8 is turned into that font's 8-bit codes when the word is
+    given its font, and everything after (kerning, ligatures, small
+    capitals, hyphenation, the back ends) is as now; a character
+    with no code is a space, with a warning, as an unknown character
+    is now. Then, in a later sub-phase, any glyph the font has,
+    beyond 256 a face. The other choices: the mapping only; any
+    glyph at once.
+31. **Plain text under `-8`** (decided 2026-12-04, as recommended).
+    Written in UTF-8: each code turned back into its character
+    through the font's mapping. The other choices: 8-bit as now; an
+    option of its own.
+32. **The library under `-8`** (decided 2026-12-04, as recommended;
+    revised the same day). Lout's library holds Latin-1 where polout
+    reads it as Lout: `include/langdefs` (the name "Portugu\352s"),
+    `data/standard.ld` (Portuguese words, such as "Cr\351dito") and
+    comments in `include/math` and `mathf` (found 2026-12-04, when
+    polout `-8` warned of them); and it writes characters of the
+    Symbol and Dingbats fonts as their codes (`eqf`'s 186
+    `@Sym "\042"` and the like). So a file found in one of the
+    library's own directories (`include`, `data`) is read as now,
+    byte by byte, and the words made of it keep their bytes, which
+    every font takes as its own codes, as without `-8`: they are
+    never translated. The library is known by where a file was
+    found, not by the search path, since `-I` and `-D` put the
+    user's directories on the system paths too. `data/` stays as
+    upstream's. First decided was to turn the library's words into
+    UTF-8 and translate them as the document's, which would have made
+    `eqf`'s characters spaces. The other choices: any byte that is
+    not UTF-8 taken as Latin-1, silently, in every file; a UTF-8 copy
+    of the library made at install.
+33. **ASCII with no code in the font, under `-8`** (decided
+    2026-12-04, as recommended). A character of the document below
+    128 that the font's mapping has no code for is its own code, as
+    without `-8`: ASCII is the same in UTF-8 and in 8-bit input, so
+    `a` in `{Symbol Base} @Font` is still alpha and `4` in
+    ZapfDingbats a check mark. Other characters with no code are a
+    space, with warning 37.80 (decision 30). The other choice: a
+    space for ASCII too. Found in the work (2026-12-04): ASCII is its
+    own code even where the mapping names another code for it, since
+    `LtLatin1.LCM` names `quoteleft` at 96 and at 145, and taking
+    the lowest code by name would still give 96, but a mapping whose
+    lowest code for a character is above 127 would move ASCII away
+    from what it is without `-8`.
+34. **A quoted `\ddd` under `-8`** (decided 2026-12-04, as
+    recommended). A code of the word's font, as without `-8`: the
+    word is marked raw and never translated, as a library word is
+    (decision 32), so that `{Symbol Base} @Font "\336"`, the expert
+    manual's arrow, is still the Symbol font's arrow. `\ddd` below
+    128 is the ASCII character, the same either way. A quoted word
+    that holds both such a code and typed UTF-8 is warned of
+    (2.51), and its UTF-8 kept as bytes. The other choices: the
+    Unicode character of that number (Latin-1 for 128 to 255),
+    which turned the arrow into `Þ`; an error.
 
 ## Design
 
@@ -3479,3 +3544,140 @@ given a font file's bytes and do no input or output of their own.
    Embedding permissions (`fsType`) are read but not acted on
    (decision 28). 204 cases; passing on atla and the six BSD hosts
    (198 of 198 there, the usual 6 skipped).
+
+### Phase 14.4: UTF-8 input through the fonts' mappings [done 2026-12-04]
+
+Chosen by the user 2026-12-04, with decisions 29 to 31. Under `-8`
+the input is UTF-8. In Lout a byte of a word is a code in its font's
+encoding, which the font's `@Mapping` (LCM) file gives: a Latin-2
+document is written in Latin-2 bytes for fonts mapped by
+`LtLatin2.LCM`. So a word is kept in UTF-8 until it is set, when it
+is sized (`LoutFonts.WordSize`) or made small capitals, and is then
+turned into its font's codes, each character into the code whose
+glyph name stands for it (by the Adobe Glyph List, `OpenTypeAgl`);
+from there on it is an 8-bit word as now. Words that are never set
+(file names, tags, keys, link targets, `@Case` values, database
+text) stay UTF-8, though Manifest gives them a font too: turning
+them when Manifest gives the font, as first written, turned
+`@IncludeGraphic`'s file names and cross references' tags into
+codes, which the next run's database could not read
+(2026-12-04).
+
+The oracle is the reference on the same document in 8-bit: a case's
+UTF-8 document, converted by `iconv` to the encoding its fonts'
+mappings give (ISO-8859-1 for `LtLatin1.LCM`, ISO-8859-2 for
+`LtLatin2.LCM`), is run by the reference, and polout under `-8` must
+write the same output, but for plain text (decision 31), which is
+the reference's converted back to UTF-8, and for whatever this
+section lists as differing. Messages 2.50 on (reading) and 37.80 on
+(translating); new code imports pounicode (`Utf8`, `Unicode`),
+installed with poc 0.17.0 on atla and the six hosts (2026-12-04).
+
+1. **Reading.** `-8` (`LoutCommand`, and the usage message). The
+   lexer checks each file's UTF-8 as it reads it (`SrcNext`, whose
+   blocks may end inside a sequence); a bad sequence is error 2.50
+   at its line and column, and each of its bytes is read as `?`.
+   Character classes: a byte of a sequence whose character is a
+   Unicode letter (pounicode's `Unicode.IsLetter`) is a letter, so
+   that symbol names may hold any letters, as Latin-1 letters may in
+   8-bit; the others are others, so a sequence of others is a word
+   of its own, joined to its neighbours as any other character is.
+   Columns in messages count characters. A quoted string's `\ddd`
+   of 128 or more is a code of the word's font (decision 34), and
+   the word is raw. `@Verbatim`, `@RawVerbatim`, filter files and
+   databases are read the same way. The lexer's cases, under `-8`.
+2. **Characters to codes.** `LoutMaps` gives each mapping a table
+   from character to code, built from its glyph names through the
+   AGL (with `uniXXXX` and `uXXXXX` names); where two codes name one
+   character, the lower is taken. A word is turned into its font's
+   codes when it is set (`LoutFonts.Turn`, from `WordSize` and
+   `MapSmallCaps`, and from `LoutSize.Compress` for the word joined
+   to one sized already): a word carries the mapping its codes are
+   in (`textMap`: 0 UTF-8, -1 raw codes, else a mapping; copied with
+   it), so that a word set again in another mapping's font is turned
+   from those codes, and `@Char`'s word is made of its font's
+   mapping. (No word of the four manuals was turned twice, checked
+   2026-12-04 while words were turned in Manifest.) A character with no code is a
+   space, and warning 37.80 names it and the font. Words made after
+   Manifest (hyphenation's pieces, small capitals) are made from
+   turned words. Cases: Latin-1 text in the usual fonts, Latin-2 in
+   `latin2.ld`'s, small capitals, hyphenation and kerning of accented
+   words, `@Char`, a character with no code.
+3. **Words without a font.** What is written and read back, and
+   what leaves the program: database files (`.li`, `.ld`; checked to
+   be written from unturned words, else turned back), sorting
+   (`-l` sorts by bytes, which in UTF-8 is by character), file names,
+   messages (a word quoted in one is shown in UTF-8), PostScript's
+   DSC comments, PDF's text strings (outline, document information),
+   written as UTF-16BE where they hold a character above 127.
+   Cases: cross references and an index with accented keys over
+   several runs, `@Include` of a file with an accented name.
+4. **Plain text.** Under `-8`, plain text is written in UTF-8, each
+   code turned back into its character through its font's mapping;
+   widths are counted in codes, one a character, as now. Cases.
+5. **The rest.** The manuals in UTF-8 (converted by `iconv`) under
+   `-8` against the reference on the originals; `make valgrind`; the
+   BSD hosts; the user's documentation; AGENTS.md.
+
+
+Findings (2026-12-04, poc 0.17.0):
+
+- **Messages.** Error 2.50 (an invalid UTF-8 sequence, its bytes read
+  as `?`), warning 2.51 (a quoted word with both `\ddd` over 127 and
+  UTF-8, kept as bytes, so raw) and warning 37.80 (a character with
+  no code in its font, set as a space). Messages are written in
+  UTF-8: a word quoted in one goes through `LoutText.Say`, a code
+  through `LoutText.SayCode` (37.60, 12.2, 51.1, 51.4).
+- **Written and read back** (`LoutText`). Under `-8` the text of a
+  word that leaves a run to be read by the next is its UTF-8: turned
+  words are turned back through their mapping. This holds for database
+  entries (`LoutObjectIO.WriteObject`) and for the keys of cross
+  references and of galleys' tags (`LoutCross.Key`,
+  `LoutGalleys.FlushGalley`). A raw word with codes over 127 is
+  written as a quoted word with `\ddd`, which reads back raw.
+  Written from codes, as first done, the next run reported each code
+  as an invalid sequence. A document under `-8` and its Latin-1 twin
+  under the reference write the same `.ld` and `lout.li` once they are
+  put in one encoding (`iconv`), but for `lout.li`'s version line.
+- **PDF.** Link names (`ConvertToPDFName`) make one `_` per
+  character, as the reference does for a Latin-1 byte, so names match
+  the twin's. Document information holding a character over 255 is
+  written in UTF-16BE with its byte order mark, and otherwise in
+  Latin-1 (`LoutPDFWriter.InfoString`). PDF has no outlines, so that
+  is the only text string. DSC comments hold page labels and font
+  names, which are ASCII, so nothing more was needed there. Sorting
+  keys are compared by byte, which in UTF-8 is by character.
+- **Plain text.** A raw word's codes map through its font's mapping
+  (`H.FontMapping`), so Symbol's `"\345"` prints as ∑. A code with no
+  character prints `?`. Symbol's α, typed or written `a`, is code 97,
+  which plain text prints as `a` (decision 33): a code below 128 is
+  ASCII in every mapping. Accepted, as decision 33 implies.
+- **Cases.** `utf8-text` (accents, a quoted `\ddd`, `@Char`, Symbol,
+  small capitals, an `@Include` of a file with an accented name),
+  `utf8-plain` (the same in plain text), `utf8-cross` (tags, index
+  entries and a footnote over three runs, without `-s`, which turns
+  the databases off), `utf8-errors` (2.50, 2.51, 37.80), `utf8-pdf`
+  (accented text, Symbol, UTF-16BE document information). They are
+  made by polout (`make polcase`), since the reference reads no UTF-8.
+  They were checked against the reference on Latin-1 twins (`iconv`)
+  with α and Œ left out:
+  - `utf8-text` writes the same PostScript as its twin but for the
+    library path in `@PrependGraphic`.
+  - `utf8-cross` writes the same PostScript, messages and `.ld` file
+    as its twin, and the same `lout.li` but for its version line.
+  - In `utf8-pdf`, `qpdf --check` passes, and `pdfinfo` and
+    `pdftotext` show the characters.
+- **The manuals** (step 5). Each was run under `-8` and without it,
+  with all its runs. The slides, design and expert manuals are ASCII.
+  The User's Guide has two Latin-1 files (`bas_lang`'s "Português" and
+  a comment in `equ_math`), converted by `iconv` for the `-8` runs.
+  Without the conversion, error 2.50 is given, as it should be.
+  - PostScript and PDF are the same under `-8` as without it, but for
+    the time the User's Guide prints, and the messages are the same.
+  - Plain text is the same once the output without `-8` is converted
+    to UTF-8, but in the slides, where Symbol's ↑ and ≠ now print as
+    those characters (decision 31).
+- **Tests.** 209 cases, 5 of them new. `make test` and `make valgrind`
+  are clean (269 logs) on atla. `gmake test` passes on the six BSD
+  hosts, 203 of 203 cases with 6 skipped, as before. Checked
+  2026-12-04 with poc 0.17.0.

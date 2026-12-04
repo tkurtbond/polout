@@ -1,0 +1,8 @@
+polout file "in.lout":
+     3,9: invalid UTF-8 sequence \351 (replaced by ?)
+    3,15: invalid UTF-8 sequence \303 (replaced by ?)
+     4,8: string has both UTF-8 characters and codes over 127 (UTF-8 kept as bytes)
+    5,10: character U+0100 replaced by space (no code for it in font Times Base)
+    5,12: character U+2713 replaced by space (no code for it in font Times Base)
+    5,14: character U+20AC replaced by space (no code for it in font Times Base)
+    6,25: character U+00E9 replaced by space (no code for it in font Symbol Base)

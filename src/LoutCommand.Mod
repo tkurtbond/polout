@@ -44,7 +44,7 @@ MODULE LoutCommand;
    GNU General Public License for more details (COPYING). *)
 
 IMPORT LoutConfig, LoutLibc, LoutIO, LoutDiag, LS := LoutStrings,
-  N := LoutNodes, L := LoutList, F := LoutFiles;
+  N := LoutNodes, L := LoutList, F := LoutFiles, Ch := LoutChars;
 
 CONST
   Version* = "polout Version 0.1.0 (Basser Lout 3.41)";
@@ -112,6 +112,7 @@ BEGIN
   LoutIO.Ln(f);
   Line(f, "usage:  polout options files");
   LoutIO.Ln(f);
+  Line(f, "  -8              input is UTF-8 (polout only)");
   Line(f, "  -a              alternative error format:  file:line:col ...");
   Line(f, "  -c file         use file.li instead of lout.li for crossrefs");
   Line(f, "  -C directory    add directory to LCM file search path");
@@ -383,7 +384,7 @@ BEGIN
   plainFormFeed := FALSE; initializeAll := FALSE; useCollate := TRUE;
   allowCrossDb := TRUE; inMemoryDbIndexes := TRUE; encapsulated := FALSE;
   safeExecution := FALSE; kern := TRUE; wordCount := FALSE;
-  compress := TRUE;
+  compress := TRUE; Ch.utf8 := FALSE;
   Dir(F.sourcePath, ""); Dir(F.databasePath, ""); Dir(F.includePath, "");
 
   stdinSeen := FALSE; LoutDiag.altFormat := FALSE;
@@ -468,6 +469,10 @@ BEGIN
         END
       | "x": initializeAll := TRUE; allowCrossDb := FALSE
       | "z": compress := FALSE  (* PLAN.md, Phase 11: readable PDF for tests *)
+      | "8":
+        (* polout's own: the input is UTF-8 (PLAN.md, decision 29) *)
+        IF a[2] # 0X THEN Usage(35, "usage: -8") END;
+        Ch.utf8 := TRUE
       | "u": err := LoutIO.stderr; PrintUsage(err); HALT(0)
       | "d":
         LoutDiag.Begin(1, 4, "%s - debug flags not implemented",
@@ -520,6 +525,7 @@ BEGIN
     END
   END;
 
+  F.SetLibrary(lib^);
   LibDir(F.fontPath, fontDir); LibDir(F.hyphPath, hyphDir);
   LibDir(F.mappingPath, mapsDir); LibDir(F.sysDatabasePath, dataDir);
   LibDir(F.databasePath, dataDir); LibDir(F.sysIncludePath, inclDir);

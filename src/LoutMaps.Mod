@@ -44,7 +44,7 @@ MODULE LoutMaps;
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
    GNU General Public License for more details (COPYING). *)
 
-IMPORT LoutDiag, LoutIO, LS := LoutStrings, F := LoutFiles;
+IMPORT LoutDiag, LoutIO, LS := LoutStrings, F := LoutFiles, OT := OpenType;
 
 CONST
   (* the maps of a mapping *)
@@ -68,7 +68,14 @@ TYPE
     name: LS.String;  (* its PostScript name *)
     vector: ARRAY maxChars OF LS.String;  (* character names *)
     hash: ARRAY maxChash OF CHAR;  (* codes, 0X where empty *)
-    map: ARRAY maps, maxChars OF CHAR
+    map: ARRAY maps, maxChars OF CHAR;
+    (* under -8 (Phase 14.4), made when first asked for: each code's
+       Unicode, -1 if its name has none, and the codes whose Unicode is
+       128 or over (Symbol's alpha is at 97), ordered by it, the lowest
+       code first *)
+    uni: POINTER TO ARRAY maxChars OF LONGINT;
+    byUni: ARRAY maxChars OF CHAR;
+    nUni: INTEGER
   END;
 
 VAR
@@ -299,7 +306,7 @@ BEGIN
     LoutDiag.Error(38, 1, "too many character mappings", LoutDiag.fatal, pos)
   END;
   NEW(map); res := top; table[res] := map; INC(top);
-  map.fileName := LS.New(name);
+  map.fileName := LS.New(name); map.uni := NIL; map.nUni := 0;
   map.fnum := F.DefineFile(name, "", pos, F.mappingFile, F.mappingPath);
   fp := F.OpenFile(map.fnum, FALSE, FALSE);
   IF fp = NIL THEN
@@ -406,6 +413,62 @@ BEGIN
     END
   END
 END PrintPSResources;
+
+(* Translation between Unicode and a mapping's codes (Phase 14.4,
+   decisions 30 and 33), through each code's character name *)
+
+PROCEDURE MakeUni(map: Mapping);
+  VAR c, i: INTEGER; t: CHAR;
+BEGIN
+  NEW(map.uni); map.nUni := 0;
+  FOR c := 0 TO maxChars - 1 DO
+    IF (c = 0) OR LS.Equal(map.vector[c]^, notdef^) THEN map.uni[c] := -1
+    ELSE map.uni[c] := OT.NameUnicode(map.vector[c]^)
+    END;
+    IF map.uni[c] >= 128 THEN
+      (* insertion, after the codes of the same Unicode: the lowest
+         code is found first *)
+      i := map.nUni;
+      WHILE (i > 0) & (map.uni[ORD(map.byUni[i - 1])] > map.uni[c]) DO
+        map.byUni[i] := map.byUni[i - 1]; DEC(i)
+      END;
+      t := CHR(c); map.byUni[i] := t; INC(map.nUni)
+    END
+  END
+END MakeUni;
+
+(* The Unicode of code ch in mapping m, -1 if none. A code below 128
+   is its own (decision 33), whatever its name. *)
+PROCEDURE Unicode*(m: INTEGER; ch: CHAR): LONGINT;
+  VAR map: Mapping;
+BEGIN
+  IF ch < 80X THEN RETURN ORD(ch) END;
+  map := Get(m);
+  IF map.uni = NIL THEN MakeUni(map) END;
+  RETURN map.uni[ORD(ch)]
+END Unicode;
+
+(* The code of Unicode r in mapping m, 0X if none. A character below
+   128 is its own code (decision 33), whatever the mapping names
+   there: a document read with -8 is set as without it while it is
+   ASCII. Otherwise the lowest code whose name is r's. *)
+PROCEDURE Code*(m: INTEGER; r: LONGINT): CHAR;
+  VAR map: Mapping; lo, hi, mid: INTEGER;
+BEGIN
+  IF (r > 0) & (r < 128) THEN RETURN CHR(r) END;
+  IF r <= 0 THEN RETURN 0X END;
+  map := Get(m);
+  IF map.uni = NIL THEN MakeUni(map) END;
+  lo := 0; hi := map.nUni;
+  WHILE lo < hi DO
+    mid := (lo + hi) DIV 2;
+    IF map.uni[ORD(map.byUni[mid])] < r THEN lo := mid + 1 ELSE hi := mid END
+  END;
+  IF (lo < map.nUni) & (map.uni[ORD(map.byUni[lo])] = r) THEN
+    RETURN map.byUni[lo]
+  END;
+  RETURN 0X
+END Code;
 
 (* MapInit *)
 PROCEDURE Init*;

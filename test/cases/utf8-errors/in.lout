@@ -1,0 +1,7 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+Bad: caf� and �( here.
+Mixed: "é\351" quoted.
+No code: Ā ✓ € in Times.
+{ Symbol Base } @Font { é α }
+@End @Text

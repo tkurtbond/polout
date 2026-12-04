@@ -1,0 +1,1 @@
+-8, polout's own (PLAN.md, Phase 14.4): bytes that are not UTF-8 (2.50), a quoted word with both typed UTF-8 and a code over 127 (2.51), and characters with no code in their font (37.80)

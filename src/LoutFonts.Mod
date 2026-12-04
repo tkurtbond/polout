@@ -83,8 +83,9 @@ MODULE LoutFonts;
 IMPORT D := LoutDiag, LoutIO, LS := LoutStrings, N := LoutNodes,
   L := LoutList, K := LoutKeywords, C := LoutCommand, F := LoutFiles,
   H := LoutHooks, P := LoutPredef, S := LoutSymbols, Maps := LoutMaps,
-  Tidy := LoutTidy, ObjectIO := LoutObjectIO, Gaps := LoutGaps,
-  Libc := LoutLibc, OT := OpenType;
+  Tidy := LoutTidy, ObjectIO := LoutObjectIO, Txt := LoutText,
+  Gaps := LoutGaps,
+  Libc := LoutLibc, OT := OpenType, Ch := LoutChars, Utf8;
 
 CONST
   broken = 105;    (* halt: the font tree is not as an operation needs *)
@@ -1732,6 +1733,72 @@ BEGIN
   RETURN LS.Result(b)
 END FamilyAndFace;
 
+(* UTF-8 input (Phase 14.4) *)
+
+(* Warning 37.80: Unicode r has no code in font fnum *)
+PROCEDURE NoCode(r: LONGINT; fnum: INTEGER; pos: D.Pos);
+  CONST digits = "0123456789ABCDEF";
+  VAR h: ARRAY 12 OF CHAR; t: ARRAY 12 OF CHAR; n, i: INTEGER;
+    ff: LS.String;
+BEGIN
+  n := 0;
+  REPEAT h[n] := digits[r MOD 16]; r := r DIV 16; INC(n)
+  UNTIL (r = 0) & (n >= 4);
+  t[0] := "U"; t[1] := "+";
+  FOR i := 0 TO n - 1 DO t[2 + i] := h[n - 1 - i] END;
+  t[n + 2] := 0X;
+  ff := FamilyAndFace(fnum);
+  D.Begin(37, 80, "character %s replaced by space (no code for it in font %s)",
+    D.warn, pos);
+  D.S(t); D.S(ff^); D.End
+END NoCode;
+
+(* Word x's text made codes of its font's mapping, under -8, when
+   it is to be set: when it is sized, or made small capitals
+   (decision 30); not when Manifest gives it its font, since a word
+   given a font is not always set: a file name, a tag, a link's
+   target, which must stay as typed. From UTF-8, or from the
+   codes of the mapping of a font it had before. A character below 128
+   is its own code; one with no code becomes a space (decision 33). A
+   word from a library file is codes already, and is left (decision
+   32), as is one in a font with no mapping. The text only gets
+   shorter, so it is rewritten in place. *)
+PROCEDURE Turn*(x: Node);
+  VAR w: N.Word; m: INTEGER; i, j, k, u: LONGINT; r: Utf8.Rune; c: CHAR;
+BEGIN
+  w := x(N.Word);
+  IF ~Ch.utf8 OR (w.textMap = N.rawText) OR (w.wordFont <= 0)
+     OR (w.wordFont > count) THEN RETURN
+  END;
+  m := fonts[w.wordFont].table.fontMapping;
+  IF (m = 0) OR (w.textMap = m) THEN RETURN END;
+  i := 0; j := 0;
+  WHILE w.text[i] # 0X DO
+    c := w.text[i];
+    IF c < 80X THEN INC(i)
+    ELSIF w.textMap = N.utf8Text THEN
+      k := i;
+      IF Utf8.Decode(w.text^, i, r) THEN
+        c := Maps.Code(m, r);
+        IF c = 0X THEN NoCode(r, w.wordFont, w.pos); c := " " END
+      ELSE
+        (* not UTF-8 (the reader replaced what it read that was not):
+           a code put in by a join with a word that was codes *)
+        i := k + 1
+      END
+    ELSE
+      u := Maps.Unicode(w.textMap, c); INC(i);
+      IF u >= 0 THEN
+        c := Maps.Code(m, u);
+        IF c = 0X THEN NoCode(u, w.wordFont, w.pos); c := " " END
+      END
+    END;
+    w.text[j] := c; INC(j)
+  END;
+  w.text[j] := 0X;
+  w.textMap := m
+END Turn;
+
 (* FontWordSize(x): the size of word x, with its ligatures, which are
    not put in, and kerning. A character the font does not have is
    given its unaccented form's metrics if it has one, and otherwise
@@ -1739,9 +1806,9 @@ END FamilyAndFace;
 PROCEDURE WordSize*(x: Node);
   VAR w: N.Word; s, ff: LS.String; buff: POINTER TO ARRAY OF CHAR;
     p, q, next, i: LONGINT; c, ua, code: CHAR; f: Font; m, u, d, r: INTEGER;
-    mt: Metrics; pos: D.Pos; one: ARRAY 2 OF CHAR; b: LS.Buffer;
+    mt: Metrics; pos: D.Pos;
 BEGIN
-  w := x(N.Word); s := w.text; pos := w.pos;
+  Turn(x); w := x(N.Word); s := w.text; pos := w.pos;
   IF s[0] # 0X THEN
     IF (w.wordFont < 1) OR (w.wordFont > count) THEN
       D.Begin(37, 56, "no current font at word %s", D.fatal, pos);
@@ -1766,13 +1833,11 @@ BEGIN
         ua := Maps.Map(m, Maps.unaccented, c);
         IF ua # c THEN f.Borrow(c, ua)
         ELSE
-          one[0] := c; one[1] := 0X;
           ff := FamilyAndFace(w.wordFont);
-          LS.Clear(b); LS.QuotedWord(b, one);
           D.Begin(37, 60,
             "character %s replaced by space (it has no glyph in font %s)",
             D.warn, pos);
-          D.S(b.s^); D.S(ff^); D.End;
+          Txt.SayCode(m, c); D.S(ff^); D.End;
           s[p - 1] := " "; buff[q] := " "
         END
       ELSIF w.wordLigatures & f.Ligature(s^, p - 1, next, code) THEN
@@ -2078,7 +2143,7 @@ PROCEDURE DoWord(VAR buff: LS.Buffer; x: N.Word; fnum: INTEGER): N.Word;
   VAR res: N.Word;
 BEGIN
   res := L.MakeWord(x.kind, buff.s^, x.pos);
-  res.wordFont := fnum;
+  res.wordFont := fnum; res.textMap := x.textMap;
   res.wordColour := x.wordColour;
   res.wordUnderlineColour := x.wordUnderlineColour;
   res.wordTexture := x.wordTexture;
@@ -2138,7 +2203,7 @@ PROCEDURE MapSmallCaps*(x: Node; VAR style: N.Style): Node;
     s: LS.String; buff, fb: LS.Buffer; newX, newAcat: N.Object;
     newY: Node; newStyle: N.Style; r: REAL; pos: D.Pos;
 BEGIN
-  w := x(N.Word); s := w.text;
+  Turn(x); w := x(N.Word); s := w.text;
 
   (* nothing to do if the font has no mapping *)
   m := Mapping(w.wordFont, w.pos);
@@ -2252,7 +2317,7 @@ BEGIN
   H.FontSize := SizeHook; H.FontChange := Change; H.FontMapping := Mapping;
   H.FontFamilyAndFace := FamilyAndFace; H.FontFamily := Family;
   H.FontFace := Face;
-  H.MapCharEncoding := Maps.CharEncoding; H.MapSmallCaps := MapSmallCaps
+  H.MapCharEncoding := Maps.CharEncoding; H.MapSmallCaps := MapSmallCaps;
 END Init;
 
 END LoutFonts.

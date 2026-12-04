@@ -177,6 +177,18 @@ difference not listed here is a bug (PLAN.md, decision 2).
   when no temporary file can be made to hold the output back; the
   font is then needed, as an AFM font is. Tests: `otf-latin1`,
   `otf-name-differs`, `otf-bad-glyph`, `otf-graphic`.
+- **UTF-8 input under `-8`** (PLAN.md, Phase 14.4, decisions 29 to
+  34), polout's own: the document's files are read as UTF-8, and
+  each character is turned into its font's code when its word is
+  set; the library is read as before. PostScript and PDF are what
+  lout writes for the document in its fonts' 8-bit encoding; plain
+  text, messages and database files are in UTF-8, and PDF document
+  information holding a character above 255 is in UTF-16.
+  New error 2.50 (a bad UTF-8 sequence), warning 2.51 (a quoted word
+  with both `\ddd` over 127 and UTF-8) and warning 37.80 (a
+  character with no code in its font, set as a space). Without `-8`
+  nothing changes. [utf8.md](utf8.md) says how. Tests: `utf8-text`,
+  `utf8-plain`, `utf8-cross`, `utf8-errors`, `utf8-pdf`.
 
 ## Languages and hyphenation
 

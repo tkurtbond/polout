@@ -1,0 +1,6 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+Café @B { Zürich } { Symbol Base } @Font { α "\345" }
+{ "__title=Über_café" } @Graphic {}
+{ "__author=Zoë_Ω" } @Graphic {}
+@End @Text

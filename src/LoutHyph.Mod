@@ -668,6 +668,7 @@ BEGIN
   WHILE y.text[i] # 0X DO LS.Char(b, y.text[i]); INC(i) END;
   z := L.MakeWord(N.word, b.s^, y.pos);
   z.wordFont := y.wordFont; z.wordColour := y.wordColour;
+  z.textMap := y.textMap;
   z.wordUnderlineColour := y.wordUnderlineColour;
   z.wordTexture := y.wordTexture; z.wordOutline := y.wordOutline;
   z.wordLanguage := y.wordLanguage;

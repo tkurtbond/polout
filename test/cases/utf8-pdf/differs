@@ -1,0 +1,1 @@
+-8 -PDF, polout's own (PLAN.md, Phase 14.4, step 3): accented and Symbol text in PDF, and document information from @Graphic's __title= and __author=, written as Latin-1 where every character is below 256, as the reference writes the same document in Latin-1, and else as UTF-16BE

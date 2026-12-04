@@ -36,7 +36,7 @@ MODULE LoutSize;
 
 IMPORT D := LoutDiag, LS := LoutStrings, N := LoutNodes, L := LoutList,
   G := LoutGaps, H := LoutHooks, K := LoutKeywords, F := LoutFonts,
-  C := LoutConstraints, B := LoutBreak;
+  C := LoutConstraints, B := LoutBreak, Text := LoutText;
 
 CONST
   broken = 105;  (* halt: as LoutList's *)
@@ -556,15 +556,16 @@ PROCEDURE Compress(prev, y: Node): N.Word;
   VAR p, w, r: N.Word; k: INTEGER;
 BEGIN
   p := prev(N.Word); w := y(N.Word);
+  F.Turn(w);  (* as p, sized already, is (Phase 14.4) *)
   IF LS.Length(p.text^) + LS.Length(w.text^) >= N.maxBuff THEN
     D.Begin(12, 2, "word %s%s is too long", D.fatal, p.pos);
-    D.S(p.text^); D.S(w.text^); D.End
+    Text.Say(p); Text.Say(w); D.End
   END;
   IF (p.kind = N.qword) OR (w.kind = N.qword) THEN k := N.qword
   ELSE k := N.word
   END;
   r := L.MakeWordTwo(k, p.text^, w.text^, p.pos);
-  r.wordFont := p.wordFont;
+  r.wordFont := p.wordFont; r.textMap := p.textMap;
   r.wordColour := p.wordColour;
   r.wordUnderlineColour := p.wordUnderlineColour;
   r.wordTexture := p.wordTexture;

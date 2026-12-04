@@ -33,7 +33,7 @@ IMPORT D := LoutDiag, LS := LoutStrings, K := LoutKeywords, N := LoutNodes,
   L := LoutList, F := LoutFiles, S := LoutSymbols, E := LoutEnv,
   M := LoutManifest, Tidy := LoutTidy, Db := LoutDb, OIO := LoutObjectIO,
   P := LoutParser, Predef := LoutPredef, Time := LoutTime, H := LoutHooks,
-  C := LoutCommand;
+  C := LoutCommand, Text := LoutText;
 
 CONST
   broken = 105;
@@ -57,6 +57,13 @@ TYPE
 
 VAR
   counters: ARRAY tableSize OF Counter;
+  kb: LS.Buffer;  (* Key's: a tag as a database key *)
+
+(* Tag word w as a key of the databases, in kb: under -8 its UTF-8,
+   whatever font it was set in (LoutText) *)
+PROCEDURE Key(w: Node);
+BEGIN Text.Utf8(w(N.Word), kb)
+END Key;
 
 (* CrossInitModule: no counters yet *)
 PROCEDURE Init*;
@@ -270,7 +277,8 @@ BEGIN
       WHILE link # cs DO
         db := L.Parent(link);
         ASSERT(N.IsWord(db.kind), broken);
-        IF Db.DbRetrieve(db, FALSE, sym, tw.text^, seq, dfnum, dfpos, dlnum,
+        Key(tw);
+        IF Db.DbRetrieve(db, FALSE, sym, kb.s^, seq, dfnum, dfpos, dlnum,
             cont) THEN
           S.SwitchScope(NIL);
           count := 0;
@@ -434,7 +442,8 @@ BEGIN
       cs.gallTag := L.MakeWord(N.word, none, val(N.Item).pos)
     END;
     ASSERT(N.IsWord(cs.gallTag.kind) & ~IsEmptyWord(cs.gallTag), broken);
-    Db.DbInsert(H.newCrossDb, TRUE, sym, cs.gallTag(N.Word).text^, D.none, seq^,
+    Key(cs.gallTag);
+    Db.DbInsert(H.newCrossDb, TRUE, sym, kb.s^, D.none, seq^,
       dfnum, dfpos, dlnum, FALSE)
   ELSE
     Record(cs, seq^, val(N.Item).pos, ctype, dfnum, dfpos, dlnum)
@@ -461,7 +470,8 @@ BEGIN
     w := y(N.Word);
     CASE w.csType OF
     | N.gallPrec, N.gallFoll, N.gallFollOrPrec:
-      Db.DbInsert(H.newCrossDb, TRUE, sym, cs.gallTag(N.Word).text^, D.none,
+      Key(cs.gallTag);
+      Db.DbInsert(H.newCrossDb, TRUE, sym, kb.s^, D.none,
         w.text^, w.csFnum, w.csPos, w.csLnum, FALSE);
       link := L.PrevDown(link);
       L.DisposeChild(L.NextDown(link))
@@ -527,7 +537,8 @@ BEGIN
       w := y(N.Word);
       CASE w.csType OF
       | N.crossLit, N.crossFoll, N.crossFollOrPrec:
-        Db.DbInsert(H.newCrossDb, FALSE, sym, w.text^, w.pos, zero,
+        Key(w);
+        Db.DbInsert(H.newCrossDb, FALSE, sym, kb.s^, w.pos, zero,
           cs.targetFile, cs.targetPos, cs.targetLnum, TRUE);
         link := L.PrevDown(link);
         L.DisposeChild(L.NextDown(link))
@@ -574,7 +585,8 @@ BEGIN
           tag := L.MakeWord(N.word, none, D.none)
         END;
         w := tag(N.Word);
-        Db.DbInsert(H.newCrossDb, FALSE, sym, w.text^, w.pos, zero,
+        Key(w);
+        Db.DbInsert(H.newCrossDb, FALSE, sym, kb.s^, w.pos, zero,
           cs.targetFile, cs.targetPos, cs.targetLnum, TRUE);
         L.DisposeObject(tag)
       END
@@ -639,7 +651,8 @@ BEGIN
               D.End
             ELSE
               IF cs.targetState = seenTarget THEN WriteTarget(cs) END;
-              Db.DbInsert(H.newCrossDb, FALSE, sym, w.text^, w.pos, zero,
+              Key(w);
+              Db.DbInsert(H.newCrossDb, FALSE, sym, kb.s^, w.pos, zero,
                 cs.targetFile, cs.targetPos, cs.targetLnum, TRUE)
             END
           | N.gallFoll:
@@ -654,7 +667,8 @@ BEGIN
               D.End;
               cs.gallTag := L.MakeWord(N.word, none, D.none)
             END;
-            Db.DbInsert(H.newCrossDb, TRUE, sym, cs.gallTag(N.Word).text^, D.none,
+            Key(cs.gallTag);
+            Db.DbInsert(H.newCrossDb, TRUE, sym, kb.s^, D.none,
               w.text^, w.csFnum, w.csPos, w.csLnum, FALSE)
           END;
           ylink := L.NextDown(ylink)

@@ -69,6 +69,7 @@ BEGIN
       IF N.IsWord(y.kind) THEN
         w := y(N.Word);
         z := L.MakeWord(y.kind, w.text^, pos);
+        z(N.Word).textMap := w.textMap;
         zi := z(N.Item); zi.vspace := yi.vspace; zi.hspace := yi.hspace
       ELSE
         z := NewToken(y.kind, pos, yi.vspace, yi.hspace, yi.precedence,

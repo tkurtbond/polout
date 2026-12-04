@@ -1,6 +1,7 @@
 
 usage:  polout options files
 
+  -8              input is UTF-8 (polout only)
   -a              alternative error format:  file:line:col ...
   -c file         use file.li instead of lout.li for crossrefs
   -C directory    add directory to LCM file search path

@@ -41,7 +41,8 @@ MODULE LoutPDFWriter;
 
 IMPORT LoutIO, LoutLibc, LS := LoutStrings, LoutDiag, C := LoutCommand,
   Time := LoutTime, LoutDeflate, Img := LoutPDFImage, Form := LoutPDFForm,
-  OT := OpenType, Cff := OpenTypeCff, Subset := OpenTypeSubset;
+  OT := OpenType, Cff := OpenTypeCff, Subset := OpenTypeSubset,
+  Ch := LoutChars, Utf8;
 
 CONST
   Broken = 105;      (* halt: a structure not as an operation needs *)
@@ -1306,6 +1307,51 @@ BEGIN
   END
 END CollectExpr;
 
+(* Document information s as a PDF string, in parentheses as the C
+   wrote it. Under -8, s is UTF-8: if each of its characters is below
+   256 it is written as their bytes, Latin-1, as the same document in
+   Latin-1 without -8 writes it; else as UTF-16BE, with its byte order
+   mark, which PDF takes for a text string beyond PDFDocEncoding *)
+PROCEDURE InfoString(VAR b: LS.Buffer; VAR s: ARRAY OF CHAR);
+  CONST hex = "0123456789ABCDEF";
+  VAR i, k: LONGINT; r: Utf8.Rune; wide, ok: BOOLEAN; t: LS.Buffer;
+
+  PROCEDURE H16(v: LONGINT);
+  BEGIN
+    LS.Char(b, hex[v DIV 4096 MOD 16]); LS.Char(b, hex[v DIV 256 MOD 16]);
+    LS.Char(b, hex[v DIV 16 MOD 16]); LS.Char(b, hex[v MOD 16])
+  END H16;
+
+BEGIN
+  IF ~Ch.utf8 THEN LS.Char(b, "("); LS.Append(b, s); LS.Char(b, ")"); RETURN END;
+  (* the characters, and whether any is 256 or more; bytes that are
+     not UTF-8 are kept as they are *)
+  LS.Clear(t); wide := FALSE; ok := TRUE; i := 0;
+  WHILE ok & (s[i] # 0X) DO
+    IF s[i] < 80X THEN LS.Char(t, s[i]); INC(i)
+    ELSIF Utf8.Decode(s, i, r) THEN
+      IF r >= 256 THEN wide := TRUE ELSE LS.Char(t, CHR(r)) END
+    ELSE ok := FALSE
+    END
+  END;
+  IF ~ok THEN LS.Char(b, "("); LS.Append(b, s); LS.Char(b, ")")
+  ELSIF ~wide THEN LS.Char(b, "("); LS.Append(b, t.s^); LS.Char(b, ")")
+  ELSE
+    LS.Append(b, "<FEFF"); i := 0;
+    WHILE s[i] # 0X DO
+      IF s[i] < 80X THEN H16(ORD(s[i])); INC(i)
+      ELSE
+        k := i; IF ~Utf8.Decode(s, i, r) THEN r := 0FFFDH; i := k + 1 END;
+        IF r >= 10000H THEN
+          DEC(r, 10000H); H16(0D800H + r DIV 1024); H16(0DC00H + r MOD 1024)
+        ELSE H16(r)
+        END
+      END
+    END;
+    LS.Char(b, ">")
+  END
+END InfoString;
+
 (* PDFPage_ProcessDocInfoKeyword: the rest of s *)
 PROCEDURE DocInfo(i: INTEGER; VAR s: ARRAY OF CHAR; VAR pos: LONGINT);
   VAR n: LONGINT;
@@ -2123,16 +2169,16 @@ BEGIN
   LS.Append(b, C.Version); L(b, ")|/CreationDate (");
   Time.PDFDate(b); L(b, ")|");
   IF docInfo[author] # NIL THEN
-    LS.Append(b, "/Author ("); LS.Append(b, docInfo[author]^); L(b, ")|")
+    LS.Append(b, "/Author "); InfoString(b, docInfo[author]^); L(b, "|")
   END;
   IF docInfo[title] # NIL THEN
-    LS.Append(b, "/Title ("); LS.Append(b, docInfo[title]^); L(b, ")|")
+    LS.Append(b, "/Title "); InfoString(b, docInfo[title]^); L(b, "|")
   END;
   IF docInfo[subject] # NIL THEN
-    LS.Append(b, "/Subject ("); LS.Append(b, docInfo[subject]^); L(b, ")|")
+    LS.Append(b, "/Subject "); InfoString(b, docInfo[subject]^); L(b, "|")
   END;
   IF docInfo[keywords] # NIL THEN
-    LS.Append(b, "/Keywords ("); LS.Append(b, docInfo[keywords]^); L(b, ")|")
+    LS.Append(b, "/Keywords "); InfoString(b, docInfo[keywords]^); L(b, "|")
   END;
   L(b, ">>|endobj|");
   Put(b);

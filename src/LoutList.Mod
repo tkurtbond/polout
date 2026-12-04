@@ -562,7 +562,7 @@ BEGIN
   CASE x.kind OF
   | N.word, N.qword:
     w := NewWord(x.kind, LS.Length(x(N.Word).text^));
-    COPY(x(N.Word).text^, w.text^);
+    COPY(x(N.Word).text^, w.text^); w.textMap := x(N.Word).textMap;
     res := w
   | N.gapObj:
     g := NewGapObj();

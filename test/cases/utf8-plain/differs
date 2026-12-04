@@ -1,0 +1,1 @@
+-8 -p, polout's own (PLAN.md, Phase 14.4, decision 31): plain text in UTF-8, each code turned back into its character through its font's mapping (Symbol's α and "\345" as α and ∑)

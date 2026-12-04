@@ -1,0 +1,8 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+Café naïve « déjà vu » Ångström ½ ¿qué? `quoted' ``double'' it's
+@B { façade } @I { Zürich } "\351t\351" @Char eacute
+{ Symbol Base } @Font { a b α "\345" }
+small {@S { Çédille }} done.
+@Include { chapître }
+@End @Text

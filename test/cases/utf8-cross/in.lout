@@ -1,0 +1,21 @@
+@SysInclude { report }
+@Report
+  @Title { Über café }
+  @Author { Zoë Brontë }
+//
+@Section
+  @Title { Éléments déjà vus }
+  @Tag { élan }
+@Begin
+@PP
+Voilà, see Section @NumberOf élan on page {@PageOf élan}.
+ang @Index { Ångström } zur @Index { Zürich } apple @Index { apple } ecl @Index { éclair }
+zebra @Index { zebra } aesir @Index { Æsir } çà @Index { Ça et là }
+@FootNote { Ça va. }
+@End @Section
+@Section
+  @Title { Second «section» }
+@Begin
+@PP
+Back to élan: Section {@NumberOf élan}. Text ½.
+@End @Section

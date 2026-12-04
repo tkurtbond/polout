@@ -179,7 +179,8 @@ BEGIN
   p.wordTexture := q.wordTexture; p.wordOutline := q.wordOutline;
   p.wordLanguage := q.wordLanguage;
   p.wordBaselinemark := q.wordBaselinemark; p.wordStrut := q.wordStrut;
-  p.wordLigatures := q.wordLigatures; p.wordHyph := q.wordHyph
+  p.wordLigatures := q.wordLigatures; p.wordHyph := q.wordHyph;
+  p.textMap := q.textMap
 END CopyWordStyle;
 
 (* SetUnderline(x): x, and each object of x if it is a paragraph,
@@ -1328,7 +1329,9 @@ BEGIN
           res := L.MakeWord(N.word, "", p)
         ELSE
           res := L.MakeWord(N.qword, " ", p);
-          w := res(N.Word); w.text[0] := ch
+          w := res(N.Word); w.text[0] := ch;
+          (* a code, not UTF-8 (Phase 14.4) *)
+          w.textMap := H.FontMapping(style.font, p)
         END
       END
     END;

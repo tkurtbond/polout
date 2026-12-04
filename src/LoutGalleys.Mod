@@ -43,7 +43,7 @@ IMPORT D := LoutDiag, LS := LoutStrings, K := LoutKeywords, N := LoutNodes,
   Br := LoutBreak, Hy := LoutHyph, G := LoutGaps, E := LoutEnv,
   S := LoutSymbols, OIO := LoutObjectIO, T := LoutTokens,
   Cmd := LoutCommand, P := LoutPrint, B := LoutBackEnd, H := LoutHooks,
-  Db := LoutDb, Fi := LoutFiles, LoutLibc;
+  Text := LoutText, Db := LoutDb, Fi := LoutFiles, LoutLibc;
 
 CONST
   broken = 105;  (* halt: one of the C's asserts *)
@@ -601,6 +601,7 @@ BEGIN
         w.back[N.colm] := N.Back(y, h.gallDir);
         w.fwd[N.colm] := N.Fwd(y, h.gallDir);
         w.wordFont := yw.wordFont; w.wordColour := yw.wordColour;
+        w.textMap := yw.textMap;
         w.wordUnderlineColour := yw.wordUnderlineColour;
         w.wordTexture := yw.wordTexture; w.wordOutline := yw.wordOutline;
         w.wordLanguage := yw.wordLanguage;
@@ -1486,7 +1487,7 @@ PROCEDURE FlushGalley(hd: Node);
     succGap, succDef, stopLink, zlink, z, tmp, prnt, why, tgp,
     topZ, eg, val, index2, hd2, tag, seq, newsym, sym, cr, ins: Node;
     h, h2: N.Head; d, di: N.Object; e: N.ExtGalley; gp: N.GapObj;
-    parC, perpC: N.Constraint; cnt: N.Uses;
+    parC, perpC: N.Constraint; cnt: N.Uses; key: LS.Buffer;
     dim, pb, pf, f, destSide, destBack, destFwd, frameSize, stopBack,
     stopFwd, stopPerpBack, stopPerpFwd, perpBack, perpFwd, status, act,
     i, count, tfnum, tlnum: INTEGER;
@@ -1947,7 +1948,8 @@ BEGIN
           L.Link(L.Up(y), ins);
           tag := L.Child(L.LastDown(cr));
           ASSERT(N.IsWord(tag.kind), broken);
-          found := Db.DbRetrieve(H.oldCrossDb, TRUE, sym, tag(N.Word).text^,
+          Text.Utf8(tag(N.Word), key);
+          found := Db.DbRetrieve(H.oldCrossDb, TRUE, sym, key.s^,
             newseq, tfnum, tfpos, tlnum, tcont);
           IF found THEN
             IF h.readyGalls = NIL THEN h.readyGalls := L.New(N.acat) END;

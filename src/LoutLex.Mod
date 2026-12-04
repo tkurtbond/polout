@@ -35,7 +35,8 @@ MODULE LoutLex;
 
 IMPORT LoutDiag, LoutIO, LS := LoutStrings, K := LoutKeywords,
   N := LoutNodes, L := LoutList, Ch := LoutChars, F := LoutFiles,
-  S := LoutSymbols, T := LoutTokens, Tidy := LoutTidy, H := LoutHooks;
+  S := LoutSymbols, T := LoutTokens, Tidy := LoutTidy, H := LoutHooks,
+  Utf8;
 
 CONST
   bufferSize = 8192;   (* a block read *)
@@ -74,8 +75,10 @@ TYPE
     firstLineNum: LONGINT;
     sameFile: BOOLEAN;   (* the same file as the one below *)
     pos: LoutDiag.Pos;   (* file_pos *)
-    saveFtell: LONGINT   (* where the file was when one over it is the
+    saveFtell: LONGINT;  (* where the file was when one over it is the
                             same file *)
+    latin1: BOOLEAN      (* under -8, a file of lout's library, read
+                            byte by byte as Latin-1 (decision 32) *)
   END;
 
 VAR
@@ -84,6 +87,7 @@ VAR
   inDefinitions*: BOOLEAN;
 
   cur: State;
+  qb: LS.Buffer;  (* a quoted string's text *)
   stack: ARRAY maxLexStack OF State;
   stackFree: INTEGER;  (* -1 before the first push *)
 
@@ -141,7 +145,7 @@ BEGIN
   s.lastChar := cr;
   s.thisFile := x; s.offset := offs;
   s.firstLineNum := lnum; s.sameFile := same;
-  s.ftype := ftyp; s.nextToken := NIL;
+  s.ftype := ftyp; s.nextToken := NIL; s.latin1 := same & cur.latin1;
   s.mem[s.chpt] := 0X;
   s.pos := cur.pos;  (* the C's file_pos is kept until the file opens *)
   IF same THEN
@@ -187,15 +191,35 @@ BEGIN
   RETURN LoutIO.Tell(cur.fp) - (cur.limit - cur.chpt) - (cur.buf - cur.frst)
 END NextTokenPos;
 
-(* setword: a word of kind made of len characters from start *)
-PROCEDURE SetWord(kind: INTEGER; start, len: LONGINT): N.Word;
+(* Whether the file being read is read as UTF-8 *)
+PROCEDURE U(): BOOLEAN;
+BEGIN RETURN Ch.utf8 & ~cur.latin1
+END U;
+
+(* A word of kind whose text is s[start] to s[start + len - 1], turned
+   into UTF-8 if it comes from the library under -8 *)
+PROCEDURE SetText(kind: INTEGER; VAR s: ARRAY OF CHAR; start, len: LONGINT): N.Word;
   VAR w: N.Word; i: LONGINT;
 BEGIN
   w := L.NewWord(kind, len); w.pos := cur.pos;
-  FOR i := 0 TO len - 1 DO w.text[i] := cur.mem[start + i] END;
+  FOR i := 0 TO len - 1 DO w.text[i] := s[start + i] END;
   w.text[len] := 0X;
+  (* under -8 a library file's bytes are codes, never translated
+     (decision 32) *)
+  IF cur.latin1 THEN w.textMap := N.rawText END;
   RETURN w
+END SetText;
+
+(* setword: a word of kind made of len characters from start *)
+PROCEDURE SetWord(kind: INTEGER; start, len: LONGINT): N.Word;
+BEGIN RETURN SetText(kind, cur.mem^, start, len)
 END SetWord;
+
+(* The column of the character at p, counting from 1: under -8 in
+   characters, not bytes *)
+PROCEDURE Col(p: LONGINT): LONGINT;
+BEGIN RETURN Ch.CountIn(U(), cur.mem^, cur.startline + 1, p) + 1
+END Col;
 
 (* srcnext: on to the next line, reading the next block if this one
    is done. The newline just read was before chpt. *)
@@ -249,6 +273,48 @@ BEGIN
   END
 END SrcNext;
 
+(* Under -8 (PLAN.md, decision 29): the line at p, just read, checked
+   to be UTF-8, after a byte order mark at the file's start (atStart),
+   which is skipped. Each byte of a sequence that is not UTF-8 is
+   replaced by "?", with warning 2.50; one byte for one keeps the
+   positions in the file that LexNextTokenPos gives. *)
+PROCEDURE CheckLine(VAR p: LONGINT; atStart: BOOLEAN);
+  VAR i, j, k: LONGINT; r: Utf8.Rune; c: CHAR; pos: LoutDiag.Pos;
+    b: ARRAY 64 OF CHAR;
+BEGIN
+  IF ~U() THEN RETURN END;
+  IF atStart & (cur.mem[p] = 0EFX) & (cur.mem[p + 1] = 0BBX)
+     & (cur.mem[p + 2] = 0BFX) THEN
+    INC(p, 3)
+  END;
+  i := p;
+  LOOP
+    c := cur.mem[i];
+    IF (c = 0X) OR (c = lf) OR (c = cr) THEN EXIT END;
+    IF c < 80X THEN INC(i)
+    ELSE
+      j := i;
+      IF ~Utf8.Decode(cur.mem^, j, r) THEN
+        IF j <= i THEN j := i + 1 END;
+        pos := cur.pos; pos.col := Ch.Count(cur.mem^, p, i) + 1;
+        k := 0;
+        WHILE (i < j) & (k < LEN(b) - 5) DO
+          b[k] := "\"; b[k + 1] := CHR(ORD("0") + ORD(cur.mem[i]) DIV 64);
+          b[k + 2] := CHR(ORD("0") + ORD(cur.mem[i]) DIV 8 MOD 8);
+          b[k + 3] := CHR(ORD("0") + ORD(cur.mem[i]) MOD 8);
+          INC(k, 4); cur.mem[i] := "?"; INC(i)
+        END;
+        b[k] := 0X;
+        WHILE i < j DO cur.mem[i] := "?"; INC(i) END;
+        LoutDiag.Begin(2, 50, "invalid UTF-8 sequence %s (replaced by ?)",
+          LoutDiag.warn, pos);
+        LoutDiag.S(b); LoutDiag.End
+      END;
+      i := j
+    END
+  END
+END CheckLine;
+
 (* After a newline at p - 1: p past the other character of a CR LF or
    LF CR pair, and on to the next line *)
 PROCEDURE NewLine(VAR p: LONGINT);
@@ -259,7 +325,7 @@ BEGIN
   END;
   cur.chpt := p; SrcNext;
   INC(cur.pos.line); cur.pos.col := 0;
-  p := cur.chpt; cur.startline := p - 1
+  p := cur.chpt; CheckLine(p, FALSE); cur.startline := p - 1
 END NewLine;
 
 PROCEDURE IsOctal(c: CHAR): BOOLEAN;
@@ -367,7 +433,25 @@ END Include;
 PROCEDURE GetToken*(): Node;
   VAR p, q, startpos, n: LONGINT; res, sym: Node; rs: N.Symbol;
     ri: N.Item; c: CHAR; vcount, hcount, count, och: INTEGER;
-    fullName: LS.Buffer; ok, done: BOOLEAN;
+    fullName: LS.Buffer; ok, done, atStart, qraw, qutf: BOOLEAN; cls: INTEGER;
+
+  (* the quoted word read: under -8, if it has an escape of 128 or over,
+     a code of its font (decision 34), so codes, never translated *)
+  PROCEDURE Quoted(): Node;
+    VAR w: N.Word;
+  BEGIN
+    w := SetText(N.qword, qb.s^, 0, qb.len);
+    IF qraw THEN
+      w.textMap := N.rawText;
+      IF qutf THEN
+        LoutDiag.Error(2, 51,
+          "string has both UTF-8 characters and codes over 127 (UTF-8 kept as bytes)",
+          LoutDiag.warn, cur.pos)
+      END
+    END;
+    RETURN w
+  END Quoted;
+
 BEGIN
   IF cur.nextToken # NIL THEN
     res := cur.nextToken; cur.nextToken := L.Delete(res, N.parent);
@@ -387,7 +471,7 @@ BEGIN
           res := T.NewToken(N.lbr, cur.pos, 0, 0, ORD(cur.mem[p]), S.startSym);
           INC(p, 2)
         ELSE
-          startpos := p - 1; cur.pos.col := startpos - cur.startline;
+          startpos := p - 1; cur.pos.col := Col(startpos);
           LoutDiag.Begin(2, 6, "character %c outside quoted string",
             LoutDiag.warn, cur.pos);
           LoutDiag.C(cur.mem[startpos]); LoutDiag.End
@@ -439,6 +523,8 @@ BEGIN
         END;
 
         IF cur.fp # NIL THEN
+          atStart := cur.offset = 0;
+          cur.latin1 := Ch.utf8 & F.InLibrary(cur.thisFile);
           IF cur.offset # 0 THEN
             ok := LoutIO.Seek(cur.fp, cur.offset, LoutIO.fromStart);
             cur.offset := 0;
@@ -447,7 +533,7 @@ BEGIN
           cur.frst := cur.buf; cur.limit := cur.buf; cur.chpt := cur.buf;
           cur.blksize := 0; cur.lastChar := lf;
           SrcNext;
-          p := cur.chpt; cur.startline := p - 1;
+          p := cur.chpt; CheckLine(p, atStart); cur.startline := p - 1;
           hcount := 0
         ELSE
           (* no next file: what follows depends on the file's type *)
@@ -468,8 +554,19 @@ BEGIN
         END
 
     | Ch.other, Ch.letter:
-        startpos := p - 1; cur.pos.col := startpos - cur.startline;
-        IF Ch.Class(c) = Ch.other THEN
+        startpos := p - 1; cur.pos.col := Col(startpos);
+        cls := Ch.ClassIn(U(), cur.mem^, startpos, n);
+        IF U() & (cls = Ch.other) THEN
+          (* as below, but the run is cut only between characters *)
+          p := startpos + n; q := p;
+          WHILE Ch.ClassIn(TRUE, cur.mem^, q, n) = Ch.other DO INC(q, n) END;
+          LOOP
+            sym := S.SearchSym(cur.mem^, startpos, q - startpos);
+            IF (sym # NIL) OR (q <= p) THEN EXIT END;
+            REPEAT DEC(q) UNTIL (cur.mem[q] < 80X) OR (cur.mem[q] > 0BFX)
+          END;
+          p := q
+        ELSIF cls = Ch.other THEN
           (* the longest run of others that names a symbol, or one *)
           WHILE Ch.Class(cur.mem[p]) = Ch.other DO INC(p) END;
           INC(p);
@@ -478,7 +575,8 @@ BEGIN
             sym := S.SearchSym(cur.mem^, startpos, n); DEC(n); DEC(p)
           UNTIL (n <= 0) OR (sym # NIL)
         ELSE
-          WHILE Ch.Class(cur.mem[p]) = Ch.letter DO INC(p) END;
+          p := startpos + n;
+          WHILE Ch.ClassIn(U(), cur.mem^, p, n) = Ch.letter DO INC(p, n) END;
           sym := S.SearchSym(cur.mem^, startpos, p - startpos)
         END;
 
@@ -509,27 +607,30 @@ BEGIN
         END
 
     | Ch.quote:
-        (* the string is copied down over its escapes, q behind p *)
-        startpos := p; q := p;
-        cur.pos.col := startpos - 1 - cur.startline;
+        (* the C copies the string down over its escapes in the buffer;
+           here it goes to qb, leaving the line as it was read for the
+           columns of what follows (Col) *)
+        startpos := p; LS.Clear(qb); qraw := FALSE; qutf := FALSE;
+        cur.pos.col := Col(startpos - 1);
         REPEAT
-          c := cur.mem[p]; cur.mem[q] := c; INC(p); INC(q);
+          c := cur.mem[p]; INC(p);
           CASE Ch.Class(c) OF
           | Ch.other, Ch.letter, Ch.comment, Ch.space, Ch.formfeed, Ch.tab:
+              LS.Char(qb, c);
+              IF c >= 80X THEN qutf := TRUE END
           | Ch.newline, Ch.endfile:
               DEC(p);
               LoutDiag.Error(2, 11, "unterminated string", LoutDiag.warn,
                 cur.pos);
-              res := SetWord(N.qword, startpos, q - 1 - startpos)
+              res := Quoted()
           | Ch.quote:
-              res := SetWord(N.qword, startpos, q - 1 - startpos)
+              res := Quoted()
           | Ch.escape:
-              DEC(q);
               c := cur.mem[p];
               IF (Ch.Class(c) = Ch.newline) OR (Ch.Class(c) = Ch.endfile) THEN
                 LoutDiag.Error(2, 12, "unterminated string", LoutDiag.warn,
                   cur.pos);
-                res := SetWord(N.qword, startpos, q - startpos)
+                res := Quoted()
               ELSIF IsOctal(c) THEN
                 count := 0; och := 0;
                 REPEAT
@@ -540,11 +641,14 @@ BEGIN
                   LoutDiag.Error(2, 13, "skipping null character in string",
                     LoutDiag.warn, cur.pos)
                 ELSE
-                  (* \400 and up are cut to a byte, as the C's are *)
-                  cur.mem[q] := CHR(och MOD 256); INC(q)
+                  (* \400 and up are cut to a byte, as the C's are;
+                     under -8 one of 128 or over is a code of the font
+                     (decision 34) *)
+                  LS.Char(qb, CHR(och MOD 256));
+                  IF U() & (och MOD 256 >= 128) THEN qraw := TRUE END
                 END
               ELSE
-                cur.mem[q] := c; INC(q); INC(p)
+                LS.Char(qb, c); INC(p)
               END
           END
         UNTIL res # NIL
@@ -594,6 +698,7 @@ PROCEDURE ScanVerbatim*(fp: LoutIO.File; endStop: BOOLEAN;
     xpos.file := cur.pos.file; xpos.line := cur.pos.line - ladj;
     xpos.col := 1;
     wd := L.MakeWord(N.word, buff.s^, xpos);
+    IF cur.latin1 THEN wd(N.Word).textMap := N.rawText END;
     LS.Clear(buff);
     IF res = NIL THEN res := wd
     ELSE
@@ -669,7 +774,7 @@ BEGIN
         IF lessSkip THEN skipping := FALSE END;
         cur.chpt := p; SrcNext;
         INC(cur.pos.line); cur.pos.col := 0;
-        p := cur.chpt; cur.startline := p - 1
+        p := cur.chpt; CheckLine(p, FALSE); cur.startline := p - 1
 
     | Ch.endfile:
         IF fp = NIL THEN

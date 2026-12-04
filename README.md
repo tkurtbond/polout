@@ -35,6 +35,11 @@ takes its metrics, kerning and ligatures from the font, and the font
 is embedded, as a subset, in PDF and in PostScript (Type 42 and
 FontType 2). [docs/user/fonts.md](docs/user/fonts.md) says how.
 
+Since Phase 14.4 (2026-12-04) polout reads UTF-8 documents, given
+`-8`: each character is set as its font's code, by the font's
+mapping, and plain text, messages and databases are written in
+UTF-8. [docs/user/utf8.md](docs/user/utf8.md) says how.
+
 ## Why
 
 - A Lout with bounds-checked arrays and a garbage collector. The C

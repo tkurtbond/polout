@@ -31,7 +31,7 @@ MODULE LoutObjectIO;
 IMPORT LoutDiag, LoutIO, LoutLibc, LS := LoutStrings, K := LoutKeywords,
   N := LoutNodes, L := LoutList, F := LoutFiles, S := LoutSymbols,
   T := LoutTokens, Lex := LoutLex, P := LoutParser, E := LoutEnv,
-  H := LoutHooks;
+  H := LoutHooks, Text := LoutText;
 
 CONST
   broken = 105;  (* halt: as LoutList's *)
@@ -441,11 +441,11 @@ BEGIN
       w := x(N.Word);
       IF (w.text[0] = 0X) & (outerPrec > N.acatPrec) THEN
         Put(K.lbr); Put(K.rbr)
-      ELSE Put(w.text^)
+      ELSE Text.Source(w, FALSE, b); Put(b.s^)
       END
   | N.qword:
       w := x(N.Word);
-      LS.Clear(b); LS.QuotedWord(b, w.text^); Put(b.s^)
+      Text.Source(w, TRUE, b); Put(b.s^)
   | N.vcat: WriteCat(x, N.vcatPrec, outerPrec, linecount, fnum)
   | N.hcat: WriteCat(x, N.hcatPrec, outerPrec, linecount, fnum)
   | N.acat: WriteCat(x, N.acatPrec, outerPrec, linecount, fnum)

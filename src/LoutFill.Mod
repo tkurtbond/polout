@@ -111,6 +111,9 @@ END Quot;
 PROCEDURE CopyAttrs(x: N.Item; y: N.Item);
 BEGIN
   x.wordFont := y.wordFont;
+  IF (x IS N.Word) & (y IS N.Word) THEN
+    x(N.Word).textMap := y(N.Word).textMap
+  END;
   x.wordColour := y.wordColour;
   x.wordUnderlineColour := y.wordUnderlineColour;
   x.wordTexture := y.wordTexture;
