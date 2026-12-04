@@ -1,0 +1,6 @@
+@PC{"//" a line comment}
+@PC{"/*" a block comment *"/"}
+@PK{var} @PI{x} @A sym {equal} @PO{=} @PN{1}@PO{,} @PI{y} @A sym {equal} @PO{=} @PS{"'single" "\\'q\\''"}@PO{,} @PI{z} @A sym {equal} @PO{=} @PS{"\"double" "\\\"q\\\"\""}@PO{;}
+@PK{function} @PI{f}@PO{(}@PI{a}@PO{,} @PI{b}@PO{)} @PO{"{"} @PK{return} @PI{a} @A sym {equal} @PO{=}@A sym {equal} @PO{=}@A sym {equal} @PO{=} @PI{b} @PO{"&"}@PO{"&"} @PI{a} @A sym {notequal} @PO{!=}@A sym {equal} @PO{=} @PI{null} @PO{"|"}@PO{"|"} @PK{typeof} @PI{a} @A sym {equal} @PO{=}@A sym {equal} @PO{=} @PS{"\"undefined\""}@PO{;} @PO{"}"}
+@PK{const} @PI{re} @A sym {equal} @PO{=} @PO{"/"}@PI{ab}@A sym {plus} @PO{+}@PI{c}@PO{"/"}@PI{gi}@PO{;} @PK{let} @PI{t} @A sym {equal} @PO{=} @PI{template} @PO{$}@PO{"{"}@PI{x}@PO{"}"}@PO{;}
+@PK{if} @PO{(}@PI{x} @A sym {greaterequal} @PO{>=} @PN{0}@PI{x1F}@PO{)} @PO{"{"} @PI{y} @A sym {plus} @PO{+}@A sym {equal} @PO{=} @PN{2".5e"}{@PM}@PN{3}@PO{;} @PO{"}"} @PK{else} @PO{"{"} @PI{z} @A sym {equal} @PO{=} @PI{x} @PO{?} @PI{y} @PO{:} @PI{z}@PO{;} @PO{"}"}

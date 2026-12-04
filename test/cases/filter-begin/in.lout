@@ -1,0 +1,16 @@
+@SysInclude { doc }
+def @Shout right y { "[" & y & "]" }
+def @Up
+  right x
+{
+  def @Filter { "sed -e 'y/abcdefg/ABCDEFG/' -e 's/^/@Shout /'" < @FilterIn > @FilterOut }
+  x
+}
+@Doc @Text @Begin
+@Up @Begin
+a { brace } bed
+beach bad
+@End @Up
+then @Up { cafe
+{ nested } face }
+@End @Text

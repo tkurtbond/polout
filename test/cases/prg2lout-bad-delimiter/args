@@ -1,0 +1,1 @@
+-r -lPerl -i a.pl -o out.lt

@@ -1,0 +1,22 @@
+@SysInclude { doc }
+@SysInclude { cprint }
+@Document
+    @InitialBreak { lines 1.2fx nohyphen }
+//
+@Text @Begin
+@CP
+    style { fixed }
+    font { Courier }
+    size { 9p }
+    line { 1.2fx }
+    blanklinescale { 0.5 }
+    tabin { 4 }
+    tabout { 0.5i }
+    numbered { 5 }
+    blanknumbered { NoPrint }
+@Begin
+int a(void)
+{	return 1;	/* one */
+}
+@End @CP
+@End @Text

@@ -1,0 +1,11 @@
+class Counter is
+== a comment with `@I { inner }' escape
+--@ @B { escaped }
+  internals
+    count: Integer
+  interface
+    routine increment(by: Integer) is
+      count := count + by -- "quoted" 'c'
+      if count >= 10 then print("ten") end if
+    end increment
+end class

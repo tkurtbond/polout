@@ -1,0 +1,4 @@
+@PI{$x} @PO{"=~"} @PS{"/"}@PS{(ab}@PS{"/"}
+@PO{"=~"} @PS{"/"}@PS{cd)}@PS{"/"}@PK{x}@PO{;}
+@PI{$y} @PO{"=~"} @PS{"/"}@PS{ab}@PS{"/"}
+@PO{"=~"} @PS{"/"}@PS{cd}@PS{"/"}@PK{x}@PO{;}

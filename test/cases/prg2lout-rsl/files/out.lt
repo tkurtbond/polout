@@ -1,0 +1,10 @@
+@PK{scheme} @PI{COUNTER} @A sym {equal} @PO{=}
+  @PK{class}
+    @PK{type} @PI{Counter} @A sym {equal} @PO{=} @PK{Nat}
+    @PK{value}
+      @PC{"/*" a comment *"/"}
+      @PI{inc} @PO{:} @PI{Counter} @A sym {arrowright} @PO{"->"} @PI{Counter}
+      @PI{inc}@PO{(}@PI{c}@PO{)} @PK{is} @PI{c} @A sym {plus} @PO{+} @PN{1}@PO{,}
+      @PI{empty} @PO{:} @PI{Counter} @A sym {equal} @PO{=} @PN{0}
+    @PK{axiom} @PI{forall} @PI{c} @PO{:} @PI{Counter} @A sym{dotmath} @PO{:"-"} @PI{inc}@PO{(}@PI{c}@PO{)} @A sym {greater} @PO{>} @PI{c} @A sym{logicaland} @PO{"/\\"} @PI{c} @A sym {greaterequal} @PO{>=} @PN{0} @A sym{logicalor} @PO{"\\/"} @PO{"~"}@PO{(}@PI{c} @A sym {equal} @PO{=} @PN{0}@PO{)}
+  @PK{end}

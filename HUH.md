@@ -81,3 +81,40 @@ has.
 polout does the same: `LoutOptimize.GazumpOptimize` tests
 `(h.gallDir = N.colm) & dest(N.Object).externalHor` once. Test:
 `optimize-book` reaches `GazumpOptimize`.
+
+## A failed filter leaves its output file
+
+Kept 2026-12-03 (found in the filter spike, Phase 1.3, 2026-11-23).
+
+z40.c's `FilterExecute` removes the filter's output, `lout<n>`, after
+reading it back, but only when the command succeeds. When it fails,
+the command's `> @FilterOut` may have made `lout<n>`, and lout leaves
+it in the current directory beside the document (the inputs,
+`louti<n>`, are removed whatever happens, at `FilterScavenge`). What
+a failed filter wrote may help to find out why it failed.
+
+polout does the same: `LoutFilter.Execute` removes `lout<n>` only on
+status 0. Test: `filter-fail`, whose `files/` holds `lout1`.
+
+## A Perl regular expression over several lines repeats its operator
+
+Kept 2026-12-03 (found reading prg2lout.c, 2026-12-03).
+
+prg2lout prints a quoted token that runs over several lines a line at
+a time: at each line break `Emit` closes the token (`EndEmit`), writes
+the newline, and opens it again (`StartEmit`) with its whole command,
+and `EndEmit` writes the token's following command each time. For a
+string that is harmless, each line being `@PS{...}`. A Perl regular
+expression's command holds its operator and delimiter, and its
+following command the closing delimiter, so `$x =~ /(ab` newline
+`cd)/x` comes out as
+
+```
+@PI{$x} @PO{"=~"} @PS{"/"}@PS{(ab}@PS{"/"}
+@PO{"=~"} @PS{"/"}@PS{cd)}@PS{"/"}@PK{x}@PO{;}
+```
+
+and the reader sees `=~ /.../` twice. Doing otherwise would mean
+deciding which part of each command to repeat, which prg2lout's tables
+don't say. poprg2lout does the same. Test:
+`prg2lout-perl-regex-lines`.

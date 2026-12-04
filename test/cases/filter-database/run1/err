@@ -1,0 +1,8 @@
+polout file "in.lout":
+    10,1: unresolved cross reference @SectionList&&sorted
+    10,1: unresolved cross reference @SectionList&&sorted
+    10,1: unresolved cross reference @SectionList&&sorted
+    10,1: unresolved cross reference @SectionList&&sorted
+   16,10: unresolved cross reference @PageMarker&&sorted
+   16,38: unresolved cross reference @NumberMarker&&sorted.
+    10,1: no @ContentsPlace precedes or follows this @ContentsPlace&&foll_or_prec

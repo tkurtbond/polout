@@ -28,7 +28,8 @@ IMPORT LoutLibc, LoutDiag, N := LoutNodes, F := LoutFiles,
   Lang := LoutLanguages, Hyph := LoutHyph, Time := LoutTime, Db := LoutDb,
   OIO := LoutObjectIO, B := LoutBackEnd, PS := LoutPostScript,
   Plain := LoutPlain, PDF := LoutPDF,
-  Gall := LoutGalleys, Cross := LoutCross, Opt := LoutOptimize;
+  Gall := LoutGalleys, Cross := LoutCross, Opt := LoutOptimize,
+  Filter := LoutFilter;
 
 (* The back end: the real one on the last run, which writes the output,
    and a null one of the same kind before it. The C has no null back
@@ -66,6 +67,7 @@ BEGIN
   Lang.Init;
   Maps.Init;
   Fonts.Init;
+  Filter.Init;
   Time.Init;
   Hyph.Init;
   Db.Init;

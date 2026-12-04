@@ -1,0 +1,88 @@
+@SysInclude { cprint }
+@SysInclude { eiffel }
+@SysInclude { blue }
+@SysInclude { python }
+@SysInclude { perl }
+@SysInclude { pod }
+@SysInclude { java }
+@SysInclude { haskell }
+@SysInclude { javascript }
+@SysInclude { np }
+@SysInclude { ruby }
+@SysInclude { tcl }
+@SysInclude { doc }
+@SysInclude { rsl }
+@Doc @Text @Begin
+@Heading { C }
+@ID @CP {
+/* count the lines */
+int count(FILE *fp)
+{	int ch, n = 0;
+	while( (ch = getc(fp)) != EOF ) if( ch == '\n' ) n++;
+	return n;	/* the "result" */
+}
+}
+@Heading { Eiffel }
+@ID @Eiffel {
+increment (by: INTEGER) is
+	-- add by to count
+	do count := count + by; s := "100%%" end
+}
+@Heading { Blue }
+@ID @Blue {
+routine increment(by: Integer) is
+  count := count + by -- add
+end increment
+}
+@Heading { Python }
+@ID @Python {
+def f(x):	# square
+    return x ** 2 if x != 0 else "zero"
+}
+@Heading { Perl }
+@ID @Perl {
+my %h = (k => 'v'); # a hash
+print "$h{k}\n" if $x =~ /^a.*b$/i;
+}
+@Heading { Pod }
+@Pod {
+=head1 NAME
+
+prog - does B<bold> and I<italic> things with C<code>
+
+=cut
+}
+@Heading { Java }
+@ID @Java {
+public int f(int a) { return a >>> 2 != 0 ? a++ : --a; } // shift
+}
+@Heading { Haskell }
+@ID @Haskell {
+f :: Int -> Int
+f x | x <= 0 = 0  -- base
+    | otherwise = x * 2
+}
+@Heading { JavaScript }
+@ID @JavaScript {
+function f(a, b) { return a === b && "x" !== 'y'; }
+}
+@Heading { Nonpareil }
+@ID @Nonpareil {
+make(a, b: Real) is x := a; y := b end
+}
+@Heading { RSL }
+@ID @RSL {
+inc : Counter -> Counter
+inc(c) is c + 1
+}
+@Heading { Ruby }
+@ID @Ruby {
+def initialize(name = "x")
+  @name = name # set
+end
+}
+@Heading { Tcl }
+@ID @Tcl {
+proc fact {n} { if {$n <= 1} { return 1 } }
+}
+@End @Text

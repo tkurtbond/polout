@@ -1,0 +1,1 @@
+-r -lJavaScript -i in.js -o out.lt

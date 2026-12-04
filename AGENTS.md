@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-12-03: Phases 1 to 11 are done. The research,
+As of 2026-12-03: Phases 1 to 12 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -93,6 +93,14 @@ fixed. `pdf-compressed`, whose bytes are zlib-ng's, is skipped where
 polout's zlib is another, as on the BSDs; passing on atla and the
 six BSD hosts. The C's `MoveLink` reads its second argument after
 its own work, which a port must keep (`LoutList.MoveLinkAfter`).
+Phase 12, filters and poprg2lout, is done (2026-12-03): `@Filter`
+(z40, `LoutFilter`, through pounix) and poprg2lout, whose tables
+(`PrgTables`) `tools/mkprgtables` writes from prg2lout.c itself;
+poprg2lout matches prg2lout on every language and option but for
+its bugs, 68 to 77, fixed (75 and 76 as the user chose); 47 new
+cases, 159 in all. The User's Guide now runs to its end, the same
+as the reference's but for the time it prints and fixed bugs, in
+PostScript, plain text and PDF, each run.
 Decisions 1–18 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
@@ -288,5 +296,5 @@ to 99, so polout's start at 100.
 | 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
 | 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
 | 105 | LoutList and most others | the object graph, or another structure (the scope stack, the font tree), is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
-| 106 | LoutHooks | an operation a later phase ports (`@Filter`), reached before that phase |
+| 106 | LoutHooks | a hook reached in a program without the module that installs it (a unit test) |
 | 107 | LoutFonts | an operation of the abstract `Font`, which each kind of font overrides |

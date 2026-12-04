@@ -1,0 +1,6 @@
+@PK{class} @PI{Point} @PK{is}
+   @PI{a} @PI{comment}
+  @PI{x}@PO{,} @PI{y}@PO{:} @PI{Real}
+  @PI{make}@PO{(}@PI{a}@PO{,} @PI{b}@PO{:} @PI{Real}@PO{)} @PK{is} @PI{x} @PO{:=} @PI{a}@PO{;} @PI{y} @PO{:=} @PI{b} @PI{end}
+  @PS{"\"a" string"\""} @PS{"'c'"} @PN{1".5e3"} @PI{x} @PO{<=} @PI{y} @PO{"/="} @PI{z}
+@PI{end}

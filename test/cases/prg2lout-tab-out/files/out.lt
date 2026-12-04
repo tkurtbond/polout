@@ -1,0 +1,3 @@
+@PK{int} @PI{a}@PO{(}@PK{void}@PO{)}
+@PO{"{"}$>"2.0ct" {}@PK{return} @PN{1}@PO{;}$>"8.0ct" {}@PC{"/*" one *"/"}
+@PO{"}"}

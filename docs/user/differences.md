@@ -304,3 +304,38 @@ difference not listed here is a bug (PLAN.md, decision 2).
   doesn't know `__loutd`, so an angle in a graphic stops it with error
   48.33, as the pie package's does. polout's `__loutd` is 1, as
   PostScript's `dg` is. Test: `pdf-degrees`.
+
+## Filters
+
+- **A filter's standard output follows what polout has written**
+  (PLAN.md, upstream bug 67). A `@Filter` command that writes to its
+  standard output, rather than into `@FilterOut`, writes into lout's
+  output. lout runs it with `system()` without flushing, so its text
+  lands ahead of whatever stdio still holds, at a place set by the
+  size of the buffer rather than by the document. polout flushes its
+  standard output before each command, so the text follows everything
+  written before the filter ran. Test: `filter-stdout`, where lout
+  puts the filter's line ahead of the first page and polout after it.
+
+## poprg2lout
+
+- **Long lines** (PLAN.md, upstream bug 68). prg2lout reads its input
+  in lines of at most 1023 bytes and takes the first longer line as
+  the end of the input, closing any token open there. poprg2lout
+  reads lines of any length. Test: `prg2lout-long-line`.
+- **Long tokens** (PLAN.md, upstream bug 69). A string that runs on
+  over lines past 1023 bytes stops prg2lout with "internal error
+  (token too long)"; poprg2lout takes it. Test: `prg2lout-long-token`.
+- **"cannot open error file" ends its line** (PLAN.md, upstream bug
+  70); prg2lout's doesn't. Test: `prg2lout-error-file-unopened`.
+- **RSL's `isin`** (PLAN.md, upstream bug 74). prg2lout writes
+  `@A sym{element @PO` for it, leaving a brace open; poprg2lout
+  closes it. Test: `prg2lout-rsl-isin`.
+- **Exit status 1 after every error** (PLAN.md, upstream bug 75).
+  prg2lout exits with 0 after "missing -l option" and "expected new
+  delimiter here"; poprg2lout exits with 1, as after its other errors.
+  Tests: `prg2lout-no-language`, `prg2lout-bad-delimiter`.
+- **RSL's `||`** (PLAN.md, upstream bug 76). prg2lout never matches
+  it, its string and command being swapped; poprg2lout prints it as
+  eq's `dbar`, which needs the eq package as RSL's `always` and `|-`
+  do. Test: `prg2lout-rsl-isin`.

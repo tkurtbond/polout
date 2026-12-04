@@ -1,0 +1,2 @@
+polout file "in.lout":
+    48,6: poprg2lout 6,1: program text ended within pod-cut

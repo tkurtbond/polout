@@ -1,0 +1,18 @@
+@SysInclude { doc }
+def @Sort
+  right x
+{
+  def @Filter { "sort -r" @FilterIn > @FilterOut }
+  x
+}
+@Doc @Text @Begin
+Sorted, the lines reverse:
+@Sort {
+zebra
+apple
+mango
+}
+and two in a row: @Sort { b
+a } @Sort { d
+c }.
+@End @Text

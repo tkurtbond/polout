@@ -1,0 +1,9 @@
+@SysInclude { langdefs }
+@SysInclude { bsf }
+@SysInclude { dsf }
+@SysInclude { reportf }
+@Use { @BasicSetup }
+@Use { @DocumentSetup @MakeContents { Yes } }
+@Use { @ReportSetup }
+@SysDatabase @FontDef { fontdefs }
+@SysDatabase @RefStyle { refstyle }

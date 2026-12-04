@@ -1,0 +1,17 @@
+@Include { setup }
+def @Sort
+  right x
+{
+  def @Filter { "sort" @FilterIn > @FilterOut }
+  x
+}
+@Report
+//
+@Section
+  @Tag { sorted }
+  @Title { Titles @Sort { zz
+aa } sorted }
+@Begin
+@PP
+See page @PageOf { sorted }, section @NumberOf sorted.
+@End @Section

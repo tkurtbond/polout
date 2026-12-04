@@ -1,0 +1,17 @@
+@PC{"#" a comment}
+@A sym {equal} @PO{=}@PK{begin}
+@PI{an} @PI{embedded} @PI{document}
+@A sym {equal} @PO{=}@PK{end}
+@PK{class} @PI{Foo} @A sym {less} @PO{<} @PI{Bar}
+  @PI{attr_accessor} @PO{:}@PI{name}
+  @PK{def} @PI{initialize}@PO{(}@PI{name} @A sym {equal} @PO{=} @PS{"\"x" "#{y}\""}@PO{,} {@PA}@PI{rest}@PO{,} @PI{blk}@PO{)}
+    @PI{"@name"} @A sym {equal} @PO{=} @PI{name}@PO{;} @PI{"@@count"} @PO{"|"}@PO{"|"}@A sym {equal} @PO{=} @PN{0}@PO{;} @PI{$g} @A sym {equal} @PO{=} @PS{%w(a b c)}
+    @PI{s} @A sym {equal} @PO{=} @PS{"'single" "\\'q\\''"}@PO{;} @PI{r} @PO{"="} @PS{"/"}@PS{ab+c}@PS{"/"}@PI{i}@PO{;} @PI{q} @A sym {equal} @PO{=} @PS{%q"{curly" "{nested}}"}
+    @PK{return} @PI{nil} @PK{unless} @PI{name} @PO{"=~"} @PS{"/"}@PS{"^\\d+$"}@PS{"/"}  @PN{1".5e3"} @A sym {lessequal} @PO{<=}@A sym {greater} @PO{>} @PN{2}
+  @PK{end}
+@PK{end}
+@PI{puts} @A sym {less} @PO{<}@A sym {less} @PO{<}{@PM}@PI{EOS}
+  @PI{here} @PI{doc}
+  @PI{EOS}
+@PI{__END__}
+@PI{ignored}

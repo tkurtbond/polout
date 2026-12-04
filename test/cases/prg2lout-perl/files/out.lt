@@ -1,0 +1,19 @@
+@PC{"#!/usr/bin/perl" "-w"}
+@PK{use} @PK{strict}@PO{;}
+ @I { escaped into Lout }
+@PK{my} @PI{$x} @PO{=} @PS{"\"interp" $y and "\\\"q\\\"\""}@PO{;}   @PC{"#" comment}
+@PK{my} @PI{"@a"} @PO{=} @PS{qw(a b c)}@PO{;} @PK{my} @PI{%h} @PO{=} @PO{(}@PI{k} @PO{=}@A sym {greater} @PO{>} @PS{"'v\\'s'"}@PO{)}@PO{;}
+@PK{print} @PK{STDOUT} @PS{`ls "-l`"}@PO{,} @PS{q"{brace" "{nested}" q"}"}@PO{,} @PS{qq"/slash/"}@PO{;}
+@PK{if} @PO{(}@PI{$x} @PO{="~"} @PS{m"/^a.*b$/"}@PI{i} @PO{"&&"} @PI{$x} @PO{"!~"} @PS{"/"}@PS{c"\\/d"}@PS{"/"}@PO{)} @PO{"{"} @PS{s"/foo/bar/"}@PI{g}@PO{;} @PS{tr"/a-z/A-Z/"}@PO{;} @PO{"}"}
+@PK{split} @PS{"/"}@PS{,}@PS{"/"}@PO{,} @PI{$x}@PO{;} @PS{y"/a/b/"}@PO{;}
+@PK{print} @PS{<<EOT;}
+@PS{here document $x}
+@PS{EOT}
+@PS{}@PK{print} @PS{<<"\"END\"," <<"'EOF2';"}
+@PS{double $x}
+@PS{END}
+@PS{}@PI{single} @PI{$x}
+@PI{EOF2}
+@PI{$_} @PO{=} @PO{"-e" ""}@PI{$file} @PO{?} @PN{1} @PO{:} @PN{0}@PO{;} @PI{"@ARGV"}@PO{;} @PI{$"#"}@PI{a}@PO{;} @PI{$}@PO{"{"}@PK{x}@PO{"}"}@PO{;} @PO{"&"}@PI{f}@PO{(}@PN{1}@PO{)}@PO{;} @PI{$h}@PO{"{"}@PI{k}@PO{"}"}@A sym {arrowright} @PO{"->"}@PO{[}@PN{0}@PO{]}
+@PK{__END__}
+@PI{this} @PI{is} @PI{ignored}

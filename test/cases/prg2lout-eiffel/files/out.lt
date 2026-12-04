@@ -1,0 +1,14 @@
+@PK{class} @PI{COUNTER}
+        @PC{"--" a comment with "\"quotes\""}
+         @I { escaped into Lout }
+@PK{inherit} @PI{ANY} @PK{redefine} @PI{out} @PK{end}
+@PK{feature}
+        @PI{count}@PO{:} @PI{INTEGER}
+        @PI{increment} @PO{(}@PI{by}@PO{:} @PI{INTEGER}@PO{)} @PK{is}
+                @PK{require} @PI{positive}@PO{:} @PI{by} @A sym {greater} @PO{>} @PN{0}
+                @PK{do}
+                        @PI{count} @PO{:=} @PI{count} @A sym {plus} @PO{+} @PI{by}@PO{;} @PI{s} @PO{:=} @PS{"\"100%%" sure%N"\""}@PO{;} @PI{c} @PO{:=} @PS{"'%''"}
+                        @PI{x} @PO{:=} @PN{1".5e3"} @A sym {notequal} @PO{"/="} @PN{2} @PK{and} @PK{then} @PI{y} @A sym {lessequal} @PO{<=} @PN{3} @PK{or} @PK{else} @PK{not} @PI{z}
+                @PK{ensure} @PI{count} @A sym {equal} @PO{=} @PK{old} @PI{count} @A sym {plus} @PO{+} @PI{by}
+                @PK{end}
+@PK{end} @PC{"--" class COUNTER}

@@ -1,0 +1,15 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+Sorted: "sort" @Pipe { pear
+fig
+@B apple }
+@LP
+Numbered, verbatim:
+@LP
+"cat -n" @PipeVerbatim @Begin
+two  spaces { and braces } @B
+"quotes" and a \ backslash
+@End @PipeVerbatim
+@LP
+Raw: "tr a-z A-Z" @PipeRawVerbatim { tabs	and   spaces }
+@End @Text

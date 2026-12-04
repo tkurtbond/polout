@@ -1,0 +1,1 @@
+-r -lRuby -i in.rb -o out.lt

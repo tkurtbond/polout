@@ -1,0 +1,56 @@
+00 @VERSION@ database index file
+00symbol 1 @BasicSetup @DocumentSetup @TheoremCounterMarker
+00symbol 10 @BasicSetup @DocumentSetup @FigureCounterMarker
+00symbol 11 @BasicSetup @DocumentSetup @TablePrefixMarker
+00symbol 12 @BasicSetup @DocumentSetup @TableCounterMarker
+00symbol 13 @BasicSetup @DocumentSetup @FloaterPrefixMarker
+00symbol 14 @BasicSetup @DocumentSetup @FloaterCounterMarker
+00symbol 15 @BasicSetup @PageMarker
+00symbol 16 @BasicSetup @DocumentSetup @FootNoteCounterMarker
+00symbol 17 @BasicSetup @DocumentSetup @Runner
+00symbol 18 @BasicSetup @DocumentSetup @ReportSetup @SectionList
+00symbol 19 @BasicSetup @DocumentSetup @ReportSetup @Section
+00symbol 2 @BasicSetup @DocumentSetup @DefinitionCounterMarker
+00symbol 20 @BasicSetup @NumberMarker
+00symbol 21 @BasicSetup @TitleMarker
+00symbol 3 @BasicSetup @DocumentSetup @ClaimCounterMarker
+00symbol 4 @BasicSetup @DocumentSetup @PropositionCounterMarker
+00symbol 5 @BasicSetup @DocumentSetup @LemmaCounterMarker
+00symbol 6 @BasicSetup @DocumentSetup @CorollaryCounterMarker
+00symbol 7 @BasicSetup @DocumentSetup @ExampleCounterMarker
+00symbol 8 @BasicSetup @NumDispCounterMarker
+00symbol 9 @BasicSetup @DocumentSetup @FigurePrefixMarker
+00target 22 @BasicSetup @DocumentSetup @ContentsPlace
+022&in.lout&1	00002	00033	4112	317	in.lout
+1&9.2874.in.lout.1	0	00001	0	1	in.lout
+10&9.3785.in.lout.1	0	00010	1383	102	in.lout
+11&9.4023.in.lout.1	0	00011	1465	109	in.lout
+12&9.4031.in.lout.1	0	00012	1544	116	in.lout
+13&9.4259.in.lout.1	0	00013	1625	123	in.lout
+14&9.4267.in.lout.1	0	00014	1706	130	in.lout
+15&4.1276.in.lout.1	0	00015	1789	137	in.lout
+15&4.1276.in.lout.4	0	00018	2133	166	in.lout
+15&last.page	0	00031	2133	166	in.lout
+15&sorted	0	00025	2133	166	in.lout
+16&9.1565.in.lout.1	0	00016	1987	153	in.lout
+16&9.1565.in.lout.4	0	00019	2514	198	in.lout
+17&9.966.in.lout.1	0	00032	5184	388	in.lout
+17&9.966.in.lout.2	0	00017	2071	160	in.lout
+17&9.966.in.lout.3	0	00020	2598	205	in.lout
+17&9.966.in.lout.4	0	00021	2660	211	in.lout
+17&9.966.in.lout.5	0	00024	2972	239	in.lout
+17&9.966.in.lout.6	0	00030	4819	365	in.lout
+18&10.231.in.lout.1	0	00022	2806	221	in.lout
+18&sorted	0	00026	2806	221	in.lout
+19&sorted	0	00023	2878	228	in.lout
+2&9.2933.in.lout.1	0	00002	218	17	in.lout
+20&sorted	0	00027	3955	302	in.lout
+21&sorted	0	00028	4502	340	in.lout
+3&9.2988.in.lout.1	0	00003	366	27	in.lout
+4&9.3043.in.lout.1	0	00004	504	37	in.lout
+5&9.3098.in.lout.1	0	00005	654	47	in.lout
+6&9.3153.in.lout.1	0	00006	792	57	in.lout
+7&9.3208.in.lout.1	0	00007	938	67	in.lout
+8&4.1475.in.lout.1	0	00008	1080	77	in.lout
+8&4.1475.in.lout.2	0	00029	4572	347	in.lout
+9&9.3777.in.lout.1	0	00009	1303	95	in.lout

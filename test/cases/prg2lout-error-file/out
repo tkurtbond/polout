@@ -1,0 +1,7 @@
+@SysInclude { doc }
+@SysInclude { cprint }
+@Document
+    @InitialBreak { lines 1.2fx nohyphen }
+//
+@Text @Begin
+@End @Text

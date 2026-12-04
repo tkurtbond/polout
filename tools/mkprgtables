@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""mkprgtables PRG2LOUT.C > src/PrgTables.Mod
+
+Writes PrgTables, poprg2lout's languages and their tokens, from
+prg2lout.c's own tables, so that none of its 2,900 lines of tables is
+copied by hand (PLAN.md, Phase 12).
+
+prg2lout.c's tables are C initializers, with macros (FixedToken,
+OperatorToken, SepLetters, ...) and string pasting, so they are read by
+the C compiler, not by this script: the script finds the names of the
+tables (each "TOKEN <name>", "LANGUAGE <name>" and named character set,
+"unsigned char <name>[]"), writes a C program that includes prg2lout.c
+(its main renamed) and prints each table as Oberon, compiles it with cc,
+and runs it. A token or a character set shared by several languages is
+written once, under its C name, and referred to by name, found by
+comparing addresses.
+
+Strings are written as Oberon string literals in which every character
+but printable ASCII (and the quote and the backslash) is \\ and three
+octal digits, decoded by PrgTokens.S.
+
+Run it again only if prg2lout.c changes; its output is committed, so
+building poprg2lout needs neither prg2lout.c nor this script.
+"""
+
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+
+def strip_comments(text):
+    """text with its C comments blanked, newlines kept, so that a table
+    in a comment (prg2lout.c keeps an obsolete version of Perl's
+    here-documents in one) is not taken for a live one; string and
+    character literals, which hold "/*", are kept"""
+    out = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c:
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append(re.sub(r"[^\n]", " ", text[i:j]))
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.stderr.write("usage: mkprgtables PRG2LOUT.C > PrgTables.Mod\n")
+        sys.exit(2)
+    src = os.path.abspath(sys.argv[1])
+    with open(src, encoding="latin-1") as f:
+        text = strip_comments(f.read())
+    tokens = re.findall(r"^TOKEN\s+(\w+)\s*=", text, re.M)
+    langs = re.findall(r"^LANGUAGE\s+(\w+)\s*=", text, re.M)
+    sets = re.findall(r"^unsigned char\s+(\w+)\[\]\s*=", text, re.M)
+    if not tokens or not langs or not sets:
+        sys.exit("mkprgtables: no tables found in " + src)
+
+    c = []
+    c.append('#define main prg2lout_main')
+    c.append('#include "%s"' % src)
+    c.append('#undef main')
+    c.append(DUMPER)
+    c.append('static struct { const char *n; const unsigned char *p; } sets[] = {')
+    for s in sets:
+        c.append('  { "%s", %s },' % (s, s))
+    c.append('  { NULL, NULL } };')
+    c.append('static struct { const char *n; TOKEN *p; } toks[] = {')
+    for t in tokens:
+        c.append('  { "%s", &%s },' % (t, t))
+    c.append('  { NULL, NULL } };')
+    c.append('static struct { const char *n; LANGUAGE *p; } langs[] = {')
+    for l in langs:
+        c.append('  { "%s", &%s },' % (l, l))
+    c.append('  { NULL, NULL } };')
+    c.append('static void fixes(void) {')
+    for stmt, _ in FIXES:
+        c.append('  ' + stmt)
+    c.append('}')
+    c.append('static const char *fixnotes[] = {')
+    for _, note in FIXES:
+        c.append('  "%s",' % note)
+    c.append('  NULL };')
+    c.append(MAIN)
+
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d:
+        cfile = os.path.join(d, "dump.c")
+        exe = os.path.join(d, "dump")
+        with open(cfile, "w", encoding="latin-1") as f:
+            f.write("\n".join(c) + "\n")
+        subprocess.run(["cc", "-w", "-o", exe, cfile], check=True)
+        out = subprocess.run([exe], check=True, stdout=subprocess.PIPE)
+    sys.stdout.buffer.write(out.stdout)
+
+
+# The tables' upstream bugs, fixed in the tables as they are dumped
+# (decision 9): a C statement run before dumping, and the note that
+# PrgTables' first comment gives for it.
+FIXES = [
+    ('RSLIsInToken.command = "@A sym{element} @PO";',
+     r"RSLIsInToken's command, sym{element in the C, left a brace\n"
+     r"   open (PLAN.md, upstream bug 74)."),
+    ('RSLParToken.name = RSLParToken.starts[0] = U "||";'
+     ' RSLParToken.command = U "@Eq { dbar } @FA @PO";',
+     r"RSLParToken's string and command, swapped in the C, so that\n"
+     r"   RSL's || never matched (PLAN.md, upstream bug 76)."),
+]
+
+
+DUMPER = r'''
+static const char *setname(const unsigned char *p);
+static const char *tokname(const TOKEN *t);
+
+/* s as an Oberon string literal for PrgTokens.S, or NIL */
+static void str(const unsigned char *s)
+{ const char *n;
+  if( s == NULL ) { printf("NIL"); return; }
+  if( (n = setname(s)) != NULL ) { printf("%s", n); return; }
+  printf("T.S(\"");
+  for( ; *s != '\0'; s++ )
+    if( *s >= ' ' && *s <= '~' && *s != '"' && *s != '\\' ) putchar(*s);
+    else printf("\\%03o", *s);
+  printf("\")");
+}
+
+static int count(unsigned char **a, int max)
+{ int i;
+  for( i = 0; i < max && a[i] != NULL; i++ );
+  return i;
+}
+
+static const char *style(int s)
+{ switch( s )
+  { case PRINT_WHOLE_QUOTED: return "T.wholeQuoted";
+    case PRINT_NODELIMS_QUOTED: return "T.nodelimsQuoted";
+    case PRINT_WHOLE_UNQUOTED: return "T.wholeUnquoted";
+    case PRINT_NODELIMS_UNQUOTED: return "T.nodelimsUnquoted";
+    case PRINT_NODELIMS_INNER: return "T.nodelimsInner";
+    case PRINT_COMMAND_ONLY: return "T.commandOnly";
+  }
+  fprintf(stderr, "mkprgtables: unknown print style %d\n", s); exit(1);
+}
+
+static const char *b(bool x) { return x ? "TRUE" : "FALSE"; }
+
+/* the list a[0..] of field f, one call each */
+static void list(const char *f, unsigned char **a, int max)
+{ int i, n = count(a, max);
+  for( i = 0; i < n; i++ )
+  { printf("  T.Add(t.%s, ", f); str(a[i]); printf(");\n"); }
+}
+
+static void token(const char *n, TOKEN *t)
+{ int n2;
+  printf("\n(* %s *)\nPROCEDURE Make%s;\n  VAR t: T.Token;\nBEGIN\n", n, n);
+  printf("  NEW(t); %s := t;\n", n);
+  printf("  t.name := "); str(t->name); printf(";\n");
+  printf("  t.printStyle := %s;\n", style(t->print_style));
+  printf("  t.command := "); str(t->command); printf(";\n");
+  printf("  t.alternateCommand := "); str(t->alternate_command); printf(";\n");
+  printf("  t.followingCommand := "); str(t->following_command); printf(";\n");
+  printf("  t.startLineOnly := %s;\n", b(t->start_line_only));
+  list("starts", t->starts, MAX_STARTS);
+  n2 = count(t->starts2, MAX_STARTS2);
+  if( n2 > 0 && (count(t->brackets2, MAX_STARTS2) < n2 ||
+      count(t->ends2, MAX_STARTS2) < n2) )
+  { fprintf(stderr, "mkprgtables: %s: brackets2 or ends2 shorter than starts2\n", n);
+    exit(1);
+  }
+  list("starts2", t->starts2, MAX_STARTS2);
+  list("brackets2", t->brackets2, MAX_STARTS2);
+  list("ends2", t->ends2, MAX_STARTS2);
+  printf("  t.legal := "); str(t->legal); printf(";\n");
+  printf("  t.escape := "); str(t->escape); printf(";\n");
+  printf("  t.escapeLegal := "); str(t->escape_legal); printf(";\n");
+  printf("  t.innerEscape := "); str(t->inner_escape); printf(";\n");
+  printf("  t.endInnerEscape := "); str(t->end_inner_escape); printf(";\n");
+  printf("  t.bracketDelimiter := "); str(t->bracket_delimiter); printf(";\n");
+  printf("  t.endDelimiter := "); str(t->end_delimiter); printf(";\n");
+  printf("  t.endStartLineOnly := %s;\n", b(t->end_start_line_only));
+  printf("  t.wantTwoEnds := %s\n", b(t->want_two_ends));
+  printf("END Make%s;\n", n);
+}
+
+static void language(const char *n, LANGUAGE *l)
+{ int i;
+  printf("\n(* %s *)\nPROCEDURE Make%s(): T.Language;\n  VAR l: T.Language;\nBEGIN\n", n, n);
+  printf("  NEW(l);\n");
+  for( i = 0; i < MAX_NAMES && l->names[i] != NULL; i++ )
+  { printf("  T.Add(l.names, "); str((unsigned char *) l->names[i]); printf(");\n"); }
+  printf("  l.setupFile := "); str((unsigned char *) l->setup_file); printf(";\n");
+  printf("  l.langSym := "); str((unsigned char *) l->lang_sym); printf(";\n");
+  printf("  l.noMatch := %s;\n", l->no_match == NO_MATCH_ERROR ? "T.noMatchError" :
+    l->no_match == NO_MATCH_PRINT ? "T.noMatchPrint" : "-1");
+  for( i = 0; i < MAX_TOKENS && l->tokens[i] != NULL; i++ )
+    printf("  T.AddToken(l, %s);\n", tokname(l->tokens[i]));
+  for( i = 0; i < MAX_KEYWORDS && l->keywords[i] != NULL; i++ )
+  { printf("  T.Add(l.keywords, "); str((unsigned char *) l->keywords[i]); printf(");\n"); }
+  printf("  RETURN l\nEND Make%s;\n", n);
+}
+'''
+
+MAIN = r'''
+static const char *setname(const unsigned char *p)
+{ int i;
+  for( i = 0; sets[i].n != NULL; i++ ) if( sets[i].p == p ) return sets[i].n;
+  return NULL;
+}
+
+static const char *tokname(const TOKEN *t)
+{ int i;
+  for( i = 0; toks[i].n != NULL; i++ ) if( toks[i].p == t ) return toks[i].n;
+  fprintf(stderr, "mkprgtables: a language has a token with no name\n");
+  exit(1);
+}
+
+int main(void)
+{ int i, j, n;
+  printf("MODULE PrgTables;\n");
+  printf("(* PrgTables: poprg2lout's languages, their tokens and their keywords,\n");
+  printf("   and the bracketing pairs.\n\n");
+  printf("   Written by tools/mkprgtables from prg2lout.c's tables; don't edit\n");
+  printf("   it, run that again. Each token and each character set is named\n");
+  printf("   as in the C. A string is S's: \\ and three octal digits is that\n");
+  printf("   character; NIL is the C's NULL.\n\n");
+  fixes();
+  for( i = 0; fixnotes[i] != NULL; i++ )
+    printf("   Fixed here: %s\n\n", fixnotes[i]);
+  printf("   Translated to Oberon-2 for polout from Basser Lout 3.41's prg2lout.c:\n\n");
+  printf("   THE LOUT DOCUMENT FORMATTING SYSTEM (VERSION 3.41)\n");
+  printf("   COPYRIGHT (C) 1991, 2023 Jeffrey H. Kingston\n\n");
+  printf("   This program is free software; you can redistribute it and/or modify\n");
+  printf("   it under the terms of the GNU General Public License as published by\n");
+  printf("   the Free Software Foundation; either Version 3, or (at your option)\n");
+  printf("   any later version.\n\n");
+  printf("   This program is distributed in the hope that it will be useful,\n");
+  printf("   but WITHOUT ANY WARRANTY; without even the implied warranty of\n");
+  printf("   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n");
+  printf("   GNU General Public License for more details (COPYING). *)\n\n");
+  printf("IMPORT T := PrgTokens;\n\n");
+  printf("VAR\n");
+  printf("  (* the languages, in the order of the C's languages[] *)\n");
+  for( n = 0; languages[n] != NULL; n++ );
+  printf("  languages*: ARRAY %d OF T.Language;\n", n);
+  printf("  (* the bracketing pairs *)\n");
+  for( n = 0; pairs[n].first != NULL; n++ );
+  printf("  pairFirst*, pairSecond*: ARRAY %d OF T.String;\n", n);
+  printf("  (* the character sets *)\n");
+  for( i = 0; sets[i].n != NULL; i++ )
+    printf("  %s*: T.String;\n", sets[i].n);
+  printf("  (* the tokens *)\n");
+  for( i = 0; toks[i].n != NULL; i++ )
+    printf("  %s: T.Token;\n", toks[i].n);
+  for( i = 0; toks[i].n != NULL; i++ )
+    token(toks[i].n, toks[i].p);
+  for( i = 0; langs[i].n != NULL; i++ )
+    language(langs[i].n, langs[i].p);
+  printf("\nBEGIN\n");
+  for( i = 0; pairs[i].first != NULL; i++ )
+  { printf("  pairFirst[%d] := ", i); str(pairs[i].first);
+    printf("; pairSecond[%d] := ", i); str(pairs[i].second); printf(";\n");
+  }
+  for( i = 0; sets[i].n != NULL; i++ )
+  { /* a set's own text, not its name */
+    const unsigned char *s = sets[i].p;
+    printf("  %s := T.S(\"", sets[i].n);
+    for( ; *s != '\0'; s++ )
+      if( *s >= ' ' && *s <= '~' && *s != '"' && *s != '\\' ) putchar(*s);
+      else printf("\\%03o", *s);
+    printf("\");\n");
+  }
+  for( i = 0; toks[i].n != NULL; i++ )
+    printf("  Make%s;\n", toks[i].n);
+  for( i = 0; languages[i] != NULL; i++ )
+  { for( j = 0; langs[j].n != NULL && langs[j].p != languages[i]; j++ );
+    if( langs[j].n == NULL )
+    { fprintf(stderr, "mkprgtables: languages[%d] has no name\n", i); exit(1); }
+    printf("  languages[%d] := Make%s()%s\n", i, langs[j].n,
+      languages[i+1] != NULL ? ";" : "");
+  }
+  printf("END PrgTables.\n");
+  return 0;
+}
+'''
+
+main()

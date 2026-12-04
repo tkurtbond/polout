@@ -1,0 +1,1 @@
+-r -lC -t4 -T2c -i a.c -o out.lt

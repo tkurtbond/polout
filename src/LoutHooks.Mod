@@ -8,11 +8,12 @@ MODULE LoutHooks;
    the cross references (z10), the databases (z33), the filters (z40),
    the languages (z43) and the back end, all above it.
 
-   Until a later phase gives each, the defaults here stand in: those
-   that a run that only reads its input can do without do nothing (the
-   transfers, LanguageDefine and IncGRepeated) or find nothing (the
-   databases); the others halt with code 106, a later phase's
-   operation not yet ported.
+   In a program without the module that installs a hook, such as a
+   unit test, the defaults here stand in: those that a run that only
+   reads its input can do without do nothing (the transfers,
+   LanguageDefine and IncGRepeated) or find nothing (the databases);
+   the others halt with code 106. (Until Phase 12 they stood in for
+   the phases not yet ported.)
 
    Part of polout, a translation to Oberon-2 of Basser Lout 3.41:
 
@@ -32,7 +33,7 @@ MODULE LoutHooks;
 IMPORT LoutDiag, LoutIO, LoutLibc, LS := LoutStrings, N := LoutNodes;
 
 CONST
-  notYet = 106;  (* halt: a later phase's operation not yet ported *)
+  notInstalled = 106;  (* halt: a hook its module did not install *)
 
 TYPE
   Node = N.Node;
@@ -187,28 +188,28 @@ END NoDbRetrieve;
 
 PROCEDURE NoCrossExpand(x, env: Node; VAR style: N.Style;
                         VAR crs, resEnv: Node): Node;
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoCrossExpand;
 
 PROCEDURE NoCrossAddTag(x: Node);
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoCrossAddTag;
 
 PROCEDURE NoCrossMake(sym, val: Node; ctype: INTEGER): Node;
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoCrossMake;
 
 PROCEDURE NoFilterCreate(useBegin: BOOLEAN; act: Node;
                          pos: LoutDiag.Pos): Node;
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoFilterCreate;
 
 PROCEDURE NoFilterWrite(x: Node; fp: LoutIO.File; VAR linecount: INTEGER);
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoFilterWrite;
 
 PROCEDURE NoFontSize(fnum: INTEGER; x: Node): INTEGER;
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoFontSize;
 
 (* PS_PrintLength and PDF_PrintLength: centimetres, from float *)
@@ -221,27 +222,27 @@ PROCEDURE NoLanguageDefine(names, inside: Node);
 END NoLanguageDefine;
 
 PROCEDURE NoStyleChange(VAR style: N.Style; x: Node);
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoStyleChange;
 
 PROCEDURE NoFontMapping(fnum: INTEGER; pos: LoutDiag.Pos): INTEGER;
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoFontMapping;
 
 PROCEDURE NoName(n: INTEGER): LS.String;
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoName;
 
 PROCEDURE NoMapCharEncoding(s: ARRAY OF CHAR; map: INTEGER): CHAR;
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoMapCharEncoding;
 
 PROCEDURE NoMapSmallCaps(x: Node; VAR style: N.Style): Node;
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoMapSmallCaps;
 
 PROCEDURE NoWordEndsSentence(wd: Node; lcPrec: BOOLEAN): BOOLEAN;
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoWordEndsSentence;
 
 (* with no languages, no character ends a sentence *)
@@ -250,35 +251,35 @@ BEGIN RETURN FALSE
 END NoSentenceEnds;
 
 PROCEDURE NoNode(x: Node);
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoNode;
 
 PROCEDURE NoFilterExecute(x: Node; command: ARRAY OF CHAR; env: Node): Node;
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoFilterExecute;
 
 PROCEDURE NoIncGraphicBBox(x, y: Node): BOOLEAN;
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoIncGraphicBBox;
 
 PROCEDURE NoBuildEnclose(hd: Node): Node;
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoBuildEnclose;
 
 PROCEDURE NoFindOptimize(x, env: Node): BOOLEAN;
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoFindOptimize;
 
 PROCEDURE NoSetOptimize(hd: Node; VAR style: N.Style);
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoSetOptimize;
 
 PROCEDURE NoGazumpOptimize(hd, dest: Node);
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoGazumpOptimize;
 
 PROCEDURE NoGallTargEval(sym: Node; pos: LoutDiag.Pos): Node;
-BEGIN HALT(notYet)
+BEGIN HALT(notInstalled)
 END NoGallTargEval;
 
 PROCEDURE NoScavenge(all: BOOLEAN);

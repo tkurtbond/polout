@@ -1,0 +1,4 @@
+polout file "in.lout":
+    10,7: safe execution prohibiting command: sort -r louti1 > lout1
+   15,25: safe execution prohibiting command: sort -r louti2 > lout2
+   16,11: safe execution prohibiting command: sort -r louti3 > lout3

@@ -1,0 +1,8 @@
+@PK{package} @PI{p}@PO{;}
+@PC{"/**" A javadoc comment with "@param" tags *"/"}
+@PK{public} @PK{class} @PI{Hello} @PK{implements} @PI{Runnable} @PO{"{"}
+        @PC{"//" line comment}
+        @PK{private} @PK{static} @PK{final} @PK{long} @PI{N} @A sym {equal} @PO{=} @PN{0}@PI{xFFL} @A sym {plus} @PO{+} @PN{1}@PI{_000} @A sym {plus} @PO{+} @PN{3".0e10"}@PI{d}@PO{;}
+        @PI{Override} @PK{public} @PK{void} @PI{run}@PO{(}@PO{)} @PO{"{"} @PI{System}@PO{"."}@PI{out}@PO{"."}@PI{println}@PO{(}@PS{"\"hi" "\\\"x\\\"\\t\""} @A sym {plus} @PO{+} @PS{"'c'"} @A sym {plus} @PO{+} @PS{"'A'"}@PO{)}@PO{;} @PO{"}"}
+        @PK{int} @PI{f}@PO{(}@PK{int} @PI{a}@PO{)} @PO{"{"} @PK{return} @PI{a} @A sym {greater} @PO{>}@A sym {greater} @PO{>}@A sym {greater} @PO{>} @PN{2} @A sym {notequal} @PO{!=} @PN{0} @PO{?} @PI{a}@A sym {plus} @PO{+}@A sym {plus} @PO{+} @PO{:} {@PM}{@PM}@PI{a}@PO{;} @PO{"}"}
+@PO{"}"}

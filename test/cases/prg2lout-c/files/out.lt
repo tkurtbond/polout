@@ -1,0 +1,16 @@
+@PO{"#"}@PI{include} @A sym {less} @PO{<}@PI{stdio}@PO{"."}@PI{h}@A sym {greater} @PO{>}
+@PC{"/*" A block comment, with "\"quotes\"" and "{braces}" and "@Lout" symbols *"/"}
+@PC{"//" a line comment "\\" with a backslash}
+ @I { escaped into Lout } @
+ @B { escaped line }
+@PK{static} @PK{const} @PK{char} {@PA}@PI{s} @A sym {equal} @PO{=} @PS{"\"tab\\there" "\\\"quoted\\\"" "\\\\" and"\\"}
+@PS{"" continued"\""}@PO{;}
+        @PK{char} @PI{c} @A sym {equal} @PO{=} @PS{"'\\''"}@PO{,} @PI{d} @A sym {equal} @PO{=} @PS{"'\\n'"}@PO{,} @PI{e} @A sym {equal} @PO{=} @PS{"'x'"}@PO{;}
+@PK{int} @PI{main}@PO{(}@PK{int} @PI{argc}@PO{,} @PK{char} {@PA}{@PA}@PI{argv}@PO{)}
+@PO{"{"}       @PK{long} @PI{x} @A sym {equal} @PO{=} @PN{0}@PI{x1Fl} @A sym {plus} @PO{+} @PN{077} @A sym {plus} @PO{+} @PN{12".5e"}{@PM}@PN{3}@PI{f} @A sym {plus} @PO{+} @PN{1"."}@PO{;}
+        @PK{if} @PO{(}@PI{argc} @A sym {greaterequal} @PO{>=} @PN{2} @PO{"&"}@PO{"&"} @PI{x} @A sym {notequal} @PO{!=} @PN{0} @PO{"|"}@PO{"|"} @PO{!}@PI{x}@PO{)} @PI{x} @A sym {less} @PO{<}@A sym {lessequal} @PO{<=} @PN{2}@PO{;} @PK{else} @PI{x}@A sym {arrowright} @PO{"->"}@PI{y} @PO{"."}@PO{"."}@PO{"."} @PI{x}@PO{?}@PI{y}@PO{:}@PI{z}@PO{;}
+                @PK{return} @PK{sizeof}@PO{(}@PK{int}@PO{)} @PO{%} @PN{3} @PO{"^"} @PO{"~"}@PI{x}@PO{;}    @PC{"/*" trailing     tab *"/"}
+@PO{"}"}
+
+@PK{int} @PI{f}@PO{(}@PK{void}@PO{)} @PO{"{"} @PK{return} @PS{"'#'"} {@PM} @PS{"\"@\""} @PO{[}@PN{0}@PO{]}@PO{;} @PO{"}"}
+@PI{unexpected} @PI{backquote} @PK{and} @PI{dollar}

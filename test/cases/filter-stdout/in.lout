@@ -1,0 +1,15 @@
+@SysInclude { doc }
+def @Loud right x
+{
+  def @Filter { "echo to-stdout; cp" @FilterIn @FilterOut }
+  x
+}
+@Doc @Text @Begin
+The first page.
+@NP
+The second page.
+@NP
+The third page.
+@NP
+The fourth page, with @Loud { a filter } in it.
+@End @Text

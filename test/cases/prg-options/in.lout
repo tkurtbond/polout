@@ -1,0 +1,44 @@
+@SysInclude { cprint }
+@SysInclude { eiffel }
+@SysInclude { doc }
+@Doc @Text @Begin
+Inline, @CP { x = y->z; } and @Eiffel { x := y } in a sentence.
+@DP
+Fixed, numbered:
+@ID @CP style { fixed } numbered { Yes } {
+int f(void)
+{
+
+	return 1;
+}
+}
+Varying, numbered from 10, blank lines not numbered:
+@ID @CP style { varying } numbered { 10 } blanknumbered { No } {
+int f(void)
+{
+
+	return 1;
+}
+}
+Symbol, blank lines numbered but not printed, tabs of 4 out to 0.5i:
+@ID @CP style { symbol } numbered { Yes } blanknumbered { NoPrint }
+  tabin { 4 } tabout { 0.5i } {
+if( a <= b && c != d )
+    return a * b;
+}
+Through a pipe:
+@ID @CP pipe { "sed -n 2,3p" } {
+line one;
+line two;
+line three;
+line four;
+}
+With @F "@Begin" and @F "@End":
+@ID @CP @Begin
+if( x ) { y = "}"; }
+@End @CP
+With an error:
+@ID @CP {
+int a = `b;
+}
+@End @Text

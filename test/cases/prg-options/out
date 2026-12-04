@@ -1,0 +1,66 @@
+
+
+
+
+
+
+          Inline, x = y->z; and x := y in a sentence.
+
+          Fixed, numbered:
+
+               1       int f(void)
+               2       {
+               3
+               4               return 1;
+               5       }
+
+          Varying, numbered from 10, blank lines not numbered:
+
+               10   int f(void)
+               11   {
+
+               12        return 1;
+               13   }
+
+          Symbol, blank lines numbered but not printed, tabs of 4 out
+          to 0.5i:
+
+               1    if( a £ b && c ¹ d )
+               2        return a * b;
+
+          Through a pipe:
+
+               line two;
+               line three;
+
+          With @Begin and @End:
+
+               if( x ) { y = "}"; }
+
+          With an error:
+
+               int a = b;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

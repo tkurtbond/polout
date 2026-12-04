@@ -1,0 +1,2 @@
+x isin s || y
+y ~isin t |- always z

@@ -1,0 +1,14 @@
+@PC{"#!/usr/bin/env" python}
+@PS{"\"\"\"A" module docstring, with "\"quotes\"" and "{braces}"}
+@PS{over several lines".\"\"\""}
+@PK{import} @PI{sys}
+ @I { escaped into Lout }
+@PK{def} @PI{f}@PO{(}@PI{x}@PO{,} {@PA}@PI{args}@PO{,} @PO{**}@PI{kw}@PO{)}@PO{:}   @PC{"#" a comment}
+    @PS{"'''single-quoted" triple"'''"}
+    @PI{s} @A sym {equal} @PO{=} @PS{"'it\\'s'"} @A sym {plus} @PO{+} @PS{"\"say" "\\\"hi\\\"\""} @A sym {plus} @PO{+} @PI{r}@PS{"'\\d+'"}
+    @PK{return} @PO{[}@PI{x} @PO{**} @PN{2} @PK{for} @PI{x} @PK{in} @PK{range}@PO{(}@PN{0}@PI{x10}@PO{)} @PK{if} @PI{x} @A sym {notequal} @PO{!=} @PN{3".5e2"} @PK{and} @PK{not} @PI{x} @PK{is} @PK{None}@PO{]}
+
+@PK{class} @PI{C}@PO{(}@PK{object}@PO{)}@PO{:}
+        @PK{pass}
+@PO{"@"}@PI{decorator}
+@PK{def} @PI{g}@PO{(}@PO{)}@PO{:} @PK{return} @PK{lambda} @PI{y}@PO{:} @PI{y} @PO{"/"}@PO{"/"} @PN{2} @PO{%} @PN{3} @PO{>>} @PN{1} @A sym {lessequal} @PO{<=} @PN{4} @PO{"@"} @PN{5}

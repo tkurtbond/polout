@@ -1,0 +1,43 @@
+
+usage: poprg2lout <options> <files>
+
+where <options> can be
+
+    -r           raw mode (used within Lout only)
+    -i<file>     take input from <file>
+    -o<file>     send output to <file>
+    -e<file>     send error messages to <file>
+    -l<language> input is in this programming language
+    -p<style>    print style: fixed, varying, symbol
+    -f<family>   font family (e.g. Times)
+    -s<size>     font size (e.g. 10p or 12p)
+    -v<space>    line spacing (e.g. 1.1fx)
+    -t<num>      tab interval (e.g. 8 is default)
+    -T<dist>     output tab interval (e.g. 0.5i)
+    -S<file>     use this as the setup file
+    -L<num>      number lines from <num> (default is 1)
+    -n           no file names as page headers
+    -V           print version information and exit
+    -u           print this usage message and exit
+
+and <language> (which is compulsory) can be any one of:
+
+    Blue
+    C
+    Eiffel
+    Haskell
+    Java
+    JavaScript
+    Nonpareil
+    Perl
+    Pod
+    Python
+    RSL
+    Ruby
+    Tcl
+
+The values of all formatting options not given are
+taken from the setup file: either the file given after
+-S, or the system default setup file for this language
+if there is no -S option.
+

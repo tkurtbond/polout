@@ -1,0 +1,15 @@
+@SysInclude { doc }
+@SysInclude { cprint }
+@Document
+    @InitialBreak { lines 1.2fx nohyphen }
+//
+@Text @Begin
+{ Times Bold "+3p" } @Font "a.c"
+@DP
+@CP
+@Begin
+int a(void)
+{	return 1;	/* one */
+}
+@End @CP
+@End @Text

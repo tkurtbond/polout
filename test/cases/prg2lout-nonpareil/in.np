@@ -1,0 +1,6 @@
+class Point is
+  # a comment
+  x, y: Real
+  make(a, b: Real) is x := a; y := b end
+  "a string" 'c' 1.5e3 x <= y /= z
+end

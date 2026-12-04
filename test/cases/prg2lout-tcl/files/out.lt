@@ -1,0 +1,8 @@
+@PC{"#" a comment}
+@PK{proc} @PI{fact} @PO{"{"}@PI{n}@PO{"}"} @PO{"{"}
+    @PI{if} @PO{"{"}@PO{$}@PI{n} @A sym {lessequal} @PO{<=} @PN{1}@PO{"}"} @PO{"{"} @PK{return} @PN{1} @PO{"}"}
+    @PK{return} @PO{[}@PK{expr} @PO{"{"}@PO{$}@PI{n}  @PO{[}@PI{fact} @PO{[}@PK{expr} @PO{"{"}@PO{$}@PI{n} {@PM} @PN{1}@PO{"}"}@PO{]}@PO{]}@PO{"}"}@PO{]}
+@PO{"}"}
+@PK{set} @PI{s} @PS{"\"string" with "\\\"quotes\\\"" and $var and [cmd]"\""}
+@PK{puts} @PI{stdout} @PO{"{"}@PI{braced} @PO{$}@PI{not} @PI{substituted}@PO{"}"}
+@PI{foreach} @PO{"{"}@PI{a} @PI{b}@PO{"}"} @PO{$}@PK{list} @PO{"{"} @PK{lappend} @PI{r} @PO{$}@PI{a}@PO{"\\"} @PO{$}@PI{b} @PO{"}"} @PC{"#" trailing comment}

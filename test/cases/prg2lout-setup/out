@@ -1,0 +1,17 @@
+@SysInclude { doc }
+@Include { mySetup }
+@Document
+    @InitialBreak { lines 1.2fx nohyphen }
+//
+@Text @Begin
+{ Times Bold "+3p" } @Font "t.py"
+@DP
+@Python
+    numbered { 1 }
+    blanknumbered { No }
+@Begin
+def f(x):
+
+	return x
+@End @Python
+@End @Text

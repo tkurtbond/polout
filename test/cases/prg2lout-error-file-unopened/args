@@ -1,0 +1,1 @@
+-lC -e nodir/err.txt a.c

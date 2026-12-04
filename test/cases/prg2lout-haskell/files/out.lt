@@ -1,0 +1,13 @@
+@PK{module} @PI{Main} @PK{where}
+@PCL{"" a line comment}
+@PC{"" a block comment}
+@PC{""   "{-" nested ""} @PI{still} @PI{comment} @PO{"-"}@PO{"}"}
+ @I { escaped block } 
+ @B { escaped line }
+@PK{import} @PI{Data}@PO{"."}@PI{List} @PO{(}@PI{sort}@PO{)}
+@PK{data} @PI{T} @PI{a} @PO{=} @PI{L} @PO{"|"} @PI{N} @PO{(}@PI{T} @PI{a}@PO{)} @PI{a} @PO{(}@PI{T} @PI{a}@PO{)} @PK{deriving} @PO{(}@PI{Show}@PO{,} @PI{Eq}@PO{)}
+@PI{f} @PDOUBLECOLON{::} @PI{Int} @A sym {arrowright} @PO{"->"} @PI{Int}
+@PI{f} @PI{x} @PO{"|"} @PI{x} @A sym {lessequal} @PO{<=} @PN{0} @PO{=} @PN{0}
+    @PO{"|"} @PI{otherwise} @PO{=} @PI{x} @PO{*} @PN{2} @PO{+} @PN{0}@PI{x1F} @PI{`div`} @PN{3}
+@PI{main} @PO{=} @PK{do} @PO{"{"} @PI{putStrLn} @PS{"\"hi" "\\\"there\\\"\\n\""}@PO{;} @PI{print} @PO{(}@PS{"'a'"}@PO{,} @PS{"'\\''"}@PO{,} @PN{1".5e"}@PO{"-"}@PN{3}@PO{)} @PO{"}"}
+@PI{g} @PI{xs} @PO{=} @PO{[}@PI{x"'"} @PO{"|"} @PI{x"'"} @A sym {arrowleft} @PO{<"-"} @PI{xs}@PO{,} @PI{x"'"} @A sym {notequal} @PO{"/="} @PN{0}@PO{]} @PPLUSPLUS{++} @PI{map} @PO{(}@PLAMBDA{"\\"}@PI{y} @A sym {arrowright} @PO{"->"} @PI{y} @PO{>>=} @PI{return}@PO{)} @PI{xs}

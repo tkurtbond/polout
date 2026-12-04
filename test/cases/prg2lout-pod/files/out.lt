@@ -1,0 +1,22 @@
+@PHA{NAME}@PPG
+prog "-" does <things> with @PFB{bold}, @PFI{italic}, @PFC{code} and @PFF{file}
+@PPG
+@PHB{Items}@PPG
+@RawTaggedList gap{@PLG}indent{@PLI}rightindent{@PLRI}labelwidth{@PLLW { 4
+}} // {@Null //}
+@TI {@PLL {*{ first, with @PFL{perlpod"/\"section\""} and @OneCol{no break} and @PFX{index}}}} {@Null //}
+@TI {@PLL {2{. second {@Char eacute}{@CopyRight}"\{99}"}}} {@Null // }
+@EndList
+@PV {""    verbatim text with "{braces}" and "\"quotes\""}
+@PV {""    more verbatim}
+@PPG
+
+
+@I { raw Lout }
+
+ lout
+@PPG
+ html
+@PPG
+Plain paragraph with  and / and @PFC{a"-">b}.
+@PPG

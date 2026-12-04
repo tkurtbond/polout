@@ -1,0 +1,2 @@
+@PI{x} @A sym{element} @PO{isin} @PI{s} @Eq { dbar } @FA @PO{"||"} @PI{y}
+@PI{y} @A sym{notelement }@PO{"~isin"} @PI{t} @Eq { vdash } @FA @PO{"|-"} @Eq { square } @FA @PO{always} @PI{z}

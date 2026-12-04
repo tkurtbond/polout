@@ -1,0 +1,11 @@
+@PK{class} @PI{Counter} @PK{is}
+@PC{== a comment with ""}@PI{I} @PO{"{"} @PI{inner} @PO{"}"}@PC{"" escape}
+ @B { escaped }
+  @PI{internals}
+    @PI{count}@PO{:} @PI{Integer}
+  @PK{interface}
+    @PI{routine} @PI{increment}@PO{(}@PI{by}@PO{:} @PI{Integer}@PO{)} @PK{is}
+      @PI{count} @PO{:=} @PI{count} @A sym {plus} @PO{+} @PI{by} @PC{"--" "\"quoted\"" "'c'"}
+      @PK{if} @PI{count} @A sym {greaterequal} @PO{>=} @PN{10} @PK{then} @PI{print}@PO{(}@PS{"\"ten\""}@PO{)} @PK{end} @PK{if}
+    @PK{end} @PI{increment}
+@PK{end} @PK{class}

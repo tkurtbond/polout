@@ -1,0 +1,5 @@
+polout filter file "lout2" (from "in.lout" line 9):
+     2,1: character "\011" replaced by space (it has no glyph in font Times Base)
+     3,1: character "\011" replaced by space (it has no glyph in font Times Base)
+polout filter file "lout3" (from "in.lout" line 14):
+     2,1: character "\011" replaced by space (it has no glyph in font Times Base)

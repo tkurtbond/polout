@@ -345,7 +345,8 @@ why.
     exits with its outputs part written, and what they hold then is
     part of what the cases compare;
   - the same buffering, so that a filter's output that is not
-    redirected lands where lout's would (Phase 1.3, filters).
+    redirected lands where lout's would (Phase 1.3, filters; since
+    upstream bug 67, polout flushes before a filter instead).
   pounix's `UnixProcesses` still runs filters and `gunzip`.
 - **Words** are `POINTER TO ARRAY OF CHAR`. The C's fixed limits are
   kept only where a message shows them.
@@ -392,7 +393,7 @@ and listed here and in AGENTS.md. Bad input never halts.
 | 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
 | 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
 | 105 | LoutList and most others | the object graph, or another structure (the scope stack, the font tree), is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
-| 106 | LoutHooks, LoutBackEnd | an operation a later phase ports (`@Filter`; PDF output), reached before that phase |
+| 106 | LoutHooks | a hook reached in a program without the module that installs it (a unit test) |
 | 107 | LoutFonts | an operation of the abstract `Font`, which each kind of font overrides |
 
 ## Testing
@@ -1116,6 +1117,80 @@ is raised with the user before it goes here.
     run (its pie graphs are PostScript, and are not drawn in PDF by
     either program). polout's `__loutd` is 1, as `dg` is. Test:
     `pdf-degrees` (differs), `__sin` of `30d`.
+67. **A filter's standard output lands where the buffer stands**
+    (found 2026-11-23 in the filter spike; decided 2026-12-03). z40.c
+    runs a `@Filter` command with `system()` without flushing stdio,
+    so what the command writes to its standard output (rather than
+    into `@FilterOut`) lands in lout's output ahead of what stdio
+    still holds: a place set by the buffer's size, not by the
+    document. The user chose a fix: polout flushes its standard
+    output before each command. Test: `filter-stdout` (differs), a
+    filter on the fourth page, whose line lout writes ahead of the
+    first page and polout after it.
+68. **prg2lout reads lines of at most 1023 bytes** (found 2026-12-03,
+    comparing raw mode on system files). `NextChar` and
+    `InputMatches` read the input with `fgets` into a buffer of
+    `MAX_LINE` (1024), so a longer line is read in pieces, and a
+    piece that doesn't end in a newline is taken as the end of the
+    input: the output stops at that line, and a token open there is
+    closed, with "program text ended within string" at column 1022.
+    poprg2lout reads lines of any length. Test: `prg2lout-long-line`
+    (differs).
+69. **prg2lout's tokens are held to 1023 bytes** (found 2026-12-03).
+    A quoted token is saved in a buffer of `MAX_LINE`, so a string
+    that runs on over several lines (a newline in a string is skipped
+    with a message, and the token goes on) stops prg2lout with
+    "internal error (token too long)" and exit status 1. poprg2lout's
+    tokens have no bound. Test: `prg2lout-long-token` (differs), an
+    unclosed string over 12 lines of 100 characters.
+70. **prg2lout's "cannot open error file" has no newline** (found
+    2026-12-03, reading prg2lout.c). poprg2lout ends the message with
+    one. Test: `prg2lout-error-file-unopened` (differs).
+71. **prg2lout's hash sums signed characters** (found 2026-12-03,
+    reading prg2lout.c). A byte from 128 up would give a negative
+    index into the keyword table. Latent: no language's identifiers
+    take such bytes, and every language gave the same output with
+    them. poprg2lout sums them unsigned.
+72. **`SetupOneToken`'s message has its arguments swapped** (found
+    2026-12-03, reading prg2lout.c). "token %s is INNER but has no end
+    delimiter" is given the header for the name and the name for the
+    header. Latent: no table has such a token. poprg2lout gives them
+    in order.
+73. **prg2lout's file names are held to fixed buffers** (found
+    2026-12-03, reading prg2lout.c). The names of the files are
+    joined, with `strcpy`, into `file_names[1024]`, and each is
+    copied into `file_name[512]`, past whose ends a longer list or
+    name writes. Neither 1100 files nor a name of 606 characters
+    showed in the reference's output; poprg2lout has no bound.
+74. **RSL's `isin` leaves a brace open** (found 2026-12-03, reading
+    prg2lout.c). `RSLIsInToken`'s command is `@A sym{element @PO`,
+    so `x isin s` in RSL ends unbalanced, and lout says "unmatched {
+    (inserted })" of its filter file. poprg2lout writes
+    `@A sym{element} @PO`, as `~isin`'s `notelement` and the other
+    RSL symbols are written; tools/mkprgtables makes the change as it
+    dumps the tables, and PrgTables' first comment notes it. Test:
+    `prg2lout-rsl-isin` (differs).
+75. **prg2lout exits with 0 after two errors** (found 2026-12-03,
+    reading prg2lout.c; decided 2026-12-03). After "missing -l
+    option" and after "expected new delimiter here" (a Perl
+    `s{...}` whose second part has no bracketing delimiter) prg2lout
+    exits with status 0, where every other error exits with 1. The
+    user chose to fix it: poprg2lout exits with 1. Tests:
+    `prg2lout-no-language` and `prg2lout-bad-delimiter` (differs).
+76. **RSL's `||` has its string and command swapped** (found
+    2026-12-03, reading prg2lout.c; decided 2026-12-03).
+    `RSLParToken` is `FixedToken("@Eq { dbar } @FA @PO", "@PO")`, so
+    it starts with text no RSL holds and `||` never gets eq's double
+    bar, as `|-`, `always` and the rest get their symbols. The user
+    chose to fix it as `FixedToken("||", "@Eq { dbar } @FA @PO")`;
+    tools/mkprgtables makes the change. Like `always` and `|-`, it
+    needs the eq package. Test: `prg2lout-rsl-isin` (differs).
+77. **A whole unquoted token keeps the brace count of an earlier
+    one** (found 2026-12-03, reading prg2lout.c). `StartEmit` sets
+    `brace_depth` to 0 for `PRINT_NODELIMS_UNQUOTED` but not for
+    `PRINT_WHOLE_UNQUOTED`, whose `EndEmit` closes as many braces as
+    the count says. Latent: no table has a whole unquoted token.
+    poprg2lout resets the count for both.
 
 ## Phase 1: The repository, the harness and the spikes [done]
 
@@ -1405,12 +1480,14 @@ result is written here.
     - Under `-S` it runs nothing and warns 40.2.
     - The reference's default is unsafe (`lout -V`: "Safe execution
       ... is default: no").
-  - Two behaviours are odd rather than plainly wrong, so they are for
-    the user (Phase 12):
-    - Whether a failed filter's `lout<n>` is removed.
+  - Two behaviours are odd rather than plainly wrong, so they were
+    for the user, who decided them on 2026-12-03 (Phase 12):
+    - Whether a failed filter's `lout<n>` is removed: no, as in lout
+      (HUH.md).
     - A filter's standard output landing in lout's output at a place
-      that depends on how much lout has buffered. The library's
-      filters all redirect it.
+      that depends on how much lout has buffered: polout flushes
+      first (upstream bug 67). The library's filters all redirect
+      it.
 
 ## Phase 2: Foundations [done]
 
@@ -2078,13 +2155,64 @@ State, 2026-12-03 (poc 0.16.0, atla):
   (108 of 108, 4 skipped: the 3 collation cases and `pdf-compressed`),
   2026-12-03.
 
-## Phase 12: Filters and poprg2lout
+## Phase 12: Filters and poprg2lout [done]
 
 - **Filters** (z40): `@Filter`, `@Pipe` and its relatives, `-S`/`-U`.
 - **poprg2lout** (prg2lout.c): the tokenizer tables and every
   language, compared stand-alone with `prg2lout` and through `@CP`,
   `@Eiffel` and the rest.
 - The User's Guide's chapter 12 examples.
+
+State, 2026-12-03 (poc 0.16.0, atla):
+
+- **`LoutFilter`** is z40: a filtered parameter copied into
+  `louti<n>`, the command run as `system()` runs it (through
+  `sh -c`, with its status as `system()` gives it) by pounix's
+  `UnixProcesses`, `lout.err`'s lines as warnings, `lout<n>` read
+  back in the parameter's scope, `-S`'s refusal (40.2), and the
+  scavenging of the input files. `LoutHooks`' stand-in for filters
+  (106) is gone. A failed filter leaves `lout<n>`, as lout does
+  (HUH.md); polout flushes its standard output before each command
+  (bug 67, the user's choice).
+- **poprg2lout** is prg2lout.c but its tables: the command line,
+  raw and non-raw modes, the tokenizer with its states, the
+  keywords' hash, and the setup of each token. Its lines, tokens and
+  file names have no bound. **`PrgTokens`** holds the C's TOKEN and
+  LANGUAGE as records with open arrays. **`PrgTables`**, the 13
+  languages and their tokens, is written by **`tools/mkprgtables`**,
+  which compiles prg2lout.c itself with a small C program that
+  prints its tables as Oberon, so that none of them is copied by
+  hand; it first blanks the C's comments, since one holds an old
+  copy of a Perl table, and it applies the tables' two fixes (bugs
+  74 and 76), which PrgTables' first comment lists. Run it again
+  only if prg2lout.c changes.
+- **Compared stand-alone with prg2lout**, raw mode on system files:
+  C (457), Python, Perl, Pod, Ruby, Tcl, Haskell (200 or 400 each),
+  Java (177), JavaScript (199) and Eiffel (134), every difference
+  (33 files) being bugs 68 and 69; and 87 command lines covering
+  every option, with the same output, messages and status, and the
+  same usage message.
+- **Upstream bugs 67 to 77 are fixed**; 71, 72, 73 and 77 are latent.
+  The user chose fixes for 67, 75 and 76, and to keep a failed
+  filter's output file and the Perl regular expression's repeated
+  operator (HUH.md).
+- **New cases**, 47, 159 in all: 7 filter cases (`filter-begin`,
+  `-database`, `-fail`, `-pipe`, `-pipes`, `-safe`, `-stdout`), 38
+  of poprg2lout alone (one per language in raw mode, the options,
+  each message, and the bugs), and `prg-languages` and
+  `prg-options`, which use all 13 packages and their options
+  through `@Filter`. A case may name its program in `program`
+  (`prg2lout`); `tools/compare` gives each side its own prg2lout.
+- **The corpus**: the User's Guide, whose chapter 12 runs
+  poprg2lout through `@Filter`, is the same as the reference's in
+  PostScript after each of its four runs but for the time it prints
+  (an example of `@Time`, taken when each ran) and bug 50; in plain
+  text but for bug 57's positions; in PDF the reference stops with
+  48.33 (bug 66), and qpdf finds polout's sound. The slides, design
+  and expert manuals are as they were.
+- `make test` passes (159 of 159) on atla, and on the six BSD hosts
+  (155 of 155, 4 skipped: the 3 collation cases and `pdf-compressed`),
+  2026-12-03.
 
 ## Phase 13: The corpus, the BSD hosts and install
 

@@ -1,0 +1,20 @@
+@SysInclude { doc }
+def @Fail right x
+{
+  def @Filter { "echo first >lout.err; echo second >>lout.err; cat" @FilterIn ">" @FilterOut "; exit 3" }
+  x
+}
+def @Killed right x
+{
+  def @Filter { "kill -9 $$" }
+  x
+}
+def @Quiet right x
+{
+  def @Filter { "cp" @FilterIn @FilterOut "; echo note >lout.err" }
+  x
+}
+@Doc @Text @Begin
+Failed: @Fail { one } then killed: @Killed { two }
+and quiet: @Quiet { three }.
+@End @Text

@@ -1,0 +1,1 @@
+-r -lPod -i in.pod -o out.lt

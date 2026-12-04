@@ -1,0 +1,10 @@
+scheme COUNTER =
+  class
+    type Counter = Nat
+    value
+      /* a comment */
+      inc : Counter -> Counter
+      inc(c) is c + 1,
+      empty : Counter = 0
+    axiom forall c : Counter :- inc(c) > c /\ c >= 0 \/ ~(c = 0)
+  end

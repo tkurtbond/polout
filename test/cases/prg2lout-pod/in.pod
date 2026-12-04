@@ -1,0 +1,34 @@
+=head1 NAME
+
+prog - does E<lt>thingsE<gt> with B<bold>, I<italic>, C<code> and F<file>
+
+=head2 Items
+
+=over 4
+
+=item * first, with L<perlpod/"section"> and S<no break> and X<index>
+
+=item 2. second E<eacute>E<copy>E<99>
+
+=back
+
+    verbatim	text with {braces} and "quotes"
+    more verbatim
+
+=begin lout
+
+@I { raw Lout }
+
+=end lout
+
+=for html <b>skipped</b>
+
+=begin html
+
+<p>skipped</p>
+
+=end html
+
+Plain paragraph with Z<> and E<sol> and C<< a->b >>.
+
+=cut
