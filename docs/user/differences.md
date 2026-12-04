@@ -148,6 +148,35 @@ difference not listed here is a bug (PLAN.md, decision 2).
   upstream bug 35), where lout gives warning 37.47 and takes the size
   of a font that does not exist, and crashes. Test: the case
   `font-size-no-font`.
+- **OpenType and TrueType fonts** (PLAN.md, Phase 14.3, decision
+  24), polout's own: a `@FontDef` whose `@Metrics` ends in `.otf` or
+  `.ttf` names the font file itself, found on the font path as an
+  AFM file is, where lout reads only AFM files. Its metrics, kern
+  pairs and `liga` ligatures are what an AFM file of the font would
+  give, by the rules in PLAN.md 14.3.4. `@ExtraMetrics` cannot be
+  given with one (new error 37.74). New error 37.71 for a font file
+  that cannot be read, 37.73 for one with too many ligatures, and
+  warning 37.72 for a glyph whose outline cannot be read, which then
+  has no ink. Tests: `otf-latin1` and `otf-latin1-plain`, whose
+  output `tools/otfref` finds the same as lout's with AFM files made
+  from the fonts, `otf-name-differs`, `otf-bad-glyph`, `otf-bad-file`
+  and `otf-extra-metrics`.
+  In PDF such a font is embedded, as a subset of the glyphs shown
+  (named `ABCDEF+Name`), with a `ToUnicode` map so its text can be
+  searched and copied; a glyph that cannot be read is embedded empty.
+  New warning 50.12 if the subset cannot be made, when the font is
+  named but not embedded. Tests: `otf-pdf`, `otf-pdf-graphic`,
+  `otf-pdf-bad-glyph`, `otf-pdf-name-differs`.
+  In PostScript such a font is embedded too, in the setup, under its
+  `@Name`: a TrueType font as a Type 42 font, a CFF one as a FontType
+  2 font, which makes the document LanguageLevel 3. Its subset keeps
+  every glyph the font's mapping gives, as `@Graphic` may show any.
+  The trailer lists it as a supplied resource, not a needed one; the
+  pages are as before. New warning 49.24 when it cannot be embedded
+  (a CID-keyed CFF font, or a subset that cannot be made) and 49.25
+  when no temporary file can be made to hold the output back; the
+  font is then needed, as an AFM font is. Tests: `otf-latin1`,
+  `otf-name-differs`, `otf-bad-glyph`, `otf-graphic`.
 
 ## Languages and hyphenation
 

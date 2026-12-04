@@ -1,0 +1,5 @@
+@Database @FontDef { otfonts }
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP { PTSerif Base } @Font { All About Ants, office fluff. }
+@End @Text

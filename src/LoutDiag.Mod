@@ -109,6 +109,9 @@ VAR
   FileName*, FileSource*: PROCEDURE (VAR b: LS.Buffer; f: INTEGER);
   (* PrintUsage, for fatalWithUsage *)
   PrintUsage*: PROCEDURE (f: LoutIO.File);
+  (* What must be done before a fatal error closes the files: the
+     PostScript back end writes out the output it holds back *)
+  AtFatal*: PROCEDURE;
 
   out: LoutIO.File;      (* fp: where messages go; NIL until first used *)
   named: BOOLEAN;        (* -e has been given *)
@@ -312,7 +315,7 @@ END LeaveErrorBlock;
 
 (* The fatal kinds: everything held, then the message, then exit(1) *)
 PROCEDURE Fatal(VAR text: LS.Buffer; kind: INTEGER; pos: Pos);
-  VAR b, place: LS.Buffer;
+  VAR b, place: LS.Buffer; p: PROCEDURE;
 BEGIN
   WHILE blockTop > 0 DO LeaveErrorBlock(TRUE) END;
   LS.Clear(b); LS.Clear(place);
@@ -331,6 +334,10 @@ BEGIN
   LS.Append(b, text.s^);
   LoutIO.String(Out(), b.s^); LoutIO.Ln(Out());
   IF (kind = fatalWithUsage) & (PrintUsage # NIL) THEN PrintUsage(Out()) END;
+  IF AtFatal # NIL THEN
+    p := AtFatal; AtFatal := NIL;  (* once, though p meet a fatal error *)
+    p
+  END;
   LoutIO.CloseAll;
   Platform.Exit(1)
 END Fatal;
@@ -412,6 +419,7 @@ BEGIN
   none.file := noFile; none.line := 0; none.col := 0;
   altFormat := FALSE;
   FileName := NumberName; FileSource := NoSource; PrintUsage := NIL;
+  AtFatal := NIL;
   out := NIL; named := FALSE; seen := FALSE; blockTop := 0; heldTop := 0; bannerFile := -1;
   building := FALSE
 END LoutDiag.

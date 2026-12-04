@@ -1,0 +1,2 @@
+polout file "otfonts.ld" (from "in.lout" line 1):
+    6,16: FontName in font file (PoloutTestSerif) and @FontDef (PoloutTestSerifX) disagree

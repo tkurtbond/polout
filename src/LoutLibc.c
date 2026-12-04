@@ -54,6 +54,7 @@ intptr_t loutlibc_stdin(void) NAME("stdin");
 intptr_t loutlibc_stdout(void) NAME("stdout");
 intptr_t loutlibc_stderr(void) NAME("stderr");
 intptr_t loutlibc_fopen(const char *name, const char *mode) NAME("fopen");
+intptr_t loutlibc_tmpfile(void) NAME("tmpfile");
 int32_t loutlibc_fclose(intptr_t f) NAME("fclose");
 int32_t loutlibc_fflush(intptr_t f) NAME("fflush");
 int32_t loutlibc_getc(intptr_t f) NAME("getc");
@@ -105,6 +106,9 @@ intptr_t loutlibc_fopen(const char *name, const char *mode)
 {
 	return (intptr_t)fopen(name, mode);
 }
+
+/* NULL (0) if none can be made; removed when closed */
+intptr_t loutlibc_tmpfile(void) { return (intptr_t)tmpfile(); }
 
 int32_t loutlibc_fclose(intptr_t f) { return fclose((FILE *)f); }
 int32_t loutlibc_fflush(intptr_t f) { return fflush((FILE *)f); }

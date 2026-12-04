@@ -320,6 +320,42 @@ record the answer here with its date.
     reader of PDF; without `gs`, or when it fails, the EPS file is
     left out with 50.4 as now. Recommended was the interpreter alone,
     warning for the rest; the third choice left EPS for later.
+24. **How a document names an OpenType or TrueType font** (decided
+    2026-12-04, as recommended). By `@Metrics`'s extension:
+    `@FontDef` is unchanged, and `@Metrics { X.otf }` or `{ X.ttf }`
+    reads the font file in place of an AFM file, found on the font
+    path (`-F`) or by its path, as an AFM file is. `@Name` stays the
+    name the output gives the font, and `@Mapping` the LCM file that
+    names each code's glyph. No new syntax, and `data/` is unchanged.
+    The other choices: a new `@FontDef` option naming the font file;
+    fonts found by family and face through fontconfig.
+25. **Which back ends embed them** (decided 2026-12-04, as
+    recommended). PDF and PostScript: in PDF, `FontFile2` for
+    TrueType outlines and `FontFile3` for CFF; in PostScript, Type 42
+    for TrueType and CFF as a FontType 2 font (LanguageLevel 3).
+    Plain text takes only their metrics. The other choices: PDF only;
+    PDF, with PostScript naming the font for the printer to supply.
+26. **How much of a font is embedded** (decided 2026-12-04, as
+    recommended). A subset: only the glyphs used, with the components
+    of composite glyphs, keeping their glyph ids in both outline
+    kinds, so the font's own tables (`hmtx`, `cmap`, `GSUB`) stay
+    true of the subset; each subset's name carries the subset tag,
+    `ABCDEF+Name`. The other choices: the whole font; the whole font
+    unless its licence (`OS/2`'s `fsType`) asks for a subset.
+27. **Where the font code lives** (decided 2026-12-04, as
+    recommended). In polout's `src/`, in modules that import nothing
+    of Lout's, so that they can become a library shared with poroff
+    when its Phase 5.3 (OpenType, not begun) is reached. The other
+    choices: a new library first; in polout, Lout's modules and all.
+28. **Fonts' embedding permissions** (decided 2026-12-04, the third
+    choice). A font's `OS/2` table says in `fsType` whether it may be
+    embedded (restricted, preview and print, editable), whether it
+    may be subset, and whether only its bitmaps may be. polout reads
+    it but does not act on it: every font is embedded as a subset, as
+    pdfTeX does, and `docs/user/fonts.md` tells the user to check a
+    font's licence. Recommended was to embed anyway with a warning
+    where `fsType` forbids it; the other choice refused a restricted
+    font, leaving it needed as an AFM font is.
 
 ## Design
 
@@ -3015,3 +3051,431 @@ within what anti-aliasing and gs's pattern snapping (14.1.5) move.
      (zlib-ng's bytes), and `pdf-eps-bad` and `pdf-eps-gs`, which
      need gs 10.06.0 (the hosts have 10.07.1 or 10.08.0).
 
+
+### Phase 14.3: OpenType and TrueType fonts [done 2026-12-04]
+
+Chosen by the user 2026-12-04, with decisions 24 to 27. A font whose
+`@Metrics` file ends in `.otf` or `.ttf` is read from that file: its
+glyphs are reached by the names the `@Mapping` file gives each code,
+its widths, bounding boxes, kerning and ligatures are taken as an AFM
+file's would be, and PDF and PostScript embed a subset of it. Lout
+reads no such font, so nothing here can match the reference
+directly. The oracle is an AFM file that fontforge writes from the
+same font: the reference with that AFM file and polout with the font
+itself should lay out the same document the same, so that their
+pages' PostScript is the same but for the font's definition, and
+their renderings are the same once ghostscript is given the font.
+Where fontforge reads more than polout does (its AFM file has every
+ligature of every `GSUB` lookup, Arabic's among them, where polout
+takes `liga`'s), or rounds otherwise, the AFM file is trimmed to
+polout's rule, which is written down here. Messages are 37.71 on.
+The new modules import nothing of Lout's (decision 27): they are
+given a font file's bytes and do no input or output of their own.
+
+1. **Test fonts and the oracle.** Small fonts committed under
+   `test/fonts`, made by a fontforge script (`tools/mktestfonts`)
+   from free fonts on atla, renamed as their licences ask and with
+   the licences beside them: a TrueType font (from DejaVu Sans) and a
+   CFF OpenType font (from Linux Libertine), each with the ASCII
+   letters, `fi` and `fl` as `liga` ligatures, kerning pairs (in
+   `kern`, in `GPOS` pair adjustment of both formats), a composite
+   glyph (TrueType) and an accented one built by `seac`'s `endchar`
+   (CFF), so the BSD hosts, which may have no such fonts, can run
+   every case. `tools/mkafm` writes fontforge's AFM file for a font,
+   trimmed as above, and an `@FontDef` naming it, for the reference.
+
+   Done 2026-12-04 (fontforge 20251009). `tools/mktestfonts DIR`
+   (with `mktestfonts.py`) writes `PoloutTestSans.ttf` (DejaVu Sans:
+   `GPOS` and `kern`, `post` format 2, 227 glyphs),
+   `PoloutTestSansK.ttf` (the same with `kern` alone and `post`
+   format 3, so its names are found through `cmap`) and
+   `PoloutTestSerif.otf` (Linux Libertine: CFF, 237 glyphs, its
+   ligatures named `f_i` and `f_l`), each keeping the glyphs that
+   `LtLatin1.LCM` names, their `liga` ligatures and the components
+   of each, with four single pairs (format 1) added beside the class
+   kerning (format 2) on pairs the classes leave alone. They are in
+   `test/fonts` with the licences and a README; with
+   `SOURCE_DATE_EPOCH` fixed, two runs write the same bytes.
+   `tools/mkafm FONT AFM [LCM [RENAMED]]` writes the AFM file
+   trimmed to polout's rules: only `liga` and `kern`, for script
+   `latn` if the table has it, else `DFLT`, and its default language;
+   a glyph found by the Unicode of an LCM name the font lacks
+   (`f_i` for `fi`) given that name, since the reference finds glyphs
+   only by name; ligatures whose glyphs lack codes dropped, which
+   polout drops without the reference's warning 37.1. `RENAMED` is
+   the font written with those names, so that ghostscript, which
+   also finds glyphs by name, draws the reference's PostScript right.
+   The `@FontDef` is written by hand. Checked: the reference sets a
+   paragraph in each font through these AFM files, with the `fi` and
+   `fl` ligatures, and gs (`-sFONTPATH`) draws it right.
+2. **The font file reader** (`OpenType`, liftable). The table
+   directory of a TrueType or OpenType file (and the first font of a
+   collection, `ttcf`, refused for now with a message), and its
+   tables `head`, `hhea`, `maxp`, `OS/2`, `post` (glyph names, format
+   2), `name` (the PostScript name), `cmap` (formats 4 and 12, for
+   the Unicode of a name that the font does not give), `hmtx`,
+   `loca` and `glyf` (each glyph's box and a composite's
+   components), `kern` (format 0), `GPOS` (lookup type 2, pair
+   adjustment formats 1 and 2, through type 9 extensions) and `GSUB`
+   (type 4 ligatures, through type 7 extensions), for the `kern` and
+   `liga` features of script `DFLT` or `latn` with the default
+   language. Every offset and length is checked against the file:
+   a bad font is refused with a message, never a halt. Glyph names
+   not in the font's `post` are found through their Unicode
+   (`uniXXXX`, `uXXXXX`, and the Adobe Glyph List's names that the
+   LCM files use, in a table `tools/mkglyphlist` writes from the
+   `data/maps` files' names). Unit tests on the test fonts, against
+   what fontforge says of them.
+
+   polout's rules, so that its metrics are those of `tools/mkafm`'s
+   AFM files (fontforge's rounding checked on the test fonts,
+   fontforge 20251009, 2026-12-04: every width, box and pair):
+   - A value v in font units is v × 1000 / `unitsPerEm` in
+     thousandths. Widths (`WX`) are truncated; boxes (`B`) are
+     rounded outward, the lower left down and the upper right up;
+     kern values (`KPX`) are truncated toward zero. (Rounding to
+     the nearest, or flooring kern values, missed pairs of
+     `PoloutTestSansK`, whose 1316 pairs truncation matched.)
+   - The script is `latn` if the table (`GSUB` or `GPOS`) has it,
+     else `DFLT`, and its default language's features are taken.
+   - A pair's kern is the sum, over the `kern` feature's lookups in
+     `LookupList` order, of value1's `XAdvance` in the first subtable
+     of each lookup that covers the pair. The `kern` table (format
+     0) is read only when `GPOS` has no `kern` feature.
+   - A `liga` ligature of components c1 … cn into g is Lout's
+     sequence c1 … cn g, entered in lookup, subtable and ligature
+     set order, and only when all its glyphs have codes.
+   - A glyph is found by name in `post` (format 2) or the CFF
+     charset; else the name's Unicode (`uniXXXX`, `uXXXXX`, or the
+     glyph list's) is looked up in `cmap` (format 12, else 4).
+   - A box is the curves' own, not the points' that `glyf`'s header
+     gives (fontforge's: the header's top of `u`, 561, is a control
+     point's; the curve's is 547), and a contour of one point, which
+     draws nothing, is left out of it.
+
+   Done 2026-12-04 (poc 0.17.0, fontforge 20251009). `OpenType`
+   reads all of the above but CFF, and `OpenTypeAgl`, which
+   `tools/mkglyphlist` writes from texlive's copy of the Adobe Glyph
+   List and `data/maps`, gives the Unicode of 594 of the maps' 782
+   names (the rest are `Ding.LCM`'s `a1` to `a204`, and
+   `quotesinglebase` of `LtLatin2.LCM` and `LtLatin3.LCM`, the
+   list's `quotesinglbase` misspelt). `test/OpenTypeTest` writes, for
+   each TrueType test font, what an AFM file gives of the glyphs
+   `LtLatin1.LCM` names: the same widths, boxes and ligatures as
+   `tools/mkafm`'s AFM files, and the same kern pairs (1320 and
+   1316); it also checks names, `NameUnicode`, and fonts that are not
+   fonts or are spoilt a byte at a time, which are refused or read,
+   never a halt. Checked on atla against fontforge's own reading of
+   whole fonts (DejaVu Sans, Noto, Adwaita Mono, Caladea and others,
+   12 in all, up to 8781 glyphs): every name, advance and box the
+   same, boxes within 0.01 of a unit.
+3. **CFF** (`OpenTypeCff`, liftable). The `CFF ` table's INDEXes and
+   DICTs, its charset (the glyphs' names) and its Type 2 charstrings,
+   run (subroutines, flex and hints included, `seac`'s `endchar`)
+   to give each glyph's bounding box, as an AFM file's `B` has it,
+   and the glyphs and subroutines each glyph uses. Unit tests against
+   fontforge's boxes.
+
+   Done 2026-12-04 (poc 0.17.0, fontforge 20251009). `OpenTypeCff`
+   reads a version 1 `CFF ` table of one font, name-keyed or
+   CID-keyed (`FDArray`, `FDSelect` formats 0 and 3), with charsets
+   of formats 0 to 2 and the predefined ISOAdobe one; it refuses
+   CFF2 and a table of several fonts with a message. It runs every
+   Type 2 operator: the path operators, the four flexes, hints and
+   their masks, local and global subroutines (to a depth of 10),
+   `seac`'s `endchar` (base and accent through StandardEncoding and
+   the charset), and the arithmetic and storage operators, `random`
+   giving 0.5. A box is the curves' own, their extrema found; a
+   moveto that draws nothing adds no point. A charstring that
+   overflows the stack, calls a subroutine that is not there,
+   recurses too deep or uses a reserved operator makes `Box` FALSE,
+   never a halt. `OpenType` uses it for a CFF font's boxes and,
+   unless it is CID-keyed, its glyph names, which take precedence
+   over `post`'s; it refuses a font whose `CFF ` and `maxp` disagree
+   on the number of glyphs. `tools/mkcfftest DIR` writes two bare CFF
+   tables, `test/fonts/PoloutTestCharstrings.cff` (a glyph for each
+   group of operators, and five that must fail) and
+   `PoloutTestCid.cff` (two font DICTs); `test/OpenTypeTest` prints
+   each glyph's name, box and `seac` components, the subroutines
+   marked used, and the tables spoilt a byte at a time, which are
+   refused or read, never a halt (also under valgrind). Its boxes are
+   fontforge's but H's, where fontforge's `roll` leaves the stack as
+   it was, operands and all (its points show `1 2 3` still there),
+   against the Type 2 specification, which pops N and J; polout
+   gives the box worked out by hand. `PoloutTestSerif.otf`'s 215
+   glyphs that `LtLatin1.LCM` names have `tools/mkafm`'s widths and
+   boxes.
+
+   Checked on atla against fontforge's reading of whole fonts, the
+   40 CFF OpenType fonts installed (STIX Two, TeX Gyre, Libertine,
+   Quivira and others):
+   - polout's box for each glyph starts where `hmtx`'s left side
+     bearing says it does, in all of them (about 49,000 glyphs) but
+     `texgyreadventor-bolditalic`'s `.notdef`, whose `hmtx` says 0
+     and whose outline, by both polout and fontforge, starts at 50;
+   - 10 of 12 fonts compared box for box are fontforge's exactly;
+     STIX Two Text Bold Italic differs in 2215 glyphs, which
+     fontforge shifts in x: its glyph `A` starts at 116 where its
+     charstring (through a local and a global subroutine, the
+     latter leaving 5 values for `hstem`) and `hmtx` say −54;
+   - Quivira's charset names two glyphs `Ie` (972 and 1265) and
+     repeats `.notdef`; fontforge renames the later ones, and polout
+     finds the first.
+4. **The font in Lout** (`LoutFonts`). `FontRead` reads an `.otf` or
+   `.ttf` `@Metrics` file into a new extension of `Font`, whose
+   tables are an AFM font's: each code of the `@Mapping` file is
+   matched to a glyph by name, its metrics are the glyph's advance
+   and box in thousandths of an em, its kern pairs those of the
+   font's glyphs that have codes, its ligatures those of `liga`
+   whose glyphs all have codes; the descriptor comes from `head`,
+   `OS/2`, `post` and `hhea`, and 37.31's check of `FontName`
+   against `@Name` from `name`. `@ExtraMetrics` is refused with such
+   a font. The back ends are told which codes of each face are
+   shown, for the subsets. Cases in PostScript (`-s`, the font
+   named, not yet embedded) and plain text, whose pages are compared
+   with the reference's using `tools/mkafm`'s AFM files: the same,
+   but for the fonts' names.
+
+   Done 2026-12-04 (poc 0.17.0, fontforge 20251009). The font is an
+   `AfmFont` whose tables `ReadOpenType` fills, not a new extension:
+   once read, an AFM font and a font file's are used alike, and only
+   the back ends need more, the font's bytes and the glyph of each
+   code (`OpenFont`, the field `open`, NIL for an AFM font). The rules:
+   - code c gets the glyph its `@Mapping` name finds (CFF charset,
+     then `post`, then the name's Unicode through `cmap`) only if c
+     is the first code with that name, and no earlier code has that
+     glyph, as an AFM file has one `C` line for each glyph;
+     `LtLatin1.LCM`'s second `acute`, `cedilla`, `dieresis`, `hyphen`,
+     `macron` and `space` are so not in the font, as with fontforge's
+     AFM file (the reference warns the same);
+   - `WX` is the advance in thousandths, truncated; the box is the
+     glyph's (`glyf`'s, or the curves' own for CFF) rounded out;
+     kern pairs are `GPOS`'s `kern` feature (script `latn`, else
+     `DFLT`, its default language), summed over its lookups, else
+     the `kern` table, truncated, entered as `ReadKernPairs` enters
+     an AFM file's, first characters' pairs together;
+   - the header, which fontforge's AFM file gets wrong in places:
+     `UnderlinePosition` is `post`'s, which is the top of the line,
+     less half the thickness, and both are scaled to thousandths and
+     rounded (fontforge leaves them in font units, for DejaVu −85 and
+     90 where they are −42 and 44); `XHeight` and `CapHeight` are
+     `OS/2`'s, else the tops of `x` and `H`, else 500 and the ascent
+     (fontforge guesses them from the glyphs: 440 for Libertine,
+     whose `OS/2` says 429); `FontBBox` is `head`'s, rounded out
+     (fontforge's is the glyphs', 1241 against 1240); `Ascender` and
+     `Descender` are `hhea`'s. `tools/mkafm` now writes these lines
+     so.
+   Messages: 37.71 (fatal, a font file that cannot be read, with
+   OpenType's reason), 37.72 (a glyph whose charstring cannot be run,
+   warned once a font, with no ink), 37.73 (fatal, too many
+   ligatures, the AFM path's 37.2 for a font file) and 37.74 (fatal,
+   `@ExtraMetrics` with a font file); 37.31 compares `name`'s
+   PostScript name with `@Name`. A font file is found on the font
+   path as an AFM file is (`-F`).
+
+   `tools/runcase` takes a case's optional `fonts` file, which names
+   files of `test/fonts` to copy in, so cases share the fonts.
+   `tools/otfref REFBINDIR CASE` runs such a case with the reference,
+   each font replaced by `tools/mkafm`'s AFM file, and compares the
+   output with the case's, whole, else from the first page.
+   `tools/mkbadfont` spoils one glyph's charstring
+   (`test/fonts/PoloutTestSerifBad.otf`, glyph `A`). 6 new cases,
+   199 in all, made with `make polcase`: `otf-latin1` (PostScript
+   `-s`) and `otf-latin1-plain` (`-p -s`), the three test fonts with
+   every Latin-1 character, kern pairs, `fi` to `ffl` ligatures,
+   underlining and a narrow adjusted, hyphenated column; and
+   `otf-name-differs` (37.31), `otf-bad-glyph` (37.72),
+   `otf-bad-file` (37.71) and `otf-extra-metrics` (37.74). otfref
+   finds the first three the same as the reference's, in full
+   (2026-12-04; the fonts are not yet embedded, so the PostScript
+   names them as lout's does). 37.73 has no case: the test fonts
+   have too few ligatures to fill the table. Telling the back ends
+   which codes are shown is left to item 6 and 7, which need it.
+5. **Subsets** (`OpenTypeSubset`, liftable). A TrueType subset keeps
+   the glyph ids: the glyphs not used, nor components of one used,
+   are emptied in `glyf` and `loca`, and `head`, `hhea`, `hmtx`,
+   `maxp`, `cvt `, `fpgm` and `prep` are kept, with the checksums
+   made again. A CFF subset keeps them too: the charstrings not used
+   become `endchar`, the charset and subroutines are kept, and for
+   PDF the font is made CID-keyed (`Adobe-Identity-0`, CID = glyph
+   id). The subset tag is six capitals from a hash of the glyphs
+   kept, so runs are reproducible. Checked by fontforge, `mutool`
+   and ghostscript opening and drawing them.
+
+   Done 2026-12-04, but for the CID conversion, changed so:
+   `OpenTypeSubset.Subset` writes the TrueType subset (the tables
+   above, `loca` long, `glyf` of the kept glyphs and the components
+   of each kept composite, `head`'s checkSumAdjustment made again;
+   `cmap`, `name`, `post` and the rest left out, as the back ends name
+   glyphs by id), and for CFF calls `OpenTypeCff.Subset`, which knows
+   the table: a bare CFF table, its Name INDEX the tagged name, its
+   top DICT the font's but for the offsets (written again, as 5-byte
+   integers so a two-pass layout is exact) and `UniqueID`, `XUID`
+   and `CIDCount` (`CIDCount` written again as the glyph count),
+   the strings the font's, the charstrings and subroutines not used
+   made `endchar` and `return`, and a kept glyph whose charstring
+   cannot be run (37.72) made `endchar` too, the glyph with no ink
+   that polout's metrics give it, so that no reader meets the damage
+   (item 6: `mutool` warned of the spoilt glyph), the private DICTs the font's with their `Subrs`
+   moved after each. A seac's base and accent are kept, and run as
+   glyphs, so their subroutines are kept too. **A name-keyed font
+   stays name-keyed**, rather than made CID-keyed: seac finds its
+   components by Standard Encoding names, and FreeType's seac fails
+   in a CID-keyed font. Whether readers take a name-keyed CFF under
+   `CIDFontType0` (CID = glyph id, which PDF 1.7, 5.6.3, gives for a
+   CFF that is not CID-keyed) is checked in item 6; if not, the
+   conversion is added there. A CID-keyed font gets an identity
+   charset, so its CIDs are its glyph ids. An optional name for each
+   kept glyph renames it in a new charset, for item 7's FontType 2,
+   whose glyph names must be the LCM's, but for a seac's components,
+   whose names seac needs. The tag is six capitals from an FNV hash
+   of the font's PostScript name and the kept glyph ids.
+   `test/OpenTypeSubsetTest` subsets the three test fonts and
+   mkcfftest's tables (seac, subroutines local and global, renaming,
+   CID-keyed), reads each subset again and checks that every glyph
+   keeps its id, width, box and name, and that the others are empty;
+   fontforge 20251009 opens every subset, with no validation fault
+   the font itself lacks (2026-12-04). ghostscript and `mutool` see
+   them in item 6 and 7, in the files that hold them.
+6. **PDF.** A face from such a font is a `Type0` font, `Identity-H`,
+   over a `CIDFontType2` (`FontFile2`, `/CIDToGIDMap /Identity`) or
+   `CIDFontType0` (`FontFile3`, `/Subtype /CIDFontType0C`), with
+   `/W` from Lout's widths (so readers place glyphs where Lout
+   does), a descriptor, and a `ToUnicode` CMap from the glyphs'
+   names. Its text is written as two-byte glyph ids, in words and
+   in `@Graphic` (`LoutPDFDevice`'s `show`); the font streams are
+   written at the end, when the glyphs used are known. The header
+   becomes `%PDF-1.3` only in a file that embeds such a font. Cases
+   made by polout (`differs`), checked by `qpdf --check`,
+   `pdffonts`, `pdftotext` and rendering beside the reference's
+   PostScript with the font given to ghostscript.
+
+   Done 2026-12-04 (poc 0.17.0). `LoutPDFWriter` writes the forms
+   above. A face's font entry shares one embed for each actual font
+   and font file, whose object number is given when a page first
+   uses it and whose objects are written after the pages: the
+   `Type0` font, the CID font, the descriptor (flags and metrics as
+   for a font with metrics), the subset (`OpenTypeSubset.Subset` of
+   the glyphs shown, named `TAG+Name`, `@Name` being the name) and
+   the `ToUnicode` CMap. The CMap maps each glyph id shown to the
+   Unicode of the LCM's name of the first code that shows it, the
+   name stripped of a `.suffix` and split at `_` for a ligature
+   (`f_f_i` gives three characters), through `OpenType.NameUnicode`,
+   in UTF-16 (surrogates above FFFF), 100 to a `bfchar` block. `/W`
+   gives each glyph's width in thousandths from the font, as the
+   metrics' `WX`. Text is the glyph ids, two bytes each, in the
+   literal strings words were written in, escaped as `\ooo` outside
+   32 to 126, so a stream holds no 0X. `@Graphic`'s `show`,
+   `charpath` and the rest of `LoutPDFDevice` write text in such a
+   font the same way, through `LoutPDFWriter.Text`, and a pattern's
+   resources name the embed. With compression the font file and
+   CMap are deflated. A CFF font makes the catalog's `/Version`
+   `/1.3` (14.1's way of raising the version), as `FontFile3` needs.
+   **A name-keyed CFF is embedded as it is** under `CIDFontType0`:
+   ISO 32000-1, 9.7.4.2, says a CFF without CIDFont operators is
+   taken with CID = glyph id, and gs 10.06.0, `mutool` 1.28.2,
+   poppler 26.01.0 and `pdfcpu validate -mode strict` all read it so, so
+   item 5's conversion to CID-keyed is not needed. New warning
+   50.12, "font %s not embedded in PDF (%s)", when the subset cannot
+   be made (the font was read, so only a table that reading does not
+   check can cause it; no case, as no test font does); the font is
+   then named, with no `FontFile`, as for an AFM font.
+
+   4 new cases, 203 in all, made with `make polcase` and checked by
+   hand: `otf-pdf` (`otf-latin1`'s document in PDF), `otf-pdf-graphic`
+   (`show` and `charpath stroke` in two of the fonts, in
+   `@Graphic`), `otf-pdf-bad-glyph` (37.72, `A` drawn as nothing)
+   and `otf-pdf-name-differs` (the subset named for `@Name`). Each
+   passes `qpdf --check` and `pdfcpu validate -mode strict`, with and
+   without `-z`; `pdffonts` shows the fonts embedded, subset and with
+   `ToUnicode`; `pdftotext` gives the text, ligatures and accented
+   letters included; gs, `mutool draw` and `pdftoppm` render it alike
+   (edge pixels apart), with no warning from any. `otf-pdf`'s pages
+   at 100 dpi differ from `otf-latin1`'s PostScript, drawn by gs on
+   A4 with `tools/mkafm`'s renamed fonts on `-sFONTPATH`, in 0.02 to
+   0.06% of their pixels, a few glyphs drawn a pixel apart; with the
+   fonts as they are, gs finds `quoteright` and `hyphen` by name and
+   misses, so the renamed ones are needed (item 1).
+7. **PostScript.** The pages are kept until the end, as only then
+   are the glyphs used known, and the fonts are written as resources
+   before the first page: TrueType as Type 42 (`sfnts` strings under
+   65535 bytes, split at glyph boundaries; `CharStrings` from the
+   LCM's names to glyph ids), CFF as a FontType 2 font through
+   `StartData`, read from an `ASCII85Decode` filter so the file stays
+   text, raising the document's `%%LanguageLevel` to 3. `LoutRecode`
+   then re-encodes them as any font. They are listed as supplied
+   resources, not needed ones. Cases made by polout (`differs`), and
+   renders beside the reference's with the font given to ghostscript.
+
+   Done 2026-12-04 (poc 0.17.0). `LoutPostScript` writes its output
+   to a temporary file (`LoutIO.Temp`, C's `tmpfile`), noting where
+   the `%%LanguageLevel` line and `%%BeginSetup` are; at the last
+   page `LoutPSFonts.Make` gathers each face of an open OpenType or
+   TrueType font (`LoutFonts.EachFace`), one font for each `@Name`,
+   keeping every glyph a code of a face's mapping gives (not only
+   those shown, as `@Graphic` may show any), and makes its subset
+   and its resource (`OpenTypePS`, liftable); then the file is
+   copied out with the resources after `%%BeginSetup`, and the
+   LanguageLevel made 3 if a CFF font is among them. With no such
+   font the output is byte for byte as before; a fatal error copies
+   it as it is (`LoutDiag.AtFatal`). Pages are unchanged
+   (`%%IncludeResource`, `LoutRecode`): only the trailer differs,
+   listing the fonts as supplied, not needed (`Fonts.Needed` skips
+   them), so `tools/otfref` compares the pages up to `%%Trailer`.
+   The Type 42 font is written as fontforge writes one: `FontBBox`
+   in ems, `sfnts` strings cut at tables and at glyphs (loca), each
+   with a byte 0 more, at most 65532 bytes; `CharStrings` maps each
+   LCM name shown to its glyph id. A CFF font is
+   `/FontSetInit /ProcSet findresource begin`, then
+   `currentfile /ASCII85Decode filter cvx exec` and the ASCII85 of
+   `/Name len StartData` and the subset's bytes (no `end`:
+   `StartData` ends FontSetInit's dictionary itself, as gs's
+   `gs_cff.ps` shows), and the font copied with the first face's
+   encoding and with each name the subset does not give its glyph
+   added to `CharStrings` as an alias. New warnings 49.24, "font %s
+   not embedded in PostScript (%s)", for a CID-keyed CFF font, whose
+   glyphs have no names, or a subset that cannot be made, and 49.25
+   when no temporary file can be made; the font is then needed, as
+   an AFM font. No case shows either: fontforge 20251009 spun
+   without end converting the test serif to CID-keyed, and the
+   others cannot be caused from a test.
+
+   Found here: a glyph whose charstring cannot be run (37.72) was
+   made a bare `endchar` in the CFF subset, so in PostScript it
+   advanced by `defaultWidthX`, not by the hmtx width Lout set the
+   line with; `OpenTypeCff.Subset` now takes the widths, and makes
+   such a glyph `w - nominalWidthX endchar`. PDF placed it right
+   already (`/W`); `otf-pdf-bad-glyph`'s font stream changed.
+
+   1 new case, 204 in all: `otf-graphic` (`otf-pdf-graphic` in
+   PostScript); `otf-latin1`, `otf-name-differs` and `otf-bad-glyph`
+   made again. Rendered by gs 10.06.0 at 72 dpi on A4 with no
+   `FONTPATH`, so drawn from the fonts embedded, Type 42 and
+   FontType 2, `otf-latin1`'s three pages, `otf-graphic`'s and
+   `otf-bad-glyph`'s are the same, pixel for pixel, as the
+   reference's PostScript with `tools/mkafm`'s renamed fonts on
+   `-sFONTPATH`; `otf-name-differs`' differ, rightly, where gs
+   substitutes Times-Roman for the reference's `PoloutTestSerifX`.
+8. **The rest.** A document set in system fonts on atla (Libertine,
+   DejaVu, TeX Gyre) through the three back ends, rendered; `make
+   valgrind`; the BSD hosts; the User's documentation (how to write
+   such an `@FontDef`) and `docs/user/differences.md`; AGENTS.md.
+
+   Done 2026-12-04 (poc 0.17.0). A document in system fonts from
+   `~/.fonts` (Libertinus Serif, CFF; DejaVu Sans with its faces and
+   DejaVu Sans Mono, TrueType; TeX Gyre Pagella, CFF), declared in a
+   database of `@FontDef`s, runs through PostScript, PDF and plain
+   text; plain text warns only of an `@Graphic` too wide for it. PS
+   and PDF each embed its 11 fonts, the PostScript as LanguageLevel
+   3; the PDF passes `qpdf --check`, `pdffonts` shows each font
+   embedded, subset and with `ToUnicode`, and `pdftotext` gives its
+   text. Rendered at 100 dpi by gs, which loaded no system font, so
+   drew the embedded ones, its PostScript and PDF differ by 309
+   pixels on page 1 and none on page 2. A family mixing an AFM face
+   and font files, and an upper-case `.TTF`, were tried too.
+   `make valgrind` is clean (262 logs). `docs/user/fonts.md` says how
+   to declare such a font and what each back end does with it;
+   `docs/user/differences.md` has the PDF and PostScript entries.
+   Embedding permissions (`fsType`) are read but not acted on
+   (decision 28). 204 cases; passing on atla and the six BSD hosts
+   (198 of 198 there, the usual 6 skipped).

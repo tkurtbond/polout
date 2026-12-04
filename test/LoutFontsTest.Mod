@@ -444,7 +444,7 @@ BEGIN
   (* the PostScript for the fonts *)
   out := LoutIO.Open("fonts.out", "w");
   Fonts.PrintAll(out);
-  none := Fonts.Needed(out);
+  none := Fonts.Needed(out, NIL);
   IF LoutIO.Close(out) THEN END;
   Report(~none, "fonts are needed");
   Print("fonts.out")

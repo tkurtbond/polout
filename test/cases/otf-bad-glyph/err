@@ -1,0 +1,2 @@
+polout file "otfonts.ld" (from "in.lout" line 1):
+    6,16: glyph A in font file ./PoloutTestSerifBad.otf cannot be read, so has no ink

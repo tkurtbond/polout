@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""mkglyphlist GLYPHLIST LCM... > src/OpenTypeAgl.Mod
+
+Writes OpenTypeAgl, the Unicode of each glyph name that the given
+character maps (data/maps/*.LCM) use, as the Adobe Glyph List
+(GLYPHLIST, its glyphlist.txt, as texlive installs it at
+/usr/share/texlive/texmf-dist/fonts/map/glyphlist/glyphlist.txt) gives
+it. polout finds a glyph that an OpenType or TrueType font does not
+name through this Unicode and the font's cmap (PLAN.md, Phase 14.3.2).
+
+Only the maps' names are kept, not the whole list's 4,500, as only
+they can reach a font. Names the list lacks are left out and reported
+on standard error: the Zapf Dingbats names of Ding.LCM (a1 to a191,
+for a font that has its own names), and LtLatin2's and LtLatin3's
+"quotesinglebase", a misspelling of the list's "quotesinglbase".
+"""
+
+import sys
+
+agl = {}
+for line in open(sys.argv[1], encoding="ascii"):
+    if line.startswith("#") or ";" not in line:
+        continue
+    name, codes = line.strip().split(";")
+    if name not in agl:
+        agl[name] = int(codes.split()[0], 16)
+
+names = set()
+for path in sys.argv[2:]:
+    for line in open(path, encoding="latin-1"):
+        f = line.split()
+        if len(f) >= 3 and not line.startswith("#") and f[2] != "-none-":
+            names.add(f[2])
+
+kept = sorted(n for n in names if n in agl)
+missing = sorted(n for n in names if n not in agl)
+if missing:
+    print("mkglyphlist: not in the glyph list:", " ".join(missing),
+          file=sys.stderr)
+
+out = sys.stdout
+out.write('''MODULE OpenTypeAgl;
+(* OpenTypeAgl: the Unicode of the glyph names used by Lout's character
+   maps, from the Adobe Glyph List. Written by tools/mkglyphlist from
+   the list (glyphlist.txt, table version 2.0, Copyright 2002, 2010,
+   2015 Adobe Systems Incorporated, under the Apache License, version
+   2.0) and data/maps; do not edit. %d names.
+
+   It imports nothing of Lout's, as OpenType, which uses it, does not
+   (PLAN.md, decision 27).
+
+   Written for polout, under the GNU General Public License, version 3
+   or later (COPYING). *)
+
+CONST n = %d;
+
+VAR
+  name: ARRAY n OF ARRAY 32 OF CHAR;  (* in byte order *)
+  code: ARRAY n OF LONGINT;
+  k: LONGINT;
+
+(* Whether a < b, as bytes *)
+PROCEDURE Less(VAR a, b: ARRAY OF CHAR): BOOLEAN;
+  VAR i: LONGINT;
+BEGIN
+  i := 0;
+  WHILE (i < LEN(a)) & (i < LEN(b)) & (a[i] = b[i]) & (a[i] # 0X) DO
+    INC(i)
+  END;
+  IF i >= LEN(a) THEN RETURN (i < LEN(b)) & (b[i] # 0X)
+  ELSIF i >= LEN(b) THEN RETURN FALSE
+  ELSE RETURN a[i] < b[i]
+  END
+END Less;
+
+(* The Unicode of glyph name s, or -1 if the list has none *)
+PROCEDURE Unicode*(s: ARRAY OF CHAR): LONGINT;
+  VAR lo, hi, m: LONGINT;
+BEGIN
+  lo := 0; hi := n;
+  WHILE lo < hi DO
+    m := (lo + hi) DIV 2;
+    IF Less(name[m], s) THEN lo := m + 1 ELSE hi := m END
+  END;
+  IF (lo < n) & (name[lo] = s) THEN RETURN code[lo]
+  ELSE RETURN -1
+  END
+END Unicode;
+
+PROCEDURE E(s: ARRAY OF CHAR; c: LONGINT);
+BEGIN COPY(s, name[k]); code[k] := c; INC(k)
+END E;
+
+BEGIN
+  k := 0;
+''' % (len(kept), len(kept)))
+for nm in sorted(kept, key=lambda s: s.encode("ascii")):
+    out.write('  E("%s", 0%XH);\n' % (nm, agl[nm]))
+out.write("  ASSERT(k = n, 105)\nEND OpenTypeAgl.\n")

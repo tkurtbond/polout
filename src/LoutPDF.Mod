@@ -331,6 +331,17 @@ BEGIN
   i.ascent := f.desc.ascent; i.descent := f.desc.descent;
   i.capHeight := f.desc.capHeight; i.stemV := f.desc.stemV;
   i.fixedPitch := f.desc.fixedPitch; i.symbolic := f.desc.symbolic;
+  IF f.open # NIL THEN
+    (* embedded, its text as glyph ids (PLAN.md, Phase 14.3.6) *)
+    i.open := f.open.font;
+    NEW(i.gid, 256); NEW(i.names, 256);
+    FOR c := 0 TO 255 DO
+      i.gid[c] := f.open.gid[c];
+      IF f.open.gid[c] > 0 THEN i.names[c] := Maps.CharName(face.fontMapping, CHR(c))
+      ELSE i.names[c] := NIL
+      END
+    END
+  END;
   RETURN i
 END FontInfo;
 
@@ -429,11 +440,14 @@ BEGIN
 END PrintAfterLastPage;
 
 (* Each character and kern goes to the page alone, as the C writes
-   them: the compressed stream depends on the pieces it is fed in *)
+   them: the compressed stream depends on the pieces it is fed in. An
+   open font's character is its glyph's id *)
 PROCEDURE PrintChar(ch: CHAR);
   VAR l: LS.Buffer;
 BEGIN
-  LS.Clear(l); B.AppendPrintForm(l, ch); W.Write(l.s^)
+  IF W.IsOpen() THEN W.Glyph(ch)
+  ELSE LS.Clear(l); B.AppendPrintForm(l, ch); W.Write(l.s^)
+  END
 END PrintChar;
 
 (* Non-empty word x, its marks crossing at (hpos, vpos); its text is

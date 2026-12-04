@@ -40,7 +40,8 @@ MODULE LoutPDFWriter;
    GNU General Public License for more details (COPYING). *)
 
 IMPORT LoutIO, LoutLibc, LS := LoutStrings, LoutDiag, C := LoutCommand,
-  Time := LoutTime, LoutDeflate, Img := LoutPDFImage, Form := LoutPDFForm;
+  Time := LoutTime, LoutDeflate, Img := LoutPDFImage, Form := LoutPDFForm,
+  OT := OpenType, Cff := OpenTypeCff, Subset := OpenTypeSubset;
 
 CONST
   Broken = 105;      (* halt: a structure not as an operation needs *)
@@ -79,13 +80,34 @@ TYPE
      substitutes a font spaces it by its own widths, not the AFM's
      that Lout set the words with. widths[i] is code first + i's. *)
   Ints* = POINTER TO ARRAY OF INTEGER;
+  Longs* = POINTER TO ARRAY OF LONGINT;
+  Strings* = POINTER TO ARRAY OF LS.String;
   FontInfo* = POINTER TO RECORD
     first*, last*: INTEGER;
     widths*: Ints;
     bbox*: ARRAY 4 OF INTEGER;
     italicAngle*: REAL;
     ascent*, descent*, capHeight*, stemV*: INTEGER;
-    fixedPitch*, symbolic*: BOOLEAN
+    fixedPitch*, symbolic*: BOOLEAN;
+    (* An OpenType or TrueType font's (PLAN.md, Phase 14.3.6), NIL for
+       an AFM file's: the font, and by code of the face's mapping, the
+       glyph (0 if none) and the mapping's name for it, for ToUnicode *)
+    open*: OT.Font;
+    gid*: Longs;
+    names*: Strings
+  END;
+
+  (* An OpenType or TrueType font embedded (decisions 25 and 26), one
+     for all the entries of its name: a Type0 font, Identity-H, whose
+     codes are glyph ids, over a CIDFont, written at the end of the
+     file, when the glyphs used are known, as a subset of them *)
+  Embed = POINTER TO RECORD
+    next: Embed;
+    actual: LS.String;
+    info: FontInfo;
+    used: Cff.Used;      (* by glyph *)
+    names: Strings;      (* by glyph: the first name that gives it *)
+    obj: LONGINT         (* the Type0 font's, 0 until a page has it *)
   END;
 
   FontEntry = POINTER TO RECORD
@@ -93,7 +115,8 @@ TYPE
     pdfName, short, actual: LS.String;  (* "/F<n>", Lout's, PostScript's *)
     encodingObj, obj: LONGINT;          (* 0 if none, or none yet *)
     inUse, inPdf: BOOLEAN;              (* on this page; written *)
-    info: FontInfo
+    info: FontInfo;
+    embed: Embed                        (* NIL but for an open font *)
   END;
 
   (* a font's descriptor, written once for all its entries *)
@@ -171,7 +194,6 @@ TYPE
   END;
 
   Offsets = POINTER TO ARRAY OF LONGINT;
-  Longs = POINTER TO ARRAY OF LONGINT;
   Reals = POINTER TO ARRAY OF REAL;
 
 VAR
@@ -185,6 +207,8 @@ VAR
 
   (* fonts and encodings *)
   fonts: FontEntry;
+  current: FontEntry;      (* the last set by FontSet, for Glyph *)
+  embeds: Embed;
   encodings: Encoding;
   descriptors: Descriptor;
   images: ImageEntry;
@@ -402,6 +426,32 @@ BEGIN
   IF e # NIL THEN RETURN e.obj ELSE RETURN 0 END
 END FindEncoding;
 
+(* The embedding of the open font info.open named actual, made the
+   first time; each code's name is the glyph's for ToUnicode, if no
+   other code gave it one first *)
+PROCEDURE EmbedOf(actual: ARRAY OF CHAR; info: FontInfo): Embed;
+  VAR m: Embed; c, g, n: LONGINT;
+BEGIN
+  m := embeds;
+  WHILE (m # NIL) & ~((m.info.open = info.open) & LS.Equal(m.actual^, actual)) DO
+    m := m.next
+  END;
+  IF m = NIL THEN
+    NEW(m); m.actual := LS.New(actual); m.info := info; m.obj := 0;
+    n := info.open.numGlyphs;
+    NEW(m.used, n); NEW(m.names, n);
+    FOR g := 0 TO n - 1 DO m.used[g] := FALSE; m.names[g] := NIL END;
+    m.next := embeds; embeds := m
+  END;
+  FOR c := 0 TO LEN(info.gid^) - 1 DO
+    g := info.gid[c];
+    IF (g > 0) & (g < LEN(m.names^)) & (m.names[g] = NIL) THEN
+      m.names[g] := info.names[c]
+    END
+  END;
+  RETURN m
+END EmbedOf;
+
 (* PDFFont_AddFont(short, actual, encoding): a new entry each time, as
    the C has it (JeffK's "if (TRUE)"), the newest found first *)
 PROCEDURE AddFont*(short, actual, encoding: ARRAY OF CHAR; info: FontInfo);
@@ -413,6 +463,8 @@ BEGIN
   e.short := LS.New(short); e.actual := LS.New(actual);
   e.encodingObj := FindEncoding(encoding);
   e.obj := 0; e.inUse := FALSE; e.inPdf := FALSE; e.info := info;
+  e.embed := NIL;
+  IF (info # NIL) & (info.open # NIL) THEN e.embed := EmbedOf(actual, info) END;
   e.next := fonts; fonts := e
 END AddFont;
 
@@ -437,11 +489,18 @@ END ActualName;
    PostScript name is psName, used on this page: Lout's entry for it if
    it has one, else a new one, with no encoding of Lout's; for the
    PostScript of @Graphic, which names fonts so (LoutPDFDevice) *)
-PROCEDURE FontByName*(psName: ARRAY OF CHAR): LS.String;
+PROCEDURE ByName(psName: ARRAY OF CHAR): FontEntry;
   VAR e: FontEntry;
 BEGIN
   e := fonts;
   WHILE (e # NIL) & ~LS.Equal(e.actual^, psName) DO e := e.next END;
+  RETURN e
+END ByName;
+
+PROCEDURE FontByName*(psName: ARRAY OF CHAR): LS.String;
+  VAR e: FontEntry;
+BEGIN
+  e := ByName(psName);
   IF e = NIL THEN AddFont(psName, psName, "", NIL); e := fonts END;
   e.inUse := TRUE; usesFonts := TRUE;
   RETURN e.pdfName
@@ -493,7 +552,12 @@ END DescriptorObj;
 PROCEDURE WriteFontResource(e: FontEntry);
   VAR b: LS.Buffer; desc, j: LONGINT;
 BEGIN
-  IF ~e.inPdf THEN
+  IF ~e.inPdf & (e.embed # NIL) THEN
+    (* written at the end (WriteEmbeds), its object named now *)
+    e.inPdf := TRUE;
+    IF e.embed.obj = 0 THEN e.embed.obj := New() END;
+    e.obj := e.embed.obj
+  ELSIF ~e.inPdf THEN
     e.inPdf := TRUE;
     IF e.info # NIL THEN desc := DescriptorObj(e) ELSE desc := 0 END;
     IF e.obj = 0 THEN e.obj := New() END;
@@ -688,8 +752,63 @@ BEGIN
   Write(b.s^);
   etPending := et;
   e.inUse := TRUE;
-  usesFonts := TRUE
+  usesFonts := TRUE;
+  current := e
 END FontSet;
+
+(* Glyph ids, as Identity-H codes them: two bytes, in a literal string,
+   each escaped that is not printable, or is one of its delimiters *)
+PROCEDURE GidByte(VAR b: LS.Buffer; v: LONGINT);
+BEGIN
+  IF (v < 32) OR (v > 126) OR (v = ORD("(")) OR (v = ORD(")")) OR (v = ORD("\")) THEN
+    LS.Char(b, "\");
+    LS.Char(b, CHR(ORD("0") + v DIV 64));
+    LS.Char(b, CHR(ORD("0") + v DIV 8 MOD 8));
+    LS.Char(b, CHR(ORD("0") + v MOD 8))
+  ELSE LS.Char(b, CHR(v))
+  END
+END GidByte;
+
+(* The glyph of code ch of entry e, its id appended to b, and noted as
+   used *)
+PROCEDURE Gid(e: FontEntry; ch: CHAR; VAR b: LS.Buffer);
+  VAR g: LONGINT;
+BEGIN
+  g := e.info.gid[ORD(ch)];
+  IF (g < 0) OR (g >= LEN(e.embed.used^)) THEN g := 0 END;
+  e.embed.used[g] := TRUE;
+  GidByte(b, g DIV 256); GidByte(b, g MOD 256)
+END Gid;
+
+(* IsOpen(): whether the font FontSet set last is an OpenType or
+   TrueType font's, whose text goes through Glyph *)
+PROCEDURE IsOpen*(): BOOLEAN;
+BEGIN RETURN (current # NIL) & (current.embed # NIL)
+END IsOpen;
+
+(* Glyph(ch): code ch of the font FontSet set last, an open font, into
+   the page's text, as its glyph's id *)
+PROCEDURE Glyph*(ch: CHAR);
+  VAR b: LS.Buffer;
+BEGIN
+  ASSERT(IsOpen(), Broken);
+  LS.Clear(b); Gid(current, ch, b); Write(b.s^)
+END Glyph;
+
+(* Text(psName, s, b): if the font named psName, as FontByName finds
+   it, is an open font, s as a string of its glyph ids appended to b,
+   parentheses and all, and TRUE; else FALSE, for LoutPDFDevice's show *)
+PROCEDURE Text*(psName: ARRAY OF CHAR; VAR s: ARRAY OF CHAR;
+                VAR b: LS.Buffer): BOOLEAN;
+  VAR e: FontEntry; k: LONGINT;
+BEGIN
+  e := ByName(psName);
+  IF (e = NIL) OR (e.embed = NIL) THEN RETURN FALSE END;
+  LS.Char(b, "("); k := 0;
+  WHILE s[k] # 0X DO Gid(e, s[k], b); INC(k) END;
+  LS.Char(b, ")");
+  RETURN TRUE
+END Text;
 
 (* Text *)
 
@@ -1478,7 +1597,7 @@ END SetPattern;
 (* The patterns first set on this page, written *)
 PROCEDURE WritePatterns;
   VAR e: PatternEntry; b: LS.Buffer; i: INTEGER; p: Pattern;
-    data: LoutDeflate.Bytes; len: LONGINT;
+    data: LoutDeflate.Bytes; len: LONGINT; fe: FontEntry;
 BEGIN
   e := patterns;
   WHILE e # NIL DO
@@ -1494,8 +1613,14 @@ BEGIN
       FOR i := 0 TO 5 DO LS.Char(b, " "); Num(b, e.m[i]) END;
       L(b, " ]|/Resources << ");
       IF p.font # NIL THEN
-        L(b, "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /");
-        LS.Append(b, p.font^); L(b, " >> >> ")
+        fe := ByName(p.font^);
+        IF (fe # NIL) & (fe.embed # NIL) THEN
+          IF fe.embed.obj = 0 THEN fe.embed.obj := New() END;
+          L(b, "/Font << /F1 "); U(b, fe.embed.obj); L(b, " 0 R >> ")
+        ELSE
+          L(b, "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /");
+          LS.Append(b, p.font^); L(b, " >> >> ")
+        END
       END;
       L(b, ">>|");
       IF compressing THEN
@@ -1680,6 +1805,7 @@ BEGIN
   LoutIO.Char(out, 0AX); INC(count, 6);
   NEW(offset, 256); nextObj := 1;
   fonts := NIL; encodings := NIL; descriptors := NIL;
+  current := NIL; embeds := NIL;
   images := NIL; imageCount := 0; version := 2;
   patterns := NIL; patternCount := 0;
   pageCount := 0; NEW(pages, 64);
@@ -1731,6 +1857,218 @@ BEGIN
   RETURN xref
 END WriteXREF;
 
+(* Embedded fonts *)
+
+(* The Unicode of glyph name n, as UTF-16 in hex, appended to b: a
+   ligature's name ("f_f_i") gives each of its parts', a suffix
+   (".sc", ".alt") is dropped, as the Adobe Glyph List specification
+   says; FALSE if a part has none *)
+PROCEDURE UnicodeHex(VAR b: LS.Buffer; n: ARRAY OF CHAR): BOOLEAN;
+  VAR part: ARRAY 64 OF CHAR; i, j, v, w: LONGINT; any: BOOLEAN;
+
+  PROCEDURE Hex4(v: LONGINT);
+    VAR k: INTEGER; d: LONGINT;
+  BEGIN
+    FOR k := 3 TO 0 BY -1 DO
+      d := ASH(v, -4 * k) MOD 16;
+      IF d < 10 THEN LS.Char(b, CHR(ORD("0") + d))
+      ELSE LS.Char(b, CHR(ORD("A") + d - 10))
+      END
+    END
+  END Hex4;
+
+BEGIN
+  i := 0; WHILE (i < LEN(n)) & (n[i] # 0X) & (n[i] # ".") DO INC(i) END;
+  IF i = 0 THEN RETURN FALSE END;
+  n[i] := 0X;
+  i := 0; any := FALSE;
+  LOOP
+    j := 0;
+    WHILE (n[i] # 0X) & (n[i] # "_") DO
+      IF j < LEN(part) - 1 THEN part[j] := n[i]; INC(j) END;
+      INC(i)
+    END;
+    part[j] := 0X;
+    v := OT.NameUnicode(part);
+    IF v < 0 THEN RETURN FALSE END;
+    IF v >= 10000H THEN
+      w := v - 10000H;
+      Hex4(0D800H + w DIV 400H); Hex4(0DC00H + w MOD 400H)
+    ELSE Hex4(v)
+    END;
+    any := TRUE;
+    IF n[i] = 0X THEN EXIT END;
+    INC(i)
+  END;
+  RETURN any
+END UnicodeHex;
+
+PROCEDURE GidHex(VAR b: LS.Buffer; g: LONGINT);
+  CONST digits = "0123456789ABCDEF";
+  VAR d: ARRAY 17 OF CHAR; k: INTEGER;
+BEGIN
+  d := digits;
+  FOR k := 3 TO 0 BY -1 DO LS.Char(b, d[ASH(g, -4 * k) MOD 16]) END
+END GidHex;
+
+(* A stream object n of the bytes data[0 .. len-1], compressed if the
+   file is, its dictionary's other entries extra *)
+PROCEDURE WriteStreamObj(n: LONGINT; VAR data: ARRAY OF CHAR; len: LONGINT;
+                         extra: ARRAY OF CHAR);
+  VAR b: LS.Buffer; z: LoutDeflate.Bytes; zlen: LONGINT;
+BEGIN
+  WriteObj(n);
+  LS.Clear(b); L(b, "<< "); L(b, extra);
+  IF compressing THEN
+    LoutDeflate.Deflate(data, len, z, zlen);
+    L(b, "/Filter /FlateDecode ")
+  ELSE zlen := len
+  END;
+  L(b, "/Length "); U(b, zlen); L(b, " >>|stream|"); Put(b);
+  IF compressing THEN LoutIO.Bytes(out, z^, 0, zlen)
+  ELSE LoutIO.Bytes(out, data, 0, len)
+  END;
+  INC(count, zlen);
+  Lit("|endstream|endobj|")
+END WriteStreamObj;
+
+(* The ToUnicode CMap of m, from its glyphs' names, as object n *)
+PROCEDURE WriteToUnicode(m: Embed; n: LONGINT);
+  VAR b, u, all: LS.Buffer; g, k, lines: LONGINT;
+BEGIN
+  LS.Clear(all);
+  L(all, "/CIDInit /ProcSet findresource begin|12 dict begin|begincmap|");
+  L(all, "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def|");
+  L(all, "/CMapName /Adobe-Identity-UCS def|/CMapType 2 def|");
+  L(all, "1 begincodespacerange|<0000> <FFFF>|endcodespacerange|");
+  (* a block holds at most 100 *)
+  LS.Clear(b); k := 0;
+  FOR g := 1 TO LEN(m.used^) - 1 DO
+    LS.Clear(u);
+    IF m.used[g] & (m.names[g] # NIL) & UnicodeHex(u, m.names[g]^) THEN
+      LS.Char(b, "<"); GidHex(b, g); L(b, "> <"); LS.Append(b, u.s^); L(b, ">|");
+      INC(k);
+      IF k = 100 THEN
+        U(all, k); L(all, " beginbfchar|"); LS.Append(all, b.s^); L(all, "endbfchar|");
+        LS.Clear(b); k := 0
+      END
+    END
+  END;
+  IF k > 0 THEN
+    U(all, k); L(all, " beginbfchar|"); LS.Append(all, b.s^); L(all, "endbfchar|")
+  END;
+  L(all, "endcmap|CMapName currentdict /CMap defineresource pop|end|end|");
+  lines := all.len;
+  WriteStreamObj(n, all.s^, lines, "")
+END WriteToUnicode;
+
+(* m's Type0 font, CIDFont, descriptor, subset and ToUnicode CMap. A
+   TrueType font is a CIDFontType2 whose glyphs are its CIDs
+   (/CIDToGIDMap /Identity); a CFF font a CIDFontType0, its program
+   FontFile3's CIDFontType0C, of PDF 1.3 *)
+PROCEDURE WriteEmbed(m: Embed);
+  CONST fixedPitch = 1; symbolic = 4; nonsymbolic = 32; italic = 64;
+  VAR b: LS.Buffer; f: OT.Font; i: FontInfo; keep: Cff.Used;
+    tag: ARRAY 8 OF CHAR; name: LS.Buffer; data: OT.Bytes;
+    g, len, flags, cid, desc, file, tu, k, run: LONGINT;
+    ok, cff: BOOLEAN; why: ARRAY 256 OF CHAR;
+BEGIN
+  f := m.info.open; i := m.info;
+  cff := f.outlines = OT.cff;
+  NEW(keep, LEN(m.used^));
+  FOR g := 0 TO LEN(keep^) - 1 DO keep[g] := m.used[g] END;
+  Subset.Tag(f, keep, tag);
+  LS.Clear(name); LS.Append(name, tag); LS.Char(name, "+"); LS.Append(name, m.actual^);
+  ok := Subset.Subset(f, keep, name.s^, NIL, data, len, why);
+  IF ~ok THEN
+    LoutDiag.Begin(50, 12, "font %s not embedded in PDF (%s)", LoutDiag.warn,
+      LoutDiag.none);
+    LoutDiag.S(m.actual^); LoutDiag.S(why); LoutDiag.End;
+    (* named as the font, which a viewer may have *)
+    LS.Clear(name); LS.Append(name, m.actual^)
+  END;
+  IF cff & (version < 3) THEN version := 3 END;
+  cid := New(); desc := New(); tu := New();
+  IF ok THEN file := New() ELSE file := 0 END;
+
+  WriteObj(m.obj);
+  LS.Clear(b); L(b, "<<|/Type /Font|/Subtype /Type0|/BaseFont /");
+  LS.Append(b, name.s^); L(b, "|/Encoding /Identity-H|/DescendantFonts [ ");
+  U(b, cid); L(b, " 0 R ]|/ToUnicode "); U(b, tu); L(b, " 0 R|>>|endobj|");
+  Put(b);
+
+  WriteObj(cid);
+  LS.Clear(b); L(b, "<<|/Type /Font|/Subtype ");
+  IF cff THEN L(b, "/CIDFontType0") ELSE L(b, "/CIDFontType2") END;
+  L(b, "|/BaseFont /"); LS.Append(b, name.s^);
+  L(b, "|/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>");
+  L(b, "|/FontDescriptor "); U(b, desc); L(b, " 0 R");
+  IF ~cff THEN L(b, "|/CIDToGIDMap /Identity") END;
+  (* each used glyph's width, its run of neighbours in one array *)
+  L(b, "|/W ["); Put(b);
+  g := 1; k := 0;
+  WHILE g < LEN(m.used^) DO
+    IF m.used[g] THEN
+      LS.Clear(b);
+      IF k MOD 8 = 0 THEN L(b, "|") ELSE LS.Char(b, " ") END;
+      U(b, g); L(b, " [");
+      run := 0;
+      WHILE (g < LEN(m.used^)) & m.used[g] DO
+        IF run > 0 THEN LS.Char(b, " ") END;
+        LS.Int(b, OT.Thousandths(f, OT.Advance(f, g), 0));
+        INC(run); INC(g)
+      END;
+      LS.Char(b, "]"); Put(b); INC(k)
+    ELSE INC(g)
+    END
+  END;
+  Lit("|]|>>|endobj|");
+
+  flags := 0;
+  IF i.fixedPitch THEN INC(flags, fixedPitch) END;
+  IF i.symbolic THEN INC(flags, symbolic) ELSE INC(flags, nonsymbolic) END;
+  IF i.italicAngle # 0 THEN INC(flags, italic) END;
+  WriteObj(desc);
+  LS.Clear(b);
+  L(b, "<<|/Type /FontDescriptor|/FontName /"); LS.Append(b, name.s^);
+  L(b, "|/Flags "); LS.Int(b, flags);
+  L(b, "|/FontBBox [");
+  FOR k := 0 TO 3 DO
+    IF k > 0 THEN LS.Char(b, " ") END; LS.Int(b, i.bbox[k])
+  END;
+  L(b, "]|/ItalicAngle "); RealNum(b, i.italicAngle);
+  L(b, "|/Ascent "); LS.Int(b, i.ascent);
+  L(b, "|/Descent "); LS.Int(b, i.descent);
+  L(b, "|/CapHeight "); LS.Int(b, i.capHeight);
+  L(b, "|/StemV "); LS.Int(b, i.stemV);
+  IF file # 0 THEN
+    IF cff THEN L(b, "|/FontFile3 ") ELSE L(b, "|/FontFile2 ") END;
+    U(b, file); L(b, " 0 R")
+  END;
+  L(b, "|>>|endobj|");
+  Put(b);
+
+  IF file # 0 THEN
+    LS.Clear(b);
+    IF cff THEN L(b, "/Subtype /CIDFontType0C ")
+    ELSE L(b, "/Length1 "); U(b, len); LS.Char(b, " ")
+    END;
+    WriteStreamObj(file, data^, len, b.s^)
+  END;
+  WriteToUnicode(m, tu)
+END WriteEmbed;
+
+(* Every embedded font a page used *)
+PROCEDURE WriteEmbeds;
+  VAR m: Embed;
+BEGIN
+  m := embeds;
+  WHILE m # NIL DO
+    IF m.obj # 0 THEN WriteEmbed(m) END;
+    m := m.next
+  END
+END WriteEmbeds;
+
 (* PDFFile_Cleanup: the links left, the pages, the catalogue, the
    document's information, the cross references and the trailer *)
 PROCEDURE FileCleanup*;
@@ -1748,6 +2086,7 @@ BEGIN
   END;
 
   WritePages;
+  WriteEmbeds;
 
   dests := 0;
   IF hasExported THEN

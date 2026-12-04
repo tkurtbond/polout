@@ -147,10 +147,12 @@ BEGIN
   Point(b, m[4], m[5])
 END Mat;
 
-(* s as a PDF string *)
-PROCEDURE Str(VAR b: LS.Buffer; VAR s: ARRAY OF CHAR);
+(* s as a PDF string in font f: its glyphs' ids, if f is an OpenType
+   or TrueType font that LoutPDFWriter embeds, else its codes *)
+PROCEDURE Str(VAR b: LS.Buffer; VAR s: ARRAY OF CHAR; f: PS.Font);
   VAR k: LONGINT; c: CHAR;
 BEGIN
+  IF W.Text(f.name^, s, b) THEN RETURN END;
   LS.Char(b, "("); k := 0;
   WHILE s[k] # 0X DO
     c := s[k];
@@ -510,7 +512,7 @@ BEGIN
       PS.Concat(t, inv, m);
       PS.Apply(inv, e.t.m[4], e.t.m[5], m[4], m[5]);
       LS.Append(b, res.s^); LS.Append(b, " 1 Tf "); Mat(b, m); LS.Append(b, "Tm ");
-      Str(b, e.t.s^); LS.Append(b, " Tj ")
+      Str(b, e.t.s^, f); LS.Append(b, " Tj ")
     END
   END;
   IF any THEN
@@ -598,7 +600,7 @@ BEGIN
   PS.Concat(t, inv, m);
   PS.Apply(inv, x, y, m[4], m[5]);
   LS.Clear(b); LS.Append(b, "BT "); LS.Append(b, res.s^); LS.Append(b, " 1 Tf ");
-  Mat(b, m); LS.Append(b, "Tm "); Str(b, s); LS.Append(b, " Tj ET"); LS.Char(b, 0AX);
+  Mat(b, m); LS.Append(b, "Tm "); Str(b, s, f); LS.Append(b, " Tj ET"); LS.Char(b, 0AX);
   d.Flush; d.Out(b.s^)
 END Show;
 

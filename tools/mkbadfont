@@ -1,0 +1,74 @@
+#!/usr/bin/env -S fontforge -quiet -lang=py -script
+# mkbadfont FONT GLYPH OUT: write OUT, the OpenType (CFF) FONT with
+# the charstring of the glyph named GLYPH spoiled, for polout's
+# warning 37.72 (PLAN.md, 14.3.4): every byte of it becomes rmoveto,
+# which finds its stack empty, so the glyph cannot be run, while its
+# length, and so every offset in the font, is kept, and the font still
+# opens. fontforge gives the glyph's id; the tables are read here.
+import fontforge, io, struct, sys
+
+def index(d, p):
+    """The offsets of the INDEX at p, absolute, and the end of it"""
+    n = struct.unpack(">H", d[p:p + 2])[0]
+    if n == 0:
+        return [], p + 2
+    size = d[p + 2]
+    offs = []
+    for i in range(n + 1):
+        q = p + 3 + i * size
+        offs.append(int.from_bytes(d[q:q + size], "big"))
+    base = p + 3 + (n + 1) * size - 1
+    return [base + o for o in offs], base + offs[-1]
+
+def dict_ops(d, p, end):
+    """The operators of the DICT from p to end, each with its operands"""
+    ops, args = {}, []
+    while p < end:
+        b = d[p]
+        if b <= 21:
+            op = b
+            p += 1
+            if b == 12:
+                op = 1200 + d[p]
+                p += 1
+            ops[op] = args
+            args = []
+        elif b == 28:
+            args.append(struct.unpack(">h", d[p + 1:p + 3])[0]); p += 3
+        elif b == 29:
+            args.append(struct.unpack(">i", d[p + 1:p + 5])[0]); p += 5
+        elif b == 30:
+            p += 1
+            while True:
+                x = d[p]; p += 1
+                if (x & 15) == 15 or (x >> 4) == 15:
+                    break
+            args.append(0)
+        elif 32 <= b <= 246:
+            args.append(b - 139); p += 1
+        elif 247 <= b <= 250:
+            args.append((b - 247) * 256 + d[p + 1] + 108); p += 2
+        elif 251 <= b <= 254:
+            args.append(-(b - 251) * 256 - d[p + 1] - 108); p += 2
+        else:
+            raise SystemExit("mkbadfont: bad DICT byte %d" % b)
+    return ops
+
+font, glyph, out = sys.argv[1:4]
+d = bytearray(io.open(font, "rb").read())
+cff = None
+for i in range(struct.unpack(">H", d[4:6])[0]):
+    tag, cs, off, n = struct.unpack(">4s3I", d[12 + 16 * i:28 + 16 * i])
+    if tag == b"CFF ":
+        cff = off
+if cff is None:
+    raise SystemExit("mkbadfont: no CFF table in " + font)
+c = bytes(d[cff:])
+names, p = index(c, c[2])
+tops, p = index(c, p)
+top = dict_ops(c, tops[0], tops[1])
+cs, _ = index(c, top[17][0])
+gid = fontforge.open(font)[glyph].originalgid
+for k in range(cs[gid], cs[gid + 1]):
+    d[cff + k] = 21
+io.open(out, "wb").write(bytes(d))

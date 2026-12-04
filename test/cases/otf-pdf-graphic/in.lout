@@ -1,0 +1,12 @@
+@Database @FontDef { otfonts }
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP { PTSerif Base } @Font { Serif text. }
+@Display {
+  "/PoloutTestSerif findfont 14 pt scalefont setfont"
+  "0 30 pt moveto (Graphic AV) show"
+  "/PoloutTestSans findfont 14 pt scalefont setfont"
+  "0 10 pt moveto (Sans AV) true charpath stroke"
+} @Graphic { 4c @Wide 2c @High {} }
+@PP { PTSans Base } @Font { Sans text. }
+@End @Text

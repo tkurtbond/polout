@@ -1,0 +1,25 @@
+polout's test fonts (PLAN.md, Phase 14.3.1), written by
+tools/mktestfonts with fontforge 20251009 on atla (Fedora 44), from:
+
+  PoloutTestSans.ttf    DejaVu Sans 2.37 (dejavu-sans-fonts-2.37-29.fc44)
+  PoloutTestSansK.ttf   the same
+  PoloutTestSerif.otf   Linux Libertine O 5.3.0 (linux-libertine-fonts-5.3.0-33)
+
+Each is a subset (the glyphs of LtLatin1.LCM, their liga ligatures
+and the components of each), renamed as the licences ask: DejaVu's
+(LICENSE-DejaVu, Bitstream Vera's terms, which forbid the names
+"Bitstream" and "Vera" in a modified font) and Linux Libertine's
+(LICENSE-Libertine: the GPL with the font exception,
+LICENSE-Libertine-GPL, or the SIL Open Font License,
+LICENSE-Libertine-OFL, whose reserved names are not used here).
+These fonts are under the same licences as those they
+come from. tools/mktestfonts says what each font holds and why.
+
+PoloutTestCharstrings.cff and PoloutTestCid.cff are bare CFF tables,
+not fonts, made from nothing by tools/mkcfftest (PLAN.md, 14.3.3) to
+run every Type 2 charstring operator; they are polout's own, under
+the GPL, version 3 or later (COPYING).
+
+PoloutTestSerifBad.otf is PoloutTestSerif.otf with glyph A's
+charstring spoilt by tools/mkbadfont (PLAN.md, 14.3.4), for polout's
+warning 37.72; it is under PoloutTestSerif.otf's licences.

@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""mkcfftest DIR
+
+Writes two bare CFF tables, DIR/PoloutTestCharstrings.cff (name-keyed)
+and DIR/PoloutTestCid.cff (CID-keyed), whose charstrings use every
+Type 2 operator, for OpenTypeTest's tests of OpenTypeCff (PLAN.md,
+Phase 14.3.3). Real fonts use few of them: fontforge, which wrote the
+test fonts, writes no flex, seac or arithmetic.
+
+Each glyph's charstring is given below in the operators' own words,
+with the box it should draw; OpenTypeTest.expected holds the boxes
+polout finds, which were checked against these and fontforge's.
+
+New code for polout, under the GNU General Public License, version 3
+or later (COPYING).
+"""
+
+import os, struct, sys
+
+OPS = {
+    'hstem': 1, 'vstem': 3, 'vmoveto': 4, 'rlineto': 5, 'hlineto': 6,
+    'vlineto': 7, 'rrcurveto': 8, 'callsubr': 10, 'return': 11,
+    'endchar': 14, 'hstemhm': 18, 'hintmask': 19, 'cntrmask': 20,
+    'rmoveto': 21, 'hmoveto': 22, 'vstemhm': 23, 'rcurveline': 24,
+    'rlinecurve': 25, 'vvcurveto': 26, 'hhcurveto': 27, 'callgsubr': 29,
+    'vhcurveto': 30, 'hvcurveto': 31,
+    'dotsection': (12, 0), 'and': (12, 3), 'or': (12, 4), 'not': (12, 5),
+    'abs': (12, 9), 'add': (12, 10), 'sub': (12, 11), 'div': (12, 12),
+    'neg': (12, 14), 'eq': (12, 15), 'drop': (12, 18), 'put': (12, 20),
+    'get': (12, 21), 'ifelse': (12, 22), 'random': (12, 23),
+    'mul': (12, 24), 'sqrt': (12, 26), 'dup': (12, 27), 'exch': (12, 28),
+    'index': (12, 29), 'roll': (12, 30), 'hflex': (12, 34),
+    'flex': (12, 35), 'hflex1': (12, 36), 'flex1': (12, 37),
+    'reserved2': 2, 'reserved12.38': (12, 38),
+}
+
+def num(v):
+    """A charstring number: the shortest form, or 16.16 for a fraction"""
+    if v != int(v):
+        return bytes([255]) + struct.pack('>i', round(v * 65536))
+    v = int(v)
+    if -107 <= v <= 107:
+        return bytes([v + 139])
+    if 108 <= v <= 1131:
+        v -= 108
+        return bytes([247 + v // 256, v % 256])
+    if -1131 <= v <= -108:
+        v = -v - 108
+        return bytes([251 + v // 256, v % 256])
+    return bytes([28]) + struct.pack('>h', v)
+
+def cs(text):
+    """A charstring from words: numbers, operators, and mask:XX for a
+    hintmask's bytes in hex"""
+    out = b''
+    for w in text.split():
+        if w.startswith('mask:'):
+            out += bytes.fromhex(w[5:])
+        elif w in OPS:
+            o = OPS[w]
+            out += bytes(o) if isinstance(o, tuple) else bytes([o])
+        else:
+            out += num(float(w))
+    return out
+
+def dnum(v):
+    """A DICT integer, always 5 bytes, so that offsets can be filled in
+    later without moving anything"""
+    return bytes([29]) + struct.pack('>i', v)
+
+def dreal(s):
+    """A DICT real, from its text"""
+    nib = []
+    i = 0
+    while i < len(s):
+        c = s[i]
+        if c.isdigit(): nib.append(int(c))
+        elif c == '.': nib.append(0xa)
+        elif s[i:i + 2] == 'E-': nib.append(0xc); i += 1
+        elif c == 'E': nib.append(0xb)
+        elif c == '-': nib.append(0xe)
+        i += 1
+    nib.append(0xf)
+    if len(nib) % 2: nib.append(0xf)
+    return bytes([30]) + bytes(nib[k] * 16 + nib[k + 1] for k in range(0, len(nib), 2))
+
+def dop(o):
+    return bytes(o) if isinstance(o, tuple) else bytes([o])
+
+def index(items):
+    if not items:
+        return b'\0\0'
+    offs = [1]
+    for it in items:
+        offs.append(offs[-1] + len(it))
+    size = 1 if offs[-1] < 256 else 2 if offs[-1] < 65536 else 4
+    out = struct.pack('>HB', len(items), size)
+    for o in offs:
+        out += o.to_bytes(size, 'big')
+    return out + b''.join(items)
+
+# the standard strings' SIDs (the CFF specification's Appendix A)
+SID = {'.notdef': 0, 'A': 34, 'B': 35, 'C': 36, 'D': 37, 'E': 38, 'F': 39,
+       'G': 40, 'H': 41, 'I': 42, 'J': 43, 'K': 44, 'L': 45, 'M': 46,
+       'N': 47, 'O': 48, 'P': 49, 'Q': 50, 'R': 51, 'acute': 125}
+
+def build(path, name, glyphs, gsubrs, fds, cid):
+    """glyphs: (name or CID, charstring, fd); fds: lists of local subrs"""
+    strings = [b'polout.custom'] if not cid else [b'Adobe', b'Identity']
+    hdr = bytes([1, 0, 4, 4])
+    names = index([name.encode()])
+    sidx = index(strings)
+    gidx = index([cs(s) for s in gsubrs])
+    chars = index([cs(g[1]) for g in glyphs])
+    # charset, format 0: each glyph's SID (or CID), from glyph 1
+    charset = bytes([0])
+    for g in glyphs[1:]:
+        k = g[0] if cid else (SID[g[0]] if g[0] in SID else 391)
+        charset += struct.pack('>H', k)
+
+    def privdict(nsub, size_hint=None):
+        d = (dreal('0.039625') + dop((12, 9))     # BlueScale
+             + dreal('-2.25E-3') + dop((12, 10))  # BlueShift, any real
+             + dnum(0) + dop(20) + dnum(0) + dop(21))  # widths
+        if nsub:
+            d += dnum(len(d) + 6) + dop(19)       # Subrs, just after
+        return d
+
+    def top(off):
+        d = b''
+        if cid:
+            d += dnum(391) + dnum(392) + dnum(0) + dop((12, 30))  # ROS
+            d += dnum(off['fdarray']) + dop((12, 36))
+            d += dnum(off['fdselect']) + dop((12, 37))
+        else:
+            d += dnum(off['priv_size']) + dnum(off['priv']) + dop(18)
+        d += (dreal('0.001') + dnum(0) + dnum(0) + dreal('.001')
+              + dnum(0) + dnum(0) + dop((12, 7)))  # FontMatrix
+        d += dnum(off['charset']) + dop(15) + dnum(off['chars']) + dop(17)
+        return d
+
+    off = dict.fromkeys(['priv_size', 'priv', 'fdarray', 'fdselect',
+                         'charset', 'chars'], 0)
+    for _ in range(2):  # the second pass has the right offsets
+        tidx = index([top(off)])
+        p = len(hdr) + len(names) + len(tidx) + len(sidx) + len(gidx)
+        off['charset'] = p; p += len(charset)
+        off['chars'] = p; p += len(chars)
+        privs = []
+        for subrs in fds:
+            pd = privdict(len(subrs))
+            privs.append((p, pd, index([cs(s) for s in subrs]) if subrs else b''))
+            p += len(pd) + len(privs[-1][2])
+        if cid:
+            fdsel = bytes([3]) + struct.pack('>H', 0)
+            runs = []
+            for i, g in enumerate(glyphs):
+                if not runs or runs[-1][1] != g[2]:
+                    runs.append((i, g[2]))
+            fdsel = bytes([3]) + struct.pack('>H', len(runs))
+            for first, fd in runs:
+                fdsel += struct.pack('>HB', first, fd)
+            fdsel += struct.pack('>H', len(glyphs))
+            off['fdselect'] = p; p += len(fdsel)
+            fdarr = index([dnum(len(pd)) + dnum(po) + dop(18)
+                           for po, pd, _ in privs])
+            off['fdarray'] = p; p += len(fdarr)
+        else:
+            off['priv'], pd, _ = privs[0]; off['priv_size'] = len(pd)
+    out = hdr + names + tidx + sidx + gidx + charset + chars
+    for po, pd, si in privs:
+        assert len(out) == po
+        out += pd + si
+    if cid:
+        out += fdsel + fdarr
+    open(path, 'wb').write(out)
+
+# The name-keyed font. The local subroutines' bias is 107 (fewer than
+# 1240), so subr 0 is called as -107; the global ones' too.
+LOCAL = [
+    '0 200 rlineto return',                     # -107: up 200
+    '-107 callsubr 100 0 rlineto return',       # -106: calls -107
+    '-105 callsubr',                            # -105: calls itself
+]
+GLOBAL = [
+    '50 0 rlineto -107 callsubr return',        # -107: a local from a global
+]
+GLYPHS = [
+    ('.notdef', '500 endchar', 0),
+    # rmoveto with a width (3 arguments): box 100 100 300 400
+    ('A', '500 100 100 rmoveto 200 0 rlineto 0 300 rlineto -200 0 rlineto endchar', 0),
+    # 9 stems and a width (19 arguments) make hintmask 2 bytes, the
+    # second 0E, which is endchar if misread: box 10 20 60 70
+    ('B', '600 ' + ' '.join(['0 10'] * 9) + ' hstemhm hintmask mask:ff0e '
+          '10 20 rmoveto 50 0 rlineto 0 50 rlineto cntrmask mask:ff80 '
+          '-50 0 rlineto endchar', 0),
+    # a cubic whose top is inside: 0 0 100 75
+    ('C', '0 0 rmoveto 0 100 100 0 0 -100 rrcurveto endchar', 0),
+    # hhcurveto with dy1 (odd), then vvcurveto with dx1 (odd), then
+    # hvcurveto of 5 and vhcurveto of 9 arguments: the last curves'
+    # final argument
+    ('D', '0 0 rmoveto 10 20 30 40 50 hhcurveto 5 10 20 30 40 vvcurveto '
+          '10 10 10 10 5 hvcurveto 10 10 10 10 10 10 10 10 5 vhcurveto endchar', 0),
+    # rcurveline (two curves and a line) and rlinecurve (two lines and
+    # a curve)
+    ('E', '0 0 rmoveto 10 0 10 10 0 10 0 10 -10 10 -10 0 -20 0 rcurveline '
+          '0 -10 -10 0 -10 -10 0 -10 10 -10 rlinecurve endchar', 0),
+    # flex, hflex, hflex1, and flex1 both ways
+    ('F', '0 0 rmoveto 10 10 10 10 10 0 10 0 10 -10 10 -10 50 flex '
+          '10 10 20 10 10 -20 10 hflex '
+          '10 5 10 5 10 10 10 -5 10 hflex1 '
+          '10 0 10 0 10 0 10 0 10 0 3 flex1 '
+          '0 10 0 10 0 10 0 10 0 10 -3 flex1 endchar', 0),
+    # subroutines: a local, a global calling a local, a local calling
+    # a local: (0 0) up 200; right 50, up 200; up 200, right 100
+    ('G', '0 0 rmoveto -107 callsubr -107 callgsubr -106 callsubr endchar', 0),
+    # arithmetic, each giving a coordinate, from (0 0): up 10, right
+    # 9, up 5, up 30, right 12, up 40, down 24: box 0 0 21 85. random
+    # gives 0.5, but is multiplied by 0, as fontforge's differs.
+    # fontforge (20251009) says 0 0 22 87, as its roll leaves the stack
+    # as it was, N and J too, against Type 2's spec
+    ('H', '0 0 rmoveto '
+          '3 7 add 2 mul 30 sub abs 0 exch rlineto '
+          '10 4 sub 2 div neg neg 3 mul 0 rlineto '
+          '5 0 put 0 get 0 index exch drop 0 exch rlineto '
+          '1 2 3 3 1 roll drop drop 10 mul 0 exch rlineto '
+          '1 2 3 4 ifelse 7 dup add 2 sub mul 0 rlineto '
+          '1 0 and 1 0 or add 0 not add 4 4 eq add 25 sqrt add 5 mul 0 exch rlineto '
+          'random 0 mul -24 rlineto '
+          'dotsection endchar', 0),
+    # seac: A (100 100 300 400), with acute (50 0 150 50) at 100 400:
+    # box 100 100 300 450
+    ('I', '500 100 400 65 194 endchar', 0),
+    # moves that draw nothing add no point: box 500 500 510 510
+    ('J', '0 0 rmoveto 500 500 rmoveto 10 0 rlineto 0 10 rlineto -10 0 rlineto '
+          '-1000 -1000 rmoveto endchar', 0),
+    # nothing drawn: all 0
+    ('K', '300 endchar', 0),
+    # a 16.16 number and a short int: box 1.5 0 1001.5 10
+    ('L', '1.5 0 rmoveto 1000 0 rlineto 0 10 rlineto endchar', 0),
+    # hmoveto and vmoveto with widths, hlineto and vlineto alternating
+    ('M', '400 20 hmoveto 30 vmoveto 10 20 30 hlineto 5 6 vlineto endchar', 0),
+    # stack overflow: 49 numbers
+    ('N', ' '.join(['1'] * 49) + ' endchar', 0),
+    # a subroutine out of range
+    ('O', '0 0 rmoveto 50 callsubr endchar', 0),
+    # a subroutine that calls itself, too deep
+    ('P', '0 0 rmoveto -105 callsubr endchar', 0),
+    # a reserved operator, and a reserved escape
+    ('Q', '0 0 rmoveto reserved2 endchar', 0),
+    ('R', '0 0 rmoveto reserved12.38 endchar', 0),
+    ('acute', '50 0 rmoveto 100 0 rlineto 0 50 rlineto endchar', 0),
+    # a name of the String INDEX's
+    ('polout.custom', '0 0 rmoveto 1 1 rlineto endchar', 0),
+]
+
+# The CID-keyed font: two font DICTs, each with a subr -107 of its
+# own, chosen through FDSelect (format 3)
+CID_GLYPHS = [
+    (0, '500 endchar', 0),
+    (1, '0 0 rmoveto -107 callsubr endchar', 0),    # up 100
+    (2, '0 0 rmoveto -107 callsubr endchar', 1),    # right 300
+    (5, '0 0 rmoveto -107 callsubr endchar', 1),
+]
+CID_FDS = [['0 100 rlineto return'], ['300 0 rlineto return']]
+
+d = sys.argv[1]
+build(os.path.join(d, 'PoloutTestCharstrings.cff'), 'PoloutTestCharstrings',
+      GLYPHS, GLOBAL, [LOCAL], False)
+build(os.path.join(d, 'PoloutTestCid.cff'), 'PoloutTestCid',
+      CID_GLYPHS, [], CID_FDS, True)

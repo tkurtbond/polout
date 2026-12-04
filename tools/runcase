@@ -25,6 +25,9 @@
 #            copy keeps;
 #   gs       optional, the version of Ghostscript (gs --version) the
 #            case's results need, which runcases checks;
+#   fonts    optional, names of files in test/fonts, one to a line,
+#            copied in with the inputs, so the cases share one copy of
+#            each font (PLAN.md, 14.3.4);
 #
 # and the expected results, which runcase leaves alone: out, err,
 # status, files/, run<i>/ and differs. Every other file in CASE is copied into
@@ -82,10 +85,15 @@ rm -rf "$outdir"
 mkdir -p "$outdir/work" "$outdir/files" || exit 2
 (cd "$case" && for f in * .[!.]*; do
    case $f in
-     args|runs|program|locale|pipe|compressed|older|gs|out|err|status|files|differs|run[0-9]*|'*'|'.[!.]*') ;;
+     args|runs|program|locale|pipe|compressed|older|gs|fonts|out|err|status|files|differs|run[0-9]*|'*'|'.[!.]*') ;;
      *) cp -R "$f" "$outdir/work/" || exit 2 ;;
    esac
  done) || exit 2
+if [ -f "$case/fonts" ]; then
+  while IFS= read -r f; do
+    cp "$here/../test/fonts/$f" "$outdir/work/" || exit 2
+  done < "$case/fonts"
+fi
 if [ -f "$case/older" ]; then
   while IFS= read -r f; do
     touch -t 200001010000 "$outdir/work/$f" || exit 2

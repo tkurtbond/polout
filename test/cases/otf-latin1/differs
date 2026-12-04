@@ -1,0 +1,1 @@
+OpenType and TrueType fonts, which lout cannot read (PLAN.md, 14.3.4); tools/otfref checks the pages against the reference with AFM files from tools/mkafm

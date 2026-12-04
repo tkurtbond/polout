@@ -28,6 +28,7 @@ PROCEDURE ["C", "LoutLibc.-stdin"] CStdin(): SYSTEM.ADDRESS;
 PROCEDURE ["C", "LoutLibc.-stdout"] CStdout(): SYSTEM.ADDRESS;
 PROCEDURE ["C", "LoutLibc.-stderr"] CStderr(): SYSTEM.ADDRESS;
 PROCEDURE ["C", "LoutLibc.-fopen"] CFOpen(name, mode: ARRAY OF CHAR): SYSTEM.ADDRESS;
+PROCEDURE ["C", "LoutLibc.-tmpfile"] CTmpFile(): SYSTEM.ADDRESS;
 PROCEDURE ["C", "LoutLibc.-fclose"] CFClose(f: SYSTEM.ADDRESS): SYSTEM.INT32;
 PROCEDURE ["C", "LoutLibc.-fflush"] CFFlush(f: SYSTEM.ADDRESS): SYSTEM.INT32;
 PROCEDURE ["C", "LoutLibc.-getc"] CGetc(f: SYSTEM.ADDRESS): SYSTEM.INT32;
@@ -96,6 +97,12 @@ END Stderr;
 PROCEDURE Open*(name, mode: ARRAY OF CHAR): Stream;
 BEGIN Check(name); Check(mode); RETURN CFOpen(name, mode)
 END Open;
+
+(* tmpfile(): a new file for reading and writing, removed when it is
+   closed, or 0 *)
+PROCEDURE Temp*(): Stream;
+BEGIN RETURN CTmpFile()
+END Temp;
 
 PROCEDURE Close*(f: Stream): BOOLEAN;
 BEGIN RETURN CFClose(f) = 0

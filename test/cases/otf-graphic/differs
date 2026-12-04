@@ -1,0 +1,1 @@
+OpenType and TrueType fonts embedded in PostScript and shown by @Graphic (PLAN.md, 14.3.7), which lout cannot do; tools/otfref checks the pages against the reference with AFM files from tools/mkafm

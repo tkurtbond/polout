@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-12-04: Phases 1 to 13, 14.1 and 14.2 are done. The research,
+As of 2026-12-04: Phases 1 to 13 and 14.1 to 14.3 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -138,7 +138,21 @@ ghostscript draws a pixel apart (PLAN.md 14.2, step 6). Interpreter
 arithmetic rounds each operation to a float, so that i386's x87 gives
 SSE's results. 193 cases; `make valgrind` clean; passing on atla and
 the six BSD hosts, where the cases that need gs 10.06.0 are skipped.
-Decisions 1–23 are answered.
+Phase 14.3, OpenType and TrueType fonts, is done (2026-12-04): a
+`@FontDef` whose `@Metrics` ends in `.otf` or `.ttf` reads the font
+file in place of an AFM file (decision 24): widths, bounding boxes,
+`GPOS` or `kern` kerning and `liga` ligatures, through modules that
+import nothing of Lout's (`OpenType`, `OpenTypeCff`,
+`OpenTypeSubset`, `OpenTypePS`, `OpenTypeAgl`; decision 27). PDF
+embeds subsets that keep glyph ids as `FontFile2` and `FontFile3`;
+PostScript embeds them as Type 42 and FontType 2 (`LoutPSFonts`),
+holding its output in a temporary file until the fonts are known
+(decisions 25, 26); fonts' `fsType` is not acted on (decision 28).
+The oracle is the reference with AFM files fontforge writes
+(`tools/mkafm`, `tools/otfref`). `docs/user/fonts.md` is the user's
+guide. 204 cases; `make valgrind` clean; passing on atla and the six
+BSD hosts.
+Decisions 1–28 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all

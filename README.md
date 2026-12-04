@@ -29,6 +29,12 @@ and table packages, and equations, draw in PDF), and EPS files, with
 `gs` (Ghostscript), when it is on PATH, for what the interpreter
 can't run, such as images.
 
+Since Phase 14.3 (2026-12-04) polout reads OpenType and TrueType
+fonts: a `@FontDef` whose `@Metrics` names an `.otf` or `.ttf` file
+takes its metrics, kerning and ligatures from the font, and the font
+is embedded, as a subset, in PDF and in PostScript (Type 42 and
+FontType 2). [docs/user/fonts.md](docs/user/fonts.md) says how.
+
 ## Why
 
 - A Lout with bounds-checked arrays and a garbage collector. The C

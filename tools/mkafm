@@ -1,0 +1,130 @@
+#!/bin/sh
+# mkafm FONT AFM [LCM [RENAMED]]: write fontforge's AFM file for an OpenType or
+# TrueType FONT, as polout reads the font with the LCM file (default
+# data/maps/LtLatin1.LCM) as its @Mapping (PLAN.md, Phase 14.3.1),
+# for the reference, which reads only AFM files:
+#
+# - the ligatures of GSUB's liga feature and the pairs of GPOS's kern
+#   feature, for script latn if the table has it, else DFLT, and its
+#   default language, are kept, and every other lookup is dropped
+#   first, as fontforge would otherwise write them all;
+# - a glyph that polout finds by the Unicode of an LCM name the font
+#   does not have (f_i for fi) is given that name, as the reference
+#   finds glyphs only by name;
+# - a ligature whose glyphs do not all have codes is dropped, which
+#   polout drops without a word, where the reference warns;
+# - the header's XHeight, CapHeight, FontBBox, Ascender, Descender,
+#   ItalicAngle, IsFixedPitch and Underline lines are polout's, from
+#   the font's tables (PLAN.md, 14.3.4), where fontforge guesses the
+#   heights from the glyphs, takes the box from the glyphs and does
+#   not scale post's underline to thousandths.
+#
+# RENAMED, if given, is the font written again with those names, for
+# ghostscript to draw the reference's PostScript with, as it too
+# finds glyphs by name.
+
+set -eu
+case $# in 2|3|4) ;; *) echo "usage: $0 FONT AFM [LCM [RENAMED]]" >&2; exit 2 ;; esac
+here=$(cd "$(dirname "$0")" && pwd)
+lcm=${3:-$here/../data/maps/LtLatin1.LCM}
+script='
+import fontforge, sys, io
+# fontforge -c puts its own open in the globals
+font, afm, lcm, renamed = sys.argv[1:5]
+names = set()
+for line in io.open(lcm, encoding="latin-1"):
+    w = line.split()
+    if len(w) >= 3 and not line.startswith("#") and w[2] != "-none-":
+        names.add(w[2])
+f = fontforge.open(font)
+import struct, math
+# the tables as polout reads them, from the file, as fontforge gives
+# none it parses itself
+raw = io.open(font, "rb").read()
+dirs = {}
+for i in range(struct.unpack(">H", raw[4:6])[0]):
+    tag, cs, off, n = struct.unpack(">4s3I", raw[12 + 16 * i:28 + 16 * i])
+    dirs[tag.decode("latin-1")] = raw[off:off + n]
+def table(tag):
+    return dirs.get(tag)
+em = f.em
+def th(v):  # thousandths, to nearest, as Th in polout
+    return int(math.floor(v * 1000.0 / em + 0.5))
+def thd(v, up):  # thousandths, down or up, as OpenType.Thousandths
+    q = v * 1000.0 / em
+    return int(math.ceil(q) if up else math.floor(q))
+head = table("head"); hhea = table("hhea"); os2 = table("OS/2"); post = table("post")
+xMin, yMin, xMax, yMax = struct.unpack(">4h", head[36:44])
+asc, desc = struct.unpack(">2h", hhea[4:8])
+xh = ch = 0
+if os2 is not None and len(os2) >= 90 and struct.unpack(">H", os2[0:2])[0] >= 2:
+    xh, ch = struct.unpack(">2h", os2[86:90])
+upos = uthick = 0; angle = 0.0; fixed = False
+if post is not None and len(post) >= 32:
+    a, upos, uthick, fx = struct.unpack(">i2hI", post[4:16])
+    angle = a / 65536.0; fixed = fx != 0
+def top(u):
+    for g in f.glyphs():
+        if g.unicode == u:
+            return th(g.boundingBox()[3])
+    return -1
+xh = th(xh) if xh > 0 else top(0x78)
+if xh < 0: xh = 500
+ch = th(ch) if ch > 0 else top(0x48)
+if ch < 0: ch = th(asc)
+header = {
+    "XHeight": "%d" % xh, "CapHeight": "%d" % ch,
+    "FontBBox": "%d %d %d %d" % (thd(xMin, 0), thd(yMin, 0), thd(xMax, 1), thd(yMax, 1)),
+    "Ascender": "%d" % th(asc), "Descender": "%d" % th(desc),
+    "ItalicAngle": ("%g" % angle), "IsFixedPitch": "true" if fixed else "false",
+    "UnderlinePosition": "%d" % th(upos - uthick / 2.0),
+    "UnderlineThickness": "%d" % th(uthick)}
+# the script polout takes in each table: latn if the table has it,
+# else DFLT; and its default language
+def script(lookups):
+    scripts = set(s[0].strip() for l in lookups
+                  for ft, sc in f.getLookupInfo(l)[2] for s in sc)
+    return "latn" if "latn" in scripts else "DFLT"
+scripts = {"liga": script(f.gsub_lookups), "kern": script(f.gpos_lookups)}
+def keep(l, feature):
+    for ft, sc in f.getLookupInfo(l)[2]:
+        if ft == feature and any(s[0].strip() == scripts[feature] and
+                                 "dflt" in [x.strip() for x in s[1]]
+                                 for s in sc):
+            return True
+    return False
+for l in list(f.gsub_lookups):
+    if not keep(l, "liga"):
+        f.removeLookup(l)
+for l in list(f.gpos_lookups):
+    if not keep(l, "kern"):
+        f.removeLookup(l)
+byuni = {}
+for g in f.glyphs():
+    if g.unicode >= 0 and g.unicode not in byuni:
+        byuni[g.unicode] = g
+for n in sorted(names):
+    if n not in f:
+        u = fontforge.unicodeFromName(n)
+        if u in byuni and byuni[u].glyphname not in names:
+            byuni[u].glyphname = n
+if renamed:
+    f.generate(renamed, flags=("opentype",))
+f.generate(afm)
+out = []
+for line in io.open(afm, encoding="latin-1"):
+    w = line.split(None, 1)
+    if w and w[0] in header:
+        line = w[0] + " " + header.pop(w[0]) + "\n"
+    elif w and w[0] == "StartCharMetrics":
+        out.extend(k + " " + v + "\n" for k, v in sorted(header.items()))
+        header = {}
+    if line.startswith("C ") and " L " in line:
+        parts = line.rstrip("\n").rstrip(" ;").split(" ; ")
+        kept = [p for p in parts
+                if not p.startswith("L ") or all(x in names for x in p.split()[1:])]
+        line = " ; ".join(kept) + " ;\n"
+    out.append(line)
+io.open(afm, "w", encoding="latin-1").writelines(out)
+'
+exec fontforge -quiet -lang=py -c "$script" "$1" "$2" "$lcm" "${4:-}"

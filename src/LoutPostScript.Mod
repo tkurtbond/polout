@@ -37,7 +37,7 @@ MODULE LoutPostScript;
 IMPORT LoutDiag, LoutIO, LoutLibc, K := LoutKeywords, N := LoutNodes,
   LS := LoutStrings, L := LoutList, H := LoutHooks, C := LoutCommand,
   F := LoutFiles, B := LoutBackEnd, Fonts := LoutFonts, Maps := LoutMaps,
-  Col := LoutColour, Time := LoutTime;
+  Col := LoutColour, Time := LoutTime, PSF := LoutPSFonts;
 
 CONST
   broken = 105;          (* halt: as LoutList's *)
@@ -71,7 +71,17 @@ TYPE
   Line = ARRAY maxLine OF CHAR;
 
 VAR
-  out: LoutIO.File;       (* out_fp *)
+  out: LoutIO.File;       (* out_fp, or the file that holds it back *)
+  (* The output is held back in a temporary file until the last page,
+     when the fonts to embed are known (PLAN.md, Phase 14.3.7): they
+     are put into the setup, and the header's LanguageLevel made 3 if
+     one of them needs it. held: it is so; real: the output; levelAt
+     and levelEnd: the LanguageLevel comment's start and end; setupAt:
+     where the fonts go, after %%BeginSetup *)
+  real: LoutIO.File;
+  held: BOOLEAN;
+  levelAt, levelEnd, setupAt: LONGINT;
+  copyBuf: ARRAY 65536 OF CHAR;
   toText: BOOLEAN;        (* PrintEPSFile writes to epsText, for EPSText *)
   epsText: LS.Buffer;
   encapsulated: BOOLEAN;
@@ -610,12 +620,65 @@ BEGIN
   END
 END PrintComposite;
 
+(* The output held back *)
+
+(* The held output's bytes from up to to, written out *)
+PROCEDURE Copy(from, to: LONGINT);
+  VAR n, k: LONGINT;
+BEGIN
+  IF LoutIO.Seek(out, from, LoutIO.fromStart) THEN
+    WHILE from < to DO
+      n := to - from; IF n > LEN(copyBuf) THEN n := LEN(copyBuf) END;
+      k := LoutIO.Read(out, copyBuf, 0, n);
+      IF k <= 0 THEN from := to
+      ELSE LoutIO.Bytes(real, copyBuf, 0, k); INC(from, k)
+      END
+    END
+  END
+END Copy;
+
+(* The output held back written out, with the fonts embedded if fonts,
+   and output written straight from now on *)
+PROCEDURE Release(fonts: BOOLEAN);
+  VAR end: LONGINT;
+BEGIN
+  IF held THEN
+    held := FALSE; LoutDiag.AtFatal := NIL;
+    end := LoutIO.Tell(out);
+    IF fonts & PSF.Any() THEN
+      Copy(0, levelAt);
+      IF PSF.Level3() THEN LoutIO.String(real, "%%LanguageLevel: 3"); LoutIO.Ln(real)
+      ELSE Copy(levelAt, levelEnd)
+      END;
+      Copy(levelEnd, setupAt);
+      PSF.Write(real);
+      Copy(setupAt, end)
+    ELSE Copy(0, end)
+    END;
+    IF LoutIO.Close(out) THEN END;
+    out := real
+  END;
+  PSF.Clear
+END Release;
+
+(* For LoutDiag: a fatal error's output is what was printed, as is *)
+PROCEDURE AtFatal;
+BEGIN Release(FALSE)
+END AtFatal;
+
 (* The back end *)
 
 PROCEDURE (b: BackEnd) PrintInitialize*(fp: LoutIO.File; enc: BOOLEAN);
   VAR i: INTEGER;
 BEGIN
-  out := fp;
+  real := fp; out := fp; held := FALSE;
+  levelAt := 0; levelEnd := 0; setupAt := 0;
+  IF fp # NIL THEN
+    out := LoutIO.Temp();
+    IF out = NIL THEN out := fp
+    ELSE held := TRUE; LoutDiag.AtFatal := AtFatal
+    END
+  END;
   encapsulated := enc;
   prologueDone := FALSE;
   gsTop := -1;
@@ -966,7 +1029,9 @@ BEGIN
   S("%%DocumentMedia: "); S(media); S(" "); I(Quot(h, N.pt)); S(" ");
   I(Quot(v, N.pt)); P(" 0 white ()");
   P("%%PageOrder: Ascend");
+  levelAt := LoutIO.Tell(out);
   P("%%LanguageLevel: 2");
+  levelEnd := LoutIO.Tell(out);
   P("%%Pages: (atend)");
   S("%%BoundingBox: 0 0 "); I(Quot(h, N.pt)); S(" "); I(Quot(v, N.pt)); Ln;
   P("%%EndComments");
@@ -1032,6 +1097,7 @@ BEGIN
   P("%%EndProlog");
   Ln;
   P("%%BeginSetup");
+  setupAt := LoutIO.Tell(out);
 
   (* a PostScript form for each @IncludeGraphicRepeated file *)
   IF incgFiles # NIL THEN
@@ -1132,8 +1198,16 @@ BEGIN
     Ln;
     P("%%Trailer");
 
+    (* the fonts to embed, now that every face is known *)
+    PSF.Make;
+    IF ~held & PSF.Any() THEN
+      LoutDiag.Error(49, 25, "fonts not embedded in PostScript (no temporary file)",
+        LoutDiag.warn, LoutDiag.none);
+      PSF.Clear
+    END;
+
     (* resources needed (DSC 3.0): fonts, then those of included EPSFs *)
-    firstNeed := Fonts.Needed(out);
+    firstNeed := Fonts.Needed(out, PSF.Supplied);
     link := L.Down(needs);
     WHILE link # needs DO
       x := WordAt(link);
@@ -1151,11 +1225,13 @@ BEGIN
       S("%%+ "); P(x.text^);
       link := L.NextDown(link)
     END;
+    PSF.ListSupplied(out);
     Maps.PrintPSResources(out);
 
     S("%%Pages: "); I(pagecount); Ln;
     P("%%EOF")
-  END
+  END;
+  Release(prologueDone)
 END PrintAfterLastPage;
 
 (* A new page; the C sets the graphics stack's top to 0 here, not -1,

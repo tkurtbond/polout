@@ -1,0 +1,25 @@
+#!/bin/sh
+# mktestfonts DIR: write polout's test fonts (PLAN.md, Phase 14.3.1)
+# into DIR, from free fonts on atla, with fontforge. They are small
+# subsets, renamed as their licences ask, so that every host can run
+# the cases that read OpenType and TrueType fonts:
+#
+#   PoloutTestSans.ttf   DejaVu Sans: TrueType, GPOS and kern, post
+#                        format 2 (glyph names in the font)
+#   PoloutTestSansK.ttf  DejaVu Sans: TrueType, kern only, post
+#                        format 3 (names found through cmap)
+#   PoloutTestSerif.otf  Linux Libertine: CFF, GPOS
+#
+# Each keeps the glyphs LtLatin1.LCM names, those of their liga
+# ligatures, and the components of each; the GSUB lookups but liga's
+# and the GPOS lookups but kern's are dropped. A kern lookup of
+# single pairs (GPOS pair adjustment format 1) is added to the fonts
+# with GPOS, beside their class kerning (format 2), on pairs the
+# classes leave alone. SOURCE_DATE_EPOCH fixes the fonts' dates.
+
+set -eu
+case $# in 1) ;; *) echo "usage: $0 DIR" >&2; exit 2 ;; esac
+here=$(cd "$(dirname "$0")" && pwd)
+export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1764806400}
+exec fontforge -quiet -lang=py -script "$here/mktestfonts.py" \
+  "$here/../data/maps/LtLatin1.LCM" "$1"

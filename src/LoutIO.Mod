@@ -42,17 +42,31 @@ BEGIN
   NEW(f); f.s := s; RETURN f
 END Wrap;
 
+(* f in open, for CloseAll *)
+PROCEDURE Register(f: File);
+BEGIN
+  f.next := open.next; f.prev := open;
+  open.next.prev := f; open.next := f
+END Register;
+
 (* fopen(name, mode), mode "r" or "w" (or "a"): the file, or NIL *)
 PROCEDURE Open*(name, mode: ARRAY OF CHAR): File;
   VAR s: LoutLibc.Stream; f: File;
 BEGIN
   s := LoutLibc.Open(name, mode);
   IF s = 0 THEN RETURN NIL END;
-  f := Wrap(s);
-  f.next := open.next; f.prev := open;
-  open.next.prev := f; open.next := f;
-  RETURN f
+  f := Wrap(s); Register(f); RETURN f
 END Open;
+
+(* A new file for writing and reading back, removed when it is closed,
+   or NIL *)
+PROCEDURE Temp*(): File;
+  VAR s: LoutLibc.Stream; f: File;
+BEGIN
+  s := LoutLibc.Temp();
+  IF s = 0 THEN RETURN NIL END;
+  f := Wrap(s); Register(f); RETURN f
+END Temp;
 
 (* Closes f, which can't then be used; FALSE if writing what was left
    failed *)

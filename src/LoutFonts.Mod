@@ -6,6 +6,16 @@ MODULE LoutFonts;
    face used has its own font number. Words are measured here, and set
    in small capitals.
 
+   A @FontDef whose @Metrics ends in .otf or .ttf names an OpenType or
+   TrueType font file instead (decision 24, PLAN.md 14.3.4), polout's
+   own: ReadOpenType reads it through OpenType, which is given the
+   file's bytes, and enters what an AFM file of it would give, by the
+   rules PLAN.md 14.3.4 lists (tools/mkafm writes such an AFM file for
+   the reference, and tools/otfref compares the two). Each code of the
+   @Mapping gets the glyph its name finds; the gid table (OpenFont) is
+   kept for the back ends, which embed the font. Its new messages are
+   37.71 to 37.74.
+
    Each sized font is a Font, an abstract type: its metrics, ligatures,
    kerning and composite characters are got through its methods, so
    that OpenType and TrueType fonts may be added beside AfmFont, the
@@ -74,7 +84,7 @@ IMPORT D := LoutDiag, LoutIO, LS := LoutStrings, N := LoutNodes,
   L := LoutList, K := LoutKeywords, C := LoutCommand, F := LoutFiles,
   H := LoutHooks, P := LoutPredef, S := LoutSymbols, Maps := LoutMaps,
   Tidy := LoutTidy, ObjectIO := LoutObjectIO, Gaps := LoutGaps,
-  Libc := LoutLibc;
+  Libc := LoutLibc, OT := OpenType;
 
 CONST
   broken = 105;    (* halt: the font tree is not as an operation needs *)
@@ -111,13 +121,23 @@ TYPE
     fixedPitch*, symbolic*: BOOLEAN
   END;
 
+  (* An OpenType or TrueType font file read in place of an AFM file
+     (PLAN.md, Phase 14.3.4): the font, and the glyph of each code of
+     the face's mapping, 0 if the code has none, for the back ends *)
+  OpenFont* = POINTER TO OpenFontDesc;
+  OpenFontDesc* = RECORD
+    font-: OT.Font;
+    gid-: ARRAY maxChars OF LONGINT
+  END;
+
   (* FONT_INFO's fields that are not the AFM font's *)
   Font* = POINTER TO FontDesc;
   FontDesc* = RECORD
     table-: N.Word;  (* font_table: this size's record *)
     face-: N.Word;   (* original_face *)
     underlinePos-, underlineThick-: INTEGER;
-    desc-: Descriptor
+    desc-: Descriptor;
+    open-: OpenFont  (* NIL if the metrics are an AFM file's *)
   END;
   FontArray = POINTER TO ARRAY OF Font;
 
@@ -160,6 +180,12 @@ TYPE
   PageSetupProc* = PROCEDURE (face: N.Word; page: INTEGER;
     psName, firstSize: ARRAY OF CHAR);
   PageResourceProc* = PROCEDURE (psName: ARRAY OF CHAR; first: BOOLEAN);
+  (* EachFace's: a face, its PostScript name, its metrics file's name
+     as @Metrics gives it, and its first size *)
+  FaceProc* = PROCEDURE (face: N.Word; psName, metrics: ARRAY OF CHAR;
+    f: Font);
+  (* Needed's: TRUE if the back end supplies the font itself *)
+  SuppliedProc* = PROCEDURE (psName: ARRAY OF CHAR): BOOLEAN;
 
 VAR
   currPage-: INTEGER;  (* font_curr_page *)
@@ -330,7 +356,7 @@ BEGIN
       r.cmp[i].y := Scale(f.cmp[i].y, new, old)
     END
   END;
-  r.kerns := f.kerns; r.desc := f.desc;
+  r.kerns := f.kerns; r.desc := f.desc; r.open := f.open;
   IF f.ks # NIL THEN
     klen := f.ks[0];
     IF klen < 1 THEN NEW(r.ks, 1) ELSE NEW(r.ks, klen) END;
@@ -778,8 +804,241 @@ BEGIN
   FOR i := 0 TO maxChars - 1 DO f.kerns.kt[i] := 0 END;
   f.kerns.kc := NIL; f.kerns.kv := NIL;
   f.ks := NIL;
+  f.open := NIL;
   RETURN f
 END NewAfmFont;
+
+(* Whether file name s is an OpenType or TrueType font's (decision 24) *)
+PROCEDURE IsOpenType(VAR s: ARRAY OF CHAR): BOOLEAN;
+  VAR n: LONGINT; e: ARRAY 5 OF CHAR; i: INTEGER;
+BEGIN
+  n := LS.Length(s);
+  IF n < 5 THEN RETURN FALSE END;
+  FOR i := 0 TO 3 DO e[i] := CAP(s[n - 4 + i]) END;
+  e[4] := 0X;
+  RETURN (e = ".OTF") OR (e = ".TTF")
+END IsOpenType;
+
+(* ReadOpenType: f, the font of face, from the OpenType or TrueType
+   font file fp, file fnum, named at pos, as ReadCharMetrics and
+   ReadKernPairs would read an AFM file that fontforge writes from it
+   (PLAN.md, Phase 14.3.2 and 14.3.4, which give the rules); and the
+   header values that FontRead reads from an AFM file *)
+PROCEDURE ReadOpenType(f: AfmFont; face: N.Word; fontName: Node;
+    fp: LoutIO.File; fnum: INTEGER; pos: D.Pos; VAR xh2, underPos,
+    underThick: INTEGER; VAR bbox: ARRAY OF INTEGER;
+    VAR fixedPitch: BOOLEAN);
+  VAR d, e: OT.Bytes; len, n, g, k, i: LONGINT; ot: OT.Font; o: OpenFont;
+    why: ARRAY 128 OF CHAR; name, psName: LS.String; c, c2: INTEGER;
+    x0, y0, x1, y1: LONGREAL; m: Metrics; wx, llx, ury, urx, xh: INTEGER;
+    metrics, warned, ok: BOOLEAN;
+    l: OT.Ligature; kcTop, ksTop, pos2: INTEGER;
+    ch: ARRAY maxChars OF LONGINT;
+
+  (* the code of glyph g, -1 if none *)
+  PROCEDURE Code(g: LONGINT): INTEGER;
+    VAR c: INTEGER;
+  BEGIN
+    IF g <= 0 THEN RETURN -1 END;
+    FOR c := 1 TO maxChars - 1 DO
+      IF o.gid[c] = g THEN RETURN c END
+    END;
+    RETURN -1
+  END Code;
+
+  (* v font units in thousandths of an em, the nearest *)
+  PROCEDURE Th(v: LONGREAL): INTEGER;
+  BEGIN RETURN SHORT(OT.ThousandthsReal(ot, v, 0))
+  END Th;
+
+  (* the top of the glyph that cmap gives Unicode u, in thousandths,
+     or -1 if none *)
+  PROCEDURE Top(u: LONGINT): INTEGER;
+    VAR g: LONGINT;
+  BEGIN
+    g := OT.Lookup(ot, u);
+    IF (g > 0) & OT.Box(ot, g, x0, y0, x1, y1) THEN RETURN Th(y1) END;
+    RETURN -1
+  END Top;
+
+  (* ksize the kern of c then c2, as ReadKernPairs enters a pair, the
+     first characters' pairs together *)
+  PROCEDURE AddKern(c, c2, ksize: INTEGER);
+    VAR j: INTEGER;
+  BEGIN
+    IF f.kerns.kt[c] = 0 THEN
+      f.kerns.kt[c] := kcTop;
+      Put(f.kerns.kc, kcTop, 0); Put(f.kerns.kv, kcTop, 0);
+      INC(kcTop)
+    END;
+    pos2 := 1;
+    WHILE (pos2 < ksTop) & (f.ks[pos2] # ksize) DO INC(pos2) END;
+    IF pos2 = ksTop THEN Put(f.ks, pos2, ksize); INC(ksTop) END;
+    Put(f.kerns.kc, kcTop, 0); Put(f.kerns.kv, kcTop, 0);
+    j := kcTop - 1;
+    WHILE (j >= f.kerns.kt[c]) & (f.kerns.kc[j] < c2) DO
+      f.kerns.kc[j + 1] := f.kerns.kc[j];
+      f.kerns.kv[j + 1] := f.kerns.kv[j];
+      DEC(j)
+    END;
+    f.kerns.kc[j + 1] := c2; f.kerns.kv[j + 1] := pos2;
+    INC(kcTop)
+  END AddKern;
+
+BEGIN
+  (* the whole file, which the back ends embed from later *)
+  NEW(d, 65536); len := 0;
+  LOOP
+    IF len + 65536 > LEN(d^) THEN
+      NEW(e, 2 * LEN(d^));
+      FOR i := 0 TO len - 1 DO e[i] := d[i] END;
+      d := e
+    END;
+    n := LoutIO.Read(fp, d^, len, 65536);
+    IF n <= 0 THEN EXIT END;
+    INC(len, n)
+  END;
+  IF LoutIO.Close(fp) THEN END;
+  IF ~OT.Open(d, len, ot, why) THEN
+    name := F.FileName(fnum);
+    D.Begin(37, 71, "cannot read font file %s: %s", D.fatal, pos);
+    D.S(name^); D.S(why); D.End
+  END;
+
+  (* the name, as FontName's *)
+  psName := Text(fontName);
+  IF (ot.psName # "") & ~LS.Equal(ot.psName, psName^) THEN
+    D.Begin(37, 31, "FontName in font file (%s) and %s (%s) disagree",
+      D.warn, pos);
+    D.S(ot.psName); D.S(K.fontdef); D.S(psName^); D.End
+  END;
+
+  (* the header: post's underline is its top, an AFM file's its middle;
+     the x-height and cap height are OS/2's, else the tops of x and H *)
+  underPos := Th(ot.underlinePosition - ot.underlineThickness / 2);
+  underThick := Th(ot.underlineThickness);
+  IF ot.xHeight > 0 THEN xh := Th(ot.xHeight) ELSE xh := Top(78H) END;
+  IF xh < 0 THEN xh := defaultXHeight END;
+  xh2 := Quot(xh, 2);
+  bbox[0] := SHORT(OT.Thousandths(ot, ot.xMin, -1));
+  bbox[1] := SHORT(OT.Thousandths(ot, ot.yMin, -1));
+  bbox[2] := SHORT(OT.Thousandths(ot, ot.xMax, 1));
+  bbox[3] := SHORT(OT.Thousandths(ot, ot.yMax, 1));
+  fixedPitch := ot.isFixedPitch;
+  f.desc.italicAngle := ot.italicAngle;
+  f.desc.ascent := Th(ot.ascender); f.desc.descent := Th(ot.descender);
+  IF ot.capHeight > 0 THEN f.desc.capHeight := Th(ot.capHeight)
+  ELSE f.desc.capHeight := Top(48H)
+  END;
+  IF f.desc.capHeight < 0 THEN f.desc.capHeight := f.desc.ascent END;
+  IF ot.weightClass >= 600 THEN f.desc.stemV := 140
+  ELSE f.desc.stemV := 80
+  END;
+  f.desc.symbolic := FALSE;
+
+  (* each code's glyph: by the code's name, if the code is the first
+     with that name, as CharEncoding gives it, and the first with that
+     glyph, as an AFM file names each glyph once *)
+  NEW(o); o.font := ot; o.gid[0] := 0;
+  FOR c := 1 TO maxChars - 1 DO
+    o.gid[c] := 0;
+    IF face.fontMapping # 0 THEN
+      name := Maps.CharName(face.fontMapping, CHR(c));
+      IF ~LS.Equal(name^, ".notdef")
+          & (Maps.CharEncoding(name^, face.fontMapping) = CHR(c)) THEN
+        g := OT.GlyphByName(ot, name^);
+        IF Code(g) < 0 THEN o.gid[c] := g END
+      END
+    END
+  END;
+  f.open := o;
+
+  (* the metrics, as ReadCharMetrics finds them *)
+  metrics := C.backEnd # C.plain; warned := FALSE;
+  FOR c := 1 TO maxChars - 1 DO
+    g := o.gid[c];
+    IF g > 0 THEN
+      f.lig[c] := 0;
+      IF metrics THEN
+        wx := SHORT(OT.Thousandths(ot, OT.Advance(ot, g), 0));
+        IF OT.Box(ot, g, x0, y0, x1, y1) THEN
+          llx := SHORT(OT.ThousandthsReal(ot, x0, -1));
+          m.down := SHORT(OT.ThousandthsReal(ot, y0, -1)) - xh2;
+          urx := SHORT(OT.ThousandthsReal(ot, x1, 1));
+          ury := SHORT(OT.ThousandthsReal(ot, y1, 1))
+        ELSE
+          IF ~warned THEN
+            name := F.FileName(fnum); OT.GlyphName(ot, g, why);
+            D.Begin(37, 72,
+              "glyph %s in font file %s cannot be read, so has no ink",
+              D.warn, pos);
+            D.S(why); D.S(name^); D.End;
+            warned := TRUE
+          END;
+          llx := 0; m.down := -xh2; urx := 0; ury := 0
+        END;
+        m.left := llx; m.right := wx; m.up := ury - xh2;
+        IF (urx = 0) OR (wx = 0) OR fixedPitch THEN m.lastAdjust := 0
+        ELSE m.lastAdjust := urx - wx
+        END
+      ELSE
+        m.left := 0; m.down := -Quot(C.plainCharHeight, 2);
+        m.right := C.plainCharWidth; m.up := Quot(C.plainCharHeight, 2);
+        m.lastAdjust := 0
+      END;
+      f.metrics[c] := m
+    END
+  END;
+  IF ~metrics THEN RETURN END;
+
+  (* liga's ligatures whose glyphs all have codes, each code's lists
+     together, as ReadCharMetrics enters an AFM line's L entries *)
+  FOR c := 1 TO maxChars - 1 DO
+    IF o.gid[c] > 0 THEN
+      l := OT.Ligatures(ot);
+      WHILE l # NIL DO
+        IF (l.c[0] = o.gid[c]) & (Code(l.lig) > 0) THEN
+          ok := TRUE;
+          FOR k := 1 TO l.n - 1 DO
+            ch[k] := Code(l.c[k]); ok := ok & (ch[k] > 0)
+          END;
+          IF ok THEN
+            IF f.lig[c] = 0 THEN f.lig[c] := f.ligTop - maxChars END;
+            AppendLig(f, c);
+            FOR k := 1 TO l.n - 1 DO AppendLig(f, SHORT(ch[k])) END;
+            AppendLig(f, Code(l.lig)); AppendLig(f, 0);
+            IF f.ligTop > maxLigTop THEN
+              name := F.FileName(fnum);
+              D.Begin(37, 73, "too many ligatures in font file %s",
+                D.fatal, pos);
+              D.S(name^); D.End
+            END
+          END
+        END;
+        l := l.next
+      END;
+      IF f.lig[c] > 1 THEN AppendLig(f, 0) END  (* ends its lists *)
+    END
+  END;
+
+  (* the kern pairs of glyphs with codes, if kerning *)
+  IF C.kern THEN
+    kcTop := 1; ksTop := 1;
+    f.kerns.kc := NIL; f.kerns.kv := NIL; f.ks := NIL;
+    Put(f.kerns.kc, 0, 0); Put(f.kerns.kv, 0, 0); Put(f.ks, 0, 0);
+    FOR c := 1 TO maxChars - 1 DO
+      IF o.gid[c] > 0 THEN
+        FOR c2 := 1 TO maxChars - 1 DO
+          IF o.gid[c2] > 0 THEN
+            k := OT.Thousandths(ot, OT.Kern(ot, o.gid[c], o.gid[c2]), 0);
+            IF k # 0 THEN AddKern(c, c2, SHORT(k)) END
+          END
+        END
+      END
+    END;
+    f.ks[0] := ksTop
+  END
+END ReadOpenType;
 
 (* FontRead(family_name, face_name, err): the face named by familyName
    and faceName, read from the font databases with its first size; NIL
@@ -971,172 +1230,183 @@ BEGIN
   fnum := F.DefineFile(t^, "", afmPos, F.fontFile, F.fontPath);
   fp := F.OpenFile(fnum, FALSE, FALSE);
   IF fp = NIL THEN FileError(23, "cannot open font file %s", afmPos, fnum) END;
-  LS.Clear(command);
-  at := 0;
-  IF ~LoutIO.ReadLine(fp, b) OR ~Token(b.s^, at, command)
-      OR ~LS.Equal(command.s^, "StartFontMetrics") THEN
-    FileError(24, "font file %s does not begin with StartFontMetrics",
-      afmPos, fnum)
-  END;
-
-  f := NewAfmFont();
-  xhFound := FALSE; upFound := FALSE; utFound := FALSE;
-  xh2 := 0; underThick := 0; underPos := 0;
-  flXh := 0; flUnderPos := 0; flUnderThick := 0;
-  fontNameFound := FALSE; bboxFound := FALSE; fixedPitch := FALSE;
-  lnum := 1;
-  FOR n := 0 TO 3 DO bbox[n] := 0 END;
-  ended := FALSE;
-  f.desc.italicAngle := 0; f.desc.symbolic := FALSE;
-  ascFound := FALSE; descFound := FALSE; capFound := FALSE;
-  stemFound := FALSE; bold := FALSE;
-  LOOP
-    IF ~LoutIO.ReadLine(fp, b) THEN EXIT END;
-    line := b.s;
-    IF (line[0] = "E") & LS.Equal(line^, "EndFontMetrics") THEN
-      ended := TRUE; EXIT
+  IF IsOpenType(t^) THEN
+    IF extra # NIL THEN
+      N.GetPos(extra, p);
+      D.Begin(37, 74, "%s cannot be given with font file %s", D.fatal, p);
+      D.S("@ExtraMetrics"); D.S(t^); D.End
     END;
-    INC(lnum);
+    f := NewAfmFont();
+    ReadOpenType(f, facew, fontName, fp, fnum, afmPos, xh2, underPos,
+      underThick, bbox, fixedPitch)
+  ELSE
+    LS.Clear(command);
     at := 0;
-    IF Token(line^, at, command) THEN
-      IF LS.Equal(command.s^, "UnderlinePosition") THEN
-        IF upFound THEN
-          D.Begin(37, 26, "UnderlinePosition found twice in font file (line %d)",
-            D.fatal, afmPos);
-          D.I(lnum); D.End
-        END;
-        at := 0;
-        IF Literal(line^, at, "UnderlinePosition ")
-          & Real(line^, at, flUnderPos) THEN END;
-        underPos := Libc.Int(flUnderPos);
-        upFound := TRUE
-      ELSIF LS.Equal(command.s^, "UnderlineThickness") THEN
-        IF utFound THEN
-          D.Begin(37, 27, "UnderlineThickness found twice in font file (line %d)",
-            D.fatal, afmPos);
-          D.I(lnum); D.End
-        END;
-        at := 0;
-        IF Literal(line^, at, "UnderlineThickness ")
-          & Real(line^, at, flUnderThick) THEN END;
-        underThick := Libc.Int(flUnderThick);
-        utFound := TRUE
-      ELSIF LS.Equal(command.s^, "XHeight") THEN
-        IF xhFound THEN
-          D.Begin(37, 28, "XHeight found twice in font file (line %d)",
-            D.fatal, afmPos);
-          D.I(lnum); D.End
-        END;
-        at := 0;
-        IF Literal(line^, at, "XHeight ") & Real(line^, at, flXh) THEN END;
-        xh2 := Libc.Int(flXh / 2);
-        xhFound := TRUE
-      ELSIF LS.Equal(command.s^, "FontName") THEN
-        IF fontNameFound THEN
-          LineError(29, "FontName found twice in font file %s (line %d)",
-            D.fatal, afmPos, fnum, lnum)
-        END;
-        at := 0;
-        IF Literal(line^, at, "FontName ") & Token(line^, at, command) THEN END;
-        IF command.s[0] = 0X THEN
-          LineError(30, "FontName empty in font file %s (line %d)",
-            D.fatal, afmPos, fnum, lnum)
-        END;
-        psName := Text(fontName);
-        IF ~LS.Equal(command.s^, psName^) THEN
-          D.Begin(37, 31, "FontName in font file (%s) and %s (%s) disagree",
-            D.warn, afmPos);
-          D.S(command.s^); D.S(K.fontdef); D.S(psName^); D.End
-        END;
-        fontNameFound := TRUE
-      ELSIF LS.Equal(command.s^, "FontBBox") THEN
-        IF bboxFound THEN
-          LineError(69, "FontBBox found twice in font file %s (line %d)",
-            D.fatal, afmPos, fnum, lnum)
-        END;
-        at := 0; n := 0;
-        IF Literal(line^, at, "FontBBox ") THEN
-          WHILE (n < 4) & Int(line^, at, v) DO bbox[n] := v; INC(n) END
-        END;
-        IF n # 4 THEN
-          LineError(70, "FontBBox format error in font file %s (line %d)",
-            D.fatal, afmPos, fnum, lnum)
-        END;
-        bboxFound := TRUE
-      ELSIF LS.Equal(command.s^, "IsFixedPitch") THEN
-        at := 0;
-        IF Literal(line^, at, "IsFixedPitch ") & Token(line^, at, command) THEN
-        END;
-        IF LS.Equal(command.s^, "true") THEN fixedPitch := TRUE END
-      (* the descriptor's values, which the C does not read: bad ones
-         are ignored, as a missing one is *)
-      ELSIF LS.Equal(command.s^, "ItalicAngle") THEN
-        at := 0;
-        IF Literal(line^, at, "ItalicAngle ") & Real(line^, at, rv) THEN
-          f.desc.italicAngle := rv
+    IF ~LoutIO.ReadLine(fp, b) OR ~Token(b.s^, at, command)
+        OR ~LS.Equal(command.s^, "StartFontMetrics") THEN
+      FileError(24, "font file %s does not begin with StartFontMetrics",
+        afmPos, fnum)
+    END;
+
+    f := NewAfmFont();
+    xhFound := FALSE; upFound := FALSE; utFound := FALSE;
+    xh2 := 0; underThick := 0; underPos := 0;
+    flXh := 0; flUnderPos := 0; flUnderThick := 0;
+    fontNameFound := FALSE; bboxFound := FALSE; fixedPitch := FALSE;
+    lnum := 1;
+    FOR n := 0 TO 3 DO bbox[n] := 0 END;
+    ended := FALSE;
+    f.desc.italicAngle := 0; f.desc.symbolic := FALSE;
+    ascFound := FALSE; descFound := FALSE; capFound := FALSE;
+    stemFound := FALSE; bold := FALSE;
+    LOOP
+      IF ~LoutIO.ReadLine(fp, b) THEN EXIT END;
+      line := b.s;
+      IF (line[0] = "E") & LS.Equal(line^, "EndFontMetrics") THEN
+        ended := TRUE; EXIT
+      END;
+      INC(lnum);
+      at := 0;
+      IF Token(line^, at, command) THEN
+        IF LS.Equal(command.s^, "UnderlinePosition") THEN
+          IF upFound THEN
+            D.Begin(37, 26, "UnderlinePosition found twice in font file (line %d)",
+              D.fatal, afmPos);
+            D.I(lnum); D.End
+          END;
+          at := 0;
+          IF Literal(line^, at, "UnderlinePosition ")
+            & Real(line^, at, flUnderPos) THEN END;
+          underPos := Libc.Int(flUnderPos);
+          upFound := TRUE
+        ELSIF LS.Equal(command.s^, "UnderlineThickness") THEN
+          IF utFound THEN
+            D.Begin(37, 27, "UnderlineThickness found twice in font file (line %d)",
+              D.fatal, afmPos);
+            D.I(lnum); D.End
+          END;
+          at := 0;
+          IF Literal(line^, at, "UnderlineThickness ")
+            & Real(line^, at, flUnderThick) THEN END;
+          underThick := Libc.Int(flUnderThick);
+          utFound := TRUE
+        ELSIF LS.Equal(command.s^, "XHeight") THEN
+          IF xhFound THEN
+            D.Begin(37, 28, "XHeight found twice in font file (line %d)",
+              D.fatal, afmPos);
+            D.I(lnum); D.End
+          END;
+          at := 0;
+          IF Literal(line^, at, "XHeight ") & Real(line^, at, flXh) THEN END;
+          xh2 := Libc.Int(flXh / 2);
+          xhFound := TRUE
+        ELSIF LS.Equal(command.s^, "FontName") THEN
+          IF fontNameFound THEN
+            LineError(29, "FontName found twice in font file %s (line %d)",
+              D.fatal, afmPos, fnum, lnum)
+          END;
+          at := 0;
+          IF Literal(line^, at, "FontName ") & Token(line^, at, command) THEN END;
+          IF command.s[0] = 0X THEN
+            LineError(30, "FontName empty in font file %s (line %d)",
+              D.fatal, afmPos, fnum, lnum)
+          END;
+          psName := Text(fontName);
+          IF ~LS.Equal(command.s^, psName^) THEN
+            D.Begin(37, 31, "FontName in font file (%s) and %s (%s) disagree",
+              D.warn, afmPos);
+            D.S(command.s^); D.S(K.fontdef); D.S(psName^); D.End
+          END;
+          fontNameFound := TRUE
+        ELSIF LS.Equal(command.s^, "FontBBox") THEN
+          IF bboxFound THEN
+            LineError(69, "FontBBox found twice in font file %s (line %d)",
+              D.fatal, afmPos, fnum, lnum)
+          END;
+          at := 0; n := 0;
+          IF Literal(line^, at, "FontBBox ") THEN
+            WHILE (n < 4) & Int(line^, at, v) DO bbox[n] := v; INC(n) END
+          END;
+          IF n # 4 THEN
+            LineError(70, "FontBBox format error in font file %s (line %d)",
+              D.fatal, afmPos, fnum, lnum)
+          END;
+          bboxFound := TRUE
+        ELSIF LS.Equal(command.s^, "IsFixedPitch") THEN
+          at := 0;
+          IF Literal(line^, at, "IsFixedPitch ") & Token(line^, at, command) THEN
+          END;
+          IF LS.Equal(command.s^, "true") THEN fixedPitch := TRUE END
+        (* the descriptor's values, which the C does not read: bad ones
+           are ignored, as a missing one is *)
+        ELSIF LS.Equal(command.s^, "ItalicAngle") THEN
+          at := 0;
+          IF Literal(line^, at, "ItalicAngle ") & Real(line^, at, rv) THEN
+            f.desc.italicAngle := rv
+          END
+        ELSIF LS.Equal(command.s^, "Ascender") THEN
+          at := 0;
+          IF Literal(line^, at, "Ascender ") & Real(line^, at, rv) THEN
+            f.desc.ascent := Libc.Int(rv); ascFound := TRUE
+          END
+        ELSIF LS.Equal(command.s^, "Descender") THEN
+          at := 0;
+          IF Literal(line^, at, "Descender ") & Real(line^, at, rv) THEN
+            f.desc.descent := Libc.Int(rv); descFound := TRUE
+          END
+        ELSIF LS.Equal(command.s^, "CapHeight") THEN
+          at := 0;
+          IF Literal(line^, at, "CapHeight ") & Real(line^, at, rv) THEN
+            f.desc.capHeight := Libc.Int(rv); capFound := TRUE
+          END
+        ELSIF LS.Equal(command.s^, "StdVW") THEN
+          at := 0;
+          IF Literal(line^, at, "StdVW ") & Real(line^, at, rv) THEN
+            f.desc.stemV := Libc.Int(rv); stemFound := TRUE
+          END
+        ELSIF LS.Equal(command.s^, "Weight") THEN
+          at := 0;
+          IF Literal(line^, at, "Weight ") & Token(line^, at, command) THEN
+            bold := LS.Equal(command.s^, "Bold") OR LS.Equal(command.s^, "Black")
+              OR LS.Equal(command.s^, "Heavy") OR LS.Equal(command.s^, "Demi")
+              OR LS.Equal(command.s^, "Semibold") OR LS.Equal(command.s^, "SemiBold")
+              OR LS.Equal(command.s^, "Demibold") OR LS.Equal(command.s^, "DemiBold")
+              OR LS.Equal(command.s^, "Ultra")
+          END
+        ELSIF LS.Equal(command.s^, "EncodingScheme") THEN
+          (* a font with its own glyphs, such as Symbol, is symbolic *)
+          at := 0;
+          IF Literal(line^, at, "EncodingScheme ") & Token(line^, at, command) THEN
+            f.desc.symbolic := LS.Equal(command.s^, "FontSpecific")
+          END
+        ELSIF LS.Equal(command.s^, "StartCharMetrics") THEN
+          IF ~fontNameFound THEN
+            FileError(32, "FontName missing in file %s", afmPos, fnum)
+          END;
+          IF ~xhFound THEN xh2 := defaultXHeight DIV 2 END;
+          ReadCharMetrics(f, facew, fixedPitch, xh2, fnum, lnum, fp, afmPos)
+        ELSIF metrics & C.kern & LS.Equal(command.s^, "StartKernPairs") THEN
+          ReadKernPairs(f, facew, line^, fnum, lnum, fp, afmPos)
         END
-      ELSIF LS.Equal(command.s^, "Ascender") THEN
-        at := 0;
-        IF Literal(line^, at, "Ascender ") & Real(line^, at, rv) THEN
-          f.desc.ascent := Libc.Int(rv); ascFound := TRUE
-        END
-      ELSIF LS.Equal(command.s^, "Descender") THEN
-        at := 0;
-        IF Literal(line^, at, "Descender ") & Real(line^, at, rv) THEN
-          f.desc.descent := Libc.Int(rv); descFound := TRUE
-        END
-      ELSIF LS.Equal(command.s^, "CapHeight") THEN
-        at := 0;
-        IF Literal(line^, at, "CapHeight ") & Real(line^, at, rv) THEN
-          f.desc.capHeight := Libc.Int(rv); capFound := TRUE
-        END
-      ELSIF LS.Equal(command.s^, "StdVW") THEN
-        at := 0;
-        IF Literal(line^, at, "StdVW ") & Real(line^, at, rv) THEN
-          f.desc.stemV := Libc.Int(rv); stemFound := TRUE
-        END
-      ELSIF LS.Equal(command.s^, "Weight") THEN
-        at := 0;
-        IF Literal(line^, at, "Weight ") & Token(line^, at, command) THEN
-          bold := LS.Equal(command.s^, "Bold") OR LS.Equal(command.s^, "Black")
-            OR LS.Equal(command.s^, "Heavy") OR LS.Equal(command.s^, "Demi")
-            OR LS.Equal(command.s^, "Semibold") OR LS.Equal(command.s^, "SemiBold")
-            OR LS.Equal(command.s^, "Demibold") OR LS.Equal(command.s^, "DemiBold")
-            OR LS.Equal(command.s^, "Ultra")
-        END
-      ELSIF LS.Equal(command.s^, "EncodingScheme") THEN
-        (* a font with its own glyphs, such as Symbol, is symbolic *)
-        at := 0;
-        IF Literal(line^, at, "EncodingScheme ") & Token(line^, at, command) THEN
-          f.desc.symbolic := LS.Equal(command.s^, "FontSpecific")
-        END
-      ELSIF LS.Equal(command.s^, "StartCharMetrics") THEN
-        IF ~fontNameFound THEN
-          FileError(32, "FontName missing in file %s", afmPos, fnum)
-        END;
-        IF ~xhFound THEN xh2 := defaultXHeight DIV 2 END;
-        ReadCharMetrics(f, facew, fixedPitch, xh2, fnum, lnum, fp, afmPos)
-      ELSIF metrics & C.kern & LS.Equal(command.s^, "StartKernPairs") THEN
-        ReadKernPairs(f, facew, line^, fnum, lnum, fp, afmPos)
       END
+    END;
+    IF ~ended THEN
+      FileError(38, "EndFontMetrics missing from font file %s", afmPos, fnum)
+    END;
+    IF LoutIO.Close(fp) THEN END;
+
+    (* the descriptor, finished: a missing ascender, descender or cap
+       height from the bounding box, and a missing StdVW, which half the
+       AFM files lack, guessed from the weight as other PDF writers do *)
+    IF ~ascFound THEN f.desc.ascent := bbox[3] END;
+    IF ~descFound THEN f.desc.descent := bbox[1] END;
+    IF ~capFound THEN f.desc.capHeight := f.desc.ascent END;
+    IF ~stemFound THEN
+      IF bold THEN f.desc.stemV := 140 ELSE f.desc.stemV := 80 END
     END
   END;
-  IF ~ended THEN
-    FileError(38, "EndFontMetrics missing from font file %s", afmPos, fnum)
-  END;
-  IF LoutIO.Close(fp) THEN END;
-
-  (* the descriptor, finished: a missing ascender, descender or cap
-     height from the bounding box, and a missing StdVW, which half the
-     AFM files lack, guessed from the weight as other PDF writers do *)
   FOR n := 0 TO 3 DO f.desc.bbox[n] := bbox[n] END;
   f.desc.fixedPitch := fixedPitch;
-  IF ~ascFound THEN f.desc.ascent := bbox[3] END;
-  IF ~descFound THEN f.desc.descent := bbox[1] END;
-  IF ~capFound THEN f.desc.capHeight := f.desc.ascent END;
-  IF ~stemFound THEN
-    IF bold THEN f.desc.stemV := 140 ELSE f.desc.stemV := 80 END
-  END;
 
   (* the first size, finished *)
   IF metrics THEN
@@ -1740,9 +2010,10 @@ BEGIN
   w.fontPage := currPage
 END PageUsed;
 
-(* FontNeeded(fp): the DSC comment of the fonts the document needs;
-   TRUE if there are none *)
-PROCEDURE Needed*(fp: LoutIO.File): BOOLEAN;
+(* FontNeeded(fp): the DSC comment of the fonts the document needs,
+   but those supplied says the back end supplies (PLAN.md, Phase
+   14.3.7), if it is not NIL; TRUE if there are none *)
+PROCEDURE Needed*(fp: LoutIO.File; supplied: SuppliedProc): BOOLEAN;
   VAR firstNeed: BOOLEAN; link, flink, family, face, y: Node; t: LS.String;
 BEGIN
   firstNeed := TRUE;
@@ -1752,17 +2023,38 @@ BEGIN
     flink := L.Down(family);
     WHILE flink # family DO
       face := L.Child(flink); y := L.Child(L.Down(face)); t := Text(y);
-      IF firstNeed THEN LoutIO.String(fp, "%%DocumentNeededResources:")
-      ELSE LoutIO.String(fp, "%%+")
+      IF (supplied = NIL) OR ~supplied(t^) THEN
+        IF firstNeed THEN LoutIO.String(fp, "%%DocumentNeededResources:")
+        ELSE LoutIO.String(fp, "%%+")
+        END;
+        LoutIO.String(fp, " font "); LoutIO.String(fp, t^); LoutIO.Ln(fp);
+        firstNeed := FALSE
       END;
-      LoutIO.String(fp, " font "); LoutIO.String(fp, t^); LoutIO.Ln(fp);
-      firstNeed := FALSE;
       flink := L.NextDown(flink)
     END;
     link := L.NextDown(link)
   END;
   RETURN firstNeed
 END Needed;
+
+(* Each face of every family loaded, in Needed's order, given to p *)
+PROCEDURE EachFace*(p: FaceProc);
+  VAR link, flink, family, face, y, z: Node; t, m: LS.String;
+BEGIN
+  link := L.Down(fontRoot);
+  WHILE link # fontRoot DO
+    family := L.Child(link);
+    flink := L.Down(family);
+    WHILE flink # family DO
+      face := L.Child(flink);
+      y := L.Child(L.Down(face)); t := Text(y);
+      z := L.Child(L.NextDown(L.Down(face))); m := Text(z);
+      p(face(N.Word), t^, m^, fonts[face(N.Word).fontNum]);
+      flink := L.NextDown(flink)
+    END;
+    link := L.NextDown(link)
+  END
+END EachFace;
 
 (* FontGlyphHeight(fnum, chr) *)
 PROCEDURE GlyphHeight*(fnum: INTEGER; ch: CHAR): INTEGER;

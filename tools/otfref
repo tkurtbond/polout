@@ -1,0 +1,63 @@
+#!/bin/sh
+# otfref REFBINDIR CASE
+#
+# Checks a case of OpenType or TrueType fonts (PLAN.md, 14.3.4), whose
+# expected results polout made (tools/mkpolcase), against the
+# reference, which reads only AFM files: each font of the case's fonts
+# file becomes an AFM file of the same base name by tools/mkafm, every
+# @Metrics in the case's .ld files is pointed at it, and the reference
+# runs the case so (tools/runcase). Its standard output and error are
+# compared with the case's out and err, in full, or else from the
+# first page to the trailer, as polout's PostScript holds the fonts
+# themselves, where the reference's do not, and its trailer lists them
+# as supplied, not needed; so PostScript and plain text, not PDF. Needs fontforge. Prints
+# "same", "same pages" or the differences; exits 0 for the first two.
+set -e
+if [ $# -ne 2 ]; then
+  echo "usage: otfref REFBINDIR CASE" >&2
+  exit 2
+fi
+bindir=$1 case=${2%/}
+tools=$(cd "$(dirname "$0")" && pwd)
+[ -f "$case/fonts" ] || { echo "otfref: $case has no fonts file" >&2; exit 2; }
+tmp=$(mktemp -d "${TMPDIR:-/usr/local/sw/tmp}/otfref.XXXXXX")
+trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
+
+# the case again, with AFM files for its fonts
+mkdir "$tmp/case"
+(cd "$case" && for f in *; do
+   case $f in
+     fonts|out|err|status|files|differs|run[0-9]*) ;;
+     *) cp -R "$f" "$tmp/case/" ;;
+   esac
+ done)
+while IFS= read -r f; do
+  "$tools/mkafm" "$tools/../test/fonts/$f" "$tmp/case/${f%.*}.afm" \
+    > /dev/null 2>&1
+done < "$case/fonts"
+for ld in "$tmp/case"/*.ld; do
+  [ -f "$ld" ] || continue
+  sed 's/\(@Metrics *{ *[^ }]*\)\.\(otf\|ttf\|OTF\|TTF\) *}/\1.afm }/' \
+    "$ld" > "$ld.new"
+  mv "$ld.new" "$ld"
+done
+
+"$tools/runcase" "$bindir" ref "$tmp/case" "$tmp/out"
+[ "$(cat "$tmp/out/status")" = "$(cat "$case/status" 2>/dev/null || echo 0)" ] ||
+  echo "otfref: $case: status $(cat "$tmp/out/status")"
+touch "$tmp/empty"
+exp() { if [ -f "$case/$1" ]; then echo "$case/$1"; else echo "$tmp/empty"; fi; }
+pages() { sed -n '/^%%Page: 1 1$/,/^%%Trailer$/p' "$1"; }
+if cmp -s "$tmp/out/out" "$(exp out)" && cmp -s "$tmp/out/err" "$(exp err)"
+then
+  echo "otfref: $case: same"
+elif cmp -s "$tmp/out/err" "$(exp err)" &&
+     [ -n "$(pages "$tmp/out/out" | head -1)" ] &&
+     [ "$(pages "$tmp/out/out" | cksum)" = "$(pages "$(exp out)" | cksum)" ]
+then
+  echo "otfref: $case: same pages"
+else
+  diff "$tmp/out/err" "$(exp err)" | head -20
+  diff "$tmp/out/out" "$(exp out)" | head -40
+  exit 1
+fi
