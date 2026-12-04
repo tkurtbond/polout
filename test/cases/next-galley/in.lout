@@ -1,0 +1,4 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@Next { 3 x @FootNote { f } }
+@End @Text

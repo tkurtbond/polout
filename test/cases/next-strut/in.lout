@@ -1,0 +1,4 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@Box { { strut } @Font 1 } @Box { { strut } @Font @Next 1 }
+@End @Text

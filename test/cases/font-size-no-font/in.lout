@@ -1,0 +1,3 @@
+@SysInclude { langdefs }
+@SysDatabase @FontDef { fontdefs }
+{ Times Base 12px } @Font { hello }

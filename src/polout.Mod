@@ -21,7 +21,7 @@ MODULE polout;
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
    GNU General Public License for more details (COPYING). *)
 
-IMPORT LoutLibc, LoutDiag, N := LoutNodes, F := LoutFiles,
+IMPORT LoutLibc, LoutIO, LoutDiag, N := LoutNodes, F := LoutFiles,
   S := LoutSymbols, T := LoutTokens, Lex := LoutLex, C := LoutCommand,
   H := LoutHooks, Predef := LoutPredef, P := LoutParser,
   E := LoutEnv, Col := LoutColour, Maps := LoutMaps, Fonts := LoutFonts,
@@ -114,7 +114,11 @@ BEGIN
     END;
     Run(runNum);
     INC(runNum)
-  UNTIL runNum > C.runs
+  UNTIL runNum > C.runs;
+  (* what is still open: the -e file, which lasts all the runs, and the
+     indexes read from their files (-M), which last a run; the C leaves
+     them to exit *)
+  LoutIO.CloseAll
 END Main;
 
 BEGIN

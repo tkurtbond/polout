@@ -294,8 +294,9 @@ BEGIN
 
   | N.incgraphic, N.sincgraphic, N.gapObj, N.closure, N.nullClos,
     N.pageLabel, N.cross, N.forceCross, N.startHvspan, N.startHspan,
-    N.startVspan, N.hspan, N.vspan, N.endHeader, N.clearHeader:
-    (* nothing to increment *)
+    N.startVspan, N.hspan, N.vspan, N.endHeader, N.clearHeader, N.head:
+    (* nothing to increment; a galley (head) is not looked into, where
+       the C fails its assert (upstream bug 79) *)
 
   | N.beginHeader, N.setHeader, N.oneCol, N.oneRow, N.wide, N.high,
     N.hshift, N.vshift, N.hcontract, N.vcontract, N.hlimited, N.vlimited,

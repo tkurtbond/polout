@@ -1,0 +1,18 @@
+@SysInclude { doc }
+def @Which
+{
+  @BackEnd @Case {
+    { PDF else } @Yield { else-first }
+    PlainText @Yield { plaintext }
+  }
+}
+def @Pick right x
+{
+  x @Case {
+    { b else } @Yield { else-first }
+    c @Yield { c }
+  }
+}
+@Doc @Text @Begin
+@Which; {@Pick c}.
+@End @Text

@@ -477,6 +477,12 @@ PROCEDURE TrieRead(lnum: INTEGER; VAR ok: BOOLEAN): Trie;
     state, j: INTEGER; hline, bpos, limit, v, i: LONGINT; prev: CHAR;
     name, fn: LS.String; b: LS.Buffer;
 
+  (* Closes the unpacked file after a warning that gives up on it,
+     which the C leaves open (upstream bug 78) *)
+  PROCEDURE Drop(f: LoutIO.File);
+  BEGIN IF LoutIO.Close(f) THEN END
+  END Drop;
+
   PROCEDURE TooLarge(num: INTEGER);
   BEGIN
     D.Begin(36, num, "hyphenation file %s%s is too large (at line %d)",
@@ -568,7 +574,7 @@ BEGIN
             END;
             LS.Char(key, "."); LS.Char(value, prev); LS.Char(value, "8");
             IF ~TrieInsert(key, value, t, fname.text^, hline) THEN
-              TooLarge(11); ok := FALSE; RETURN NIL
+              TooLarge(11); Drop(uf); ok := FALSE; RETURN NIL
             END
           END
         | lengthLimitState:
@@ -578,7 +584,7 @@ BEGIN
             D.Begin(36, 20, "bad LengthLimit in hyphenation file %s%s (line %d)",
               D.warn, fname.pos);
             D.S(fname.text^); D.S(C.hyphSuffix); D.I(hline); D.End;
-            ok := FALSE; RETURN NIL
+            Drop(uf); ok := FALSE; RETURN NIL
           END
         | patternsState:
           (* each letter's rating, the digit before it, 0 if none *)
@@ -593,7 +599,7 @@ BEGIN
           LS.Char(value, prev);
           IF (limit = 0) OR (j <= limit) THEN
             IF ~TrieInsert(key, value, t, fname.text^, hline) THEN
-              TooLarge(12); ok := FALSE; RETURN NIL
+              TooLarge(12); Drop(uf); ok := FALSE; RETURN NIL
             END
           END
         END

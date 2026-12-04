@@ -1,0 +1,38 @@
+00 @VERSION@ database index file
+00symbol 1 @BasicSetup @DocumentSetup @TheoremCounterMarker
+00symbol 10 @BasicSetup @DocumentSetup @FigureCounterMarker
+00symbol 11 @BasicSetup @DocumentSetup @TablePrefixMarker
+00symbol 12 @BasicSetup @DocumentSetup @TableCounterMarker
+00symbol 13 @BasicSetup @DocumentSetup @FloaterPrefixMarker
+00symbol 14 @BasicSetup @DocumentSetup @FloaterCounterMarker
+00symbol 15 @BasicSetup @PageMarker
+00symbol 16 @BasicSetup @DocumentSetup @FootNoteCounterMarker
+00symbol 17 @BasicSetup @DocumentSetup @Runner
+00symbol 2 @BasicSetup @DocumentSetup @DefinitionCounterMarker
+00symbol 3 @BasicSetup @DocumentSetup @ClaimCounterMarker
+00symbol 4 @BasicSetup @DocumentSetup @PropositionCounterMarker
+00symbol 5 @BasicSetup @DocumentSetup @LemmaCounterMarker
+00symbol 6 @BasicSetup @DocumentSetup @CorollaryCounterMarker
+00symbol 7 @BasicSetup @DocumentSetup @ExampleCounterMarker
+00symbol 8 @BasicSetup @NumDispCounterMarker
+00symbol 9 @BasicSetup @DocumentSetup @FigurePrefixMarker
+1&9.2874.a.lt.1	0	00001	0	1	a.lt
+10&9.3785.a.lt.1	0	00010	1356	102	a.lt
+11&9.4023.a.lt.1	0	00011	1435	109	a.lt
+12&9.4031.a.lt.1	0	00012	1511	116	a.lt
+13&9.4259.a.lt.1	0	00013	1589	123	a.lt
+14&9.4267.a.lt.1	0	00014	1667	130	a.lt
+15&4.1276.a.lt.1	0	00015	1747	137	a.lt
+15&last.page	0	00020	1747	137	a.lt
+16&9.1565.a.lt.1	0	00016	2040	163	a.lt
+17&9.966.a.lt.1	0	00019	2242	182	a.lt
+17&9.966.a.lt.2	0	00017	2121	170	a.lt
+17&9.966.a.lt.3	0	00018	2180	176	a.lt
+2&9.2933.a.lt.1	0	00002	215	17	a.lt
+3&9.2988.a.lt.1	0	00003	360	27	a.lt
+4&9.3043.a.lt.1	0	00004	495	37	a.lt
+5&9.3098.a.lt.1	0	00005	642	47	a.lt
+6&9.3153.a.lt.1	0	00006	777	57	a.lt
+7&9.3208.a.lt.1	0	00007	920	67	a.lt
+8&4.1475.a.lt.1	0	00008	1059	77	a.lt
+9&9.3777.a.lt.1	0	00009	1279	95	a.lt

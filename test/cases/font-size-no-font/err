@@ -1,0 +1,2 @@
+polout file "in.lout":
+    3,14: fatal error: no current font on which to base size change 12px

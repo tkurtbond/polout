@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-12-03: Phases 1 to 12 are done. The research,
+As of 2026-12-03: Phases 1 to 13 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -101,6 +101,17 @@ its bugs, 68 to 77, fixed (75 and 76 as the user chose); 47 new
 cases, 159 in all. The User's Guide now runs to its end, the same
 as the reference's but for the time it prints and fixed bugs, in
 PostScript, plain text and PDF, each run.
+Phase 13, install, valgrind and the BSD hosts, is done (2026-12-03):
+`make install` (with `PREFIX` and `DESTDIR`) and `make uninstall`
+work, and the installed initializing run writes the same `.li` and
+`.lp` files as the build tree's; `make valgrind` runs the unit tests
+and every case under memcheck, with no error, leak or open
+descriptor (polout and poprg2lout close their files before every
+exit, `LoutIO.CloseAll`); upstream bugs 78 and 79 are fixed, and
+every fixed bug that shows has a test, or says why it has none,
+with 9 new cases, 168 in all;
+`docs/user/differences.md` is complete; passing on atla and the six
+BSD hosts.
 Decisions 1–18 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
@@ -177,7 +188,9 @@ into `build/bin`, with poc finding the other modules from their
 imports. Also `make test`, `make lib` (the build tree's library, for
 the cases), `make clean`, `make install`, `make uninstall`, and,
 needing the reference (`REFERENCE`, `REFERENCEZ`), `make compare` and
-`make case NAME=...`; `make valgrind` comes later.
+`make case NAME=...`, and `make valgrind` (the unit tests and the
+cases under memcheck, with leaks and open descriptors checked;
+PLAN.md, "Testing").
 `POC` comes from `PATH`, output goes under `build/`, the makefile has
 `.NOTPARALLEL`, leaves `POC_LIBRARY_PATH` unexported, runs everything
 with `LC_ALL=C` and without `LOUTLIB` or `POLOUTLIB`, and takes

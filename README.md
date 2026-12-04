@@ -8,10 +8,16 @@ databases. Its output matches lout's: PostScript, PDF and plain text.
 Its commands are `polout` and `poprg2lout`, so it can be installed
 beside lout.
 
-**Status:** the plan only. The research is in
-[docs/developer/lout-port.md](docs/developer/lout-port.md), and the
-plan, phase by phase, is in [PLAN.md](PLAN.md). No code has been
-written yet.
+**Status:** the port is done (2026-12-03). polout and poprg2lout
+build and pass their tests on Linux (Fedora, amd64), FreeBSD (amd64,
+arm64), NetBSD and OpenBSD (amd64, i386). Lout's four manuals come
+out of polout the same as out of lout 3.41, in PostScript, plain text
+and PDF and after every run, but for the time and date they print
+and the bugs in lout that polout fixes, listed in
+[docs/user/differences.md](docs/user/differences.md). The research is
+in [docs/developer/lout-port.md](docs/developer/lout-port.md), and
+the plan, phase by phase, is in [PLAN.md](PLAN.md); what comes after
+the port (its Phase 14) begins only by decision.
 
 ## Why
 
@@ -41,12 +47,24 @@ it. polout keeps the files those runs write in lout's formats.
 
 ## Building
 
-Not yet. It will need `poc`, GNU make, and the poc libraries pounix,
-Ropes and podatetime installed in `~/.local/lib/poc`, and zlib for
-compressed PDF. Testing against the original needs lout 3.41 built
-from source (see AGENTS.md).
-ghostscript and poppler-utils are used to check PostScript and PDF
-output.
+It needs `poc` (0.16.0), GNU make, zlib, and the poc libraries
+pounix, Ropes, podatetime and polibz installed for `-OC` in
+`~/.local/lib/poc` (`POCLIBDIR`). Then:
+
+    make                  # build/bin/polout, build/bin/poprg2lout
+    make test             # unit and case tests; needs no lout
+    make install          # into ~/.local/polout (PREFIX), or
+    make install PREFIX=/usr/local DESTDIR=...
+    make uninstall
+
+`make install` installs the programs in `$(PREFIX)/bin` and lout's
+library in `$(PREFIX)/lib/polout`, where the installed polout looks
+for it, and ends with the library's initializing run (`polout -x`).
+`polout -V` says where it looks. `make valgrind` runs the tests under
+valgrind. Testing against the original (`make case`, `make compare`)
+needs lout 3.41 built from source, with and without PDF compression
+(see AGENTS.md); ghostscript, poppler-utils and qpdf are used to
+check PostScript and PDF output.
 
 ## Licence
 

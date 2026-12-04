@@ -1,0 +1,14 @@
+#!/bin/sh
+# vgrun ARGS...: run the program this is named as under valgrind.
+#
+# make valgrind links build/vg/bin/polout and build/vg/bin/poprg2lout
+# to this script and puts that directory first on PATH (tools/runcases),
+# so whatever runs a program by its name (runcase, a filter's sh -c)
+# runs it under valgrind. It runs $VG_BINDIR/<name> with $VG_COMMAND
+# (valgrind and its options), writing the log to
+# $VG_LOGDIR/<case>.<pid>.vg: a case runs in <case>/work (tools/runcase),
+# so <case> is the name of the directory above the current one.
+name=$(basename "$0")
+dir=$(dirname "$(pwd)")
+case=$(basename "$dir")
+exec $VG_COMMAND --log-file="$VG_LOGDIR/$case.%p.vg" "$VG_BINDIR/$name" "$@"

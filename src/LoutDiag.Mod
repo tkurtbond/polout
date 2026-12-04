@@ -331,6 +331,7 @@ BEGIN
   LS.Append(b, text.s^);
   LoutIO.String(Out(), b.s^); LoutIO.Ln(Out());
   IF (kind = fatalWithUsage) & (PrintUsage # NIL) THEN PrintUsage(Out()) END;
+  LoutIO.CloseAll;
   Platform.Exit(1)
 END Fatal;
 

@@ -1,0 +1,4 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+hello
+@End @Text

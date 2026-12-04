@@ -144,8 +144,10 @@ PROCEDURE Message(s: ARRAY OF CHAR);
 BEGIN Header; Append(": "); Append(s)
 END Message;
 
+(* Every way out of poprg2lout, as the C's exit is: its files closed
+   first (LoutIO.CloseAll) *)
 PROCEDURE Exit(code: INTEGER);
-BEGIN Platform.Exit(code)
+BEGIN LoutIO.CloseAll; Platform.Exit(code)
 END Exit;
 
 (* The input *)

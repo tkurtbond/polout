@@ -1,0 +1,12 @@
+@SysInclude { doc }
+def @MyPlace { @Galley }
+def @G into { @MyPlace&&preceding } right x { x }
+@Doc @Text @Begin
+@LP
+before
+@LP
+1.5 @Scale @Box @MyPlace
+@LP
+after
+@G { hello // world // again // more }
+@End @Text

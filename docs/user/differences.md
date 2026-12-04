@@ -13,8 +13,8 @@ difference not listed here is a bug (PLAN.md, decision 2).
   `tclf`) run their filter as `"poprg2lout -r -l<Language>"` where
   upstream's run `"prg2lout -r -l<Language>"`. These 26 command
   words are the only difference between polout's library sources
-  (`data/`) and upstream's. Test: to come with poprg2lout (PLAN.md,
-  Phase 12).
+  (`data/`) and upstream's. Test: the cases `prg-languages` and
+  `prg-options`.
 
 ## Messages
 
@@ -33,13 +33,17 @@ difference not listed here is a bug (PLAN.md, decision 2).
 - **Long text doesn't overrun** (PLAN.md, upstream bug 3). Where lout
   writes a message, a quoted word or an index line's fields into a
   512-byte buffer, a longer one overruns it, with no telling what
-  follows. polout writes all of it. Test: `LoutStringsTest`; cases to
-  come.
+  follows. polout writes all of it. Tests: `LoutStringsTest`, and
+  the case `message-long-word`, where lout crashes.
 - **`-e` with `-r` keeps every run's messages** (PLAN.md, upstream
   bug 8). lout opens the `-e` file again on each run, over itself,
   and loses the last run's messages; polout opens it once, so it
   holds what lout writes to standard error without `-e`. Test: the
   case `runs-error-file`.
+- **`-r` cuts `.lt` from a file's name once** (PLAN.md, upstream bug
+  9). lout cuts it again on every run, so with `-r2` its second run
+  reads `a.lt.lt` as `a` and stops; polout cuts it once, as on the
+  first run, on every run. Test: the case `runs-suffix-twice`.
 - **`-m` with no number says 0** (PLAN.md, upstream bug 10), where
   lout says whatever its stack held. Test: none, since lout's number
   differs from run to run.
@@ -74,10 +78,13 @@ difference not listed here is a bug (PLAN.md, decision 2).
 - **Verbatim lines have no limit** (PLAN.md, upstream bug 16).
   `@Verbatim` and `@RawVerbatim` in lout drop what is past a line's
   512th byte and the line breaks after it; polout keeps them. Test:
-  to come once polout writes output.
-- **`else` among the words of a `@Yield`'s choice is taken as such**
-  (PLAN.md, upstream bug 17). Test: to come once polout writes
-  output.
+  the case `verbatim-long-line`, where lout prints nothing of the
+  block.
+- **`else` among the words of a `@Yield`'s choice is taken as such
+  in a `@BackEnd @Case`** (PLAN.md, upstream bug 17). lout, reading
+  `@BackEnd @Case` ahead of time, does not take `{ PDF else }` as
+  matching every back end, as it does in any other `@Case`; polout
+  does. Test: the case `yield-else-among`.
 
 ## Objects
 
@@ -88,7 +95,15 @@ difference not listed here is a bug (PLAN.md, decision 2).
   Test: `LoutManifestTest`.
 - **`@Next` keeps `@Strut`** (PLAN.md, upstream bug 24). lout's new
   word loses the strut of the word it replaces; polout's keeps it.
-  Test: to come once polout writes output.
+  Test: the case `next-strut`.
+- **`@Next` passes over a galley** (PLAN.md, upstream bug 79), where
+  lout fails an assertion: `@Next { 3 x @FootNote { f } }`. Test: the
+  case `next-galley`.
+- **A bad `@IncludeGraphic` doesn't count toward the expansion limit**
+  (PLAN.md, upstream bug 22). In lout each one deleted (warning 8.37)
+  brings fatal error 8.40, "maximum depth of symbol expansion",
+  nearer, so about 2,000 of them stop it; polout counts none. Test: the
+  case `incgraphic-bad-depth`.
 - **`@Plus` and `@Minus` do not overflow** (PLAN.md, upstream bug
   26). lout's result past an `int`'s range is undefined; polout's is
   exact (`2147483647 @Plus 1` is `2147483648`), and an operand
@@ -126,8 +141,8 @@ difference not listed here is a bug (PLAN.md, decision 2).
   `LoutFontsTest`.
 - **A bad font size with no current font is error 37.48** (PLAN.md,
   upstream bug 35), where lout gives warning 37.47 and takes the size
-  of a font that does not exist. Test: to come once polout writes
-  output.
+  of a font that does not exist, and crashes. Test: the case
+  `font-size-no-font`.
 
 ## Languages and hyphenation
 
@@ -159,8 +174,9 @@ difference not listed here is a bug (PLAN.md, decision 2).
   upstream bug 40). When a size inside `@Scale` changes after it was
   found, lout scales the change by the factor rounded down to a whole
   number, so by 0 for a factor below 1; polout scales it by the
-  factor, as when the size was first found. Test: to come with the
-  galleys (PLAN.md, Phase 8).
+  factor, as when the size was first found. lout, filling a
+  receptacle under `1.5 @Scale`, sets what follows over its last
+  line. Test: the case `scale-galley-size`.
 - **No byte is read from outside a word** (PLAN.md, upstream bugs 42
   to 45, and Phase 6's smaller fixes). Where lout reads the byte
   before an empty word's text, a style that a word does not have, an

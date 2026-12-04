@@ -1,0 +1,29 @@
+#!/bin/sh
+# vgcheck LOGDIR: succeed if every valgrind log in LOGDIR (*.vg, one for
+# each process make valgrind ran under memcheck) is clean, and name each
+# that is not, with why:
+#
+# - "ERROR SUMMARY: 0 errors": no invalid read or write, no use of an
+#   uninitialised value but those poc-gc.supp allows;
+# - no block definitely or indirectly lost;
+# - every still-reachable block poc's collector's or the dynamic
+#   loader's (tools/vg-reachable);
+# - no descriptor left open at exit but those inherited (tools/vg-fds).
+#
+# A log that has no ERROR SUMMARY is a process that did not end
+# normally (killed, or exec'd another program without ending), and
+# fails too.
+if [ $# -ne 1 ]; then echo "usage: vgcheck LOGDIR" >&2; exit 2; fi
+here=$(cd "$(dirname "$0")" && pwd) || exit 2
+n=0; bad=0
+for log in "$1"/*.vg; do
+  [ -f "$log" ] || continue
+  n=$((n + 1)); why=
+  grep -q 'ERROR SUMMARY: 0 errors' "$log" || why="$why errors"
+  grep -Eq '(definitely|indirectly) lost: [1-9]' "$log" && why="$why lost"
+  "$here/vg-reachable" "$log" > /dev/null || why="$why reachable"
+  "$here/vg-fds" "$log" || why="$why fds"
+  if [ -n "$why" ]; then echo "FAIL - $log:$why"; bad=$((bad + 1)); fi
+done
+echo "vgcheck: $n logs, $bad failed"
+[ $n -gt 0 ] && [ $bad -eq 0 ]

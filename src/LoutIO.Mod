@@ -26,11 +26,15 @@ CONST
 TYPE
   File* = POINTER TO FileDesc;
   FileDesc = RECORD
-    s: LoutLibc.Stream
+    s: LoutLibc.Stream;
+    prev, next: File  (* in open, if Open opened it and it is open *)
   END;
 
 VAR
   stdin-, stdout-, stderr-: File;
+  (* The files Open opened that are not closed, for CloseAll: a ring
+     through its own head, so a file is taken out with no search *)
+  open: File;
 
 PROCEDURE Wrap(s: LoutLibc.Stream): File;
   VAR f: File;
@@ -40,11 +44,14 @@ END Wrap;
 
 (* fopen(name, mode), mode "r" or "w" (or "a"): the file, or NIL *)
 PROCEDURE Open*(name, mode: ARRAY OF CHAR): File;
-  VAR s: LoutLibc.Stream;
+  VAR s: LoutLibc.Stream; f: File;
 BEGIN
   s := LoutLibc.Open(name, mode);
   IF s = 0 THEN RETURN NIL END;
-  RETURN Wrap(s)
+  f := Wrap(s);
+  f.next := open.next; f.prev := open;
+  open.next.prev := f; open.next := f;
+  RETURN f
 END Open;
 
 (* Closes f, which can't then be used; FALSE if writing what was left
@@ -52,8 +59,25 @@ END Open;
 PROCEDURE Close*(f: File): BOOLEAN;
   VAR ok: BOOLEAN;
 BEGIN
+  IF f.next # NIL THEN
+    f.prev.next := f.next; f.next.prev := f.prev;
+    f.next := NIL; f.prev := NIL
+  END;
   ok := LoutLibc.Close(f.s); f.s := 0; RETURN ok
 END Close;
+
+(* Closes every file Open opened that is still open, the latest first,
+   as a program ends. C's exit would only flush them, and the C programs
+   leave it at that (lout after a fatal error, prg2lout always); closing
+   writes the same, and leaves no descriptor open for valgrind's
+   --track-fds to report (make valgrind). A failure to write is
+   ignored, as exit ignores it. *)
+PROCEDURE CloseAll*;
+BEGIN
+  WHILE open.next # open DO
+    IF Close(open.next) THEN END
+  END
+END CloseAll;
 
 PROCEDURE Flush*(f: File);
 BEGIN LoutLibc.Flush(f.s)
@@ -132,6 +156,7 @@ BEGIN RETURN LoutLibc.Error(f.s)
 END Error;
 
 BEGIN
+  NEW(open); open.next := open; open.prev := open;
   stdin := Wrap(LoutLibc.Stdin());
   stdout := Wrap(LoutLibc.Stdout());
   stderr := Wrap(LoutLibc.Stderr())

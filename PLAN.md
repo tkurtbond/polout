@@ -498,8 +498,22 @@ and listed here and in AGENTS.md. Bad input never halts.
   polout compresses as it does (decision 8).
 - **Checking pages by eye.** `ps2pdf` and `pdftotext`, or `gs`, render
   both sides when a difference has to be understood.
-- **`make valgrind`** runs the case tests under memcheck with the
-  sibling projects' `poc-gc.supp`.
+- **`make valgrind`** runs the unit tests and the case tests under
+  memcheck, with leaks checked and `--track-fds=yes`, and the
+  sibling projects' suppressions for poc's collector
+  (`test/poc-gc.supp`, from pounix's). The case tests run through
+  `build/vg/bin`, whose `polout` and `poprg2lout` are links to
+  `tools/vgrun`, so that a filter's `sh -c poprg2lout` is checked
+  too; each process writes its own log in `build/vg/logs`
+  (`--child-silent-after-fork`, since `system`'s and the filters'
+  forked shells would write logs of their own). `tools/vgcheck`
+  then passes a log only with no errors, no memory lost, nothing
+  still reachable but the runtime's own (`tools/vg-reachable`, from
+  pounix), and no descriptor open at exit but the three standard
+  ones (`tools/vg-fds`, from pounix). So that last holds, polout
+  and poprg2lout close their files before every exit
+  (`LoutIO.CloseAll`), where the C leaves them to `exit`; the bytes
+  written are the same.
 - **The BSD hosts** run `gmake test` at the end of each phase from
   Phase 4 on (AGENTS.md, "Testing on the BSD hosts").
 
@@ -583,8 +597,9 @@ is raised with the user before it goes here.
      `sscanf`, and each word of the value.
    polout's text grows as needed (`LoutStrings.Buffer`; in the C
    part, fields as long as the line). Tests: `LoutStringsTest`
-   ("QuotedWord past 512 bytes"); the others need a case once
-   polout reads Lout.
+   ("QuotedWord past 512 bytes"), and the case `message-long-word`
+   (differs: a 700-byte symbol name in a message, where the
+   reference crashes); the index lines and option values have none.
 4. **A position's line and column wrap** (found 2026-11-23, reading
    externs.h; fixed in Phase 2). `FILE_POS` keeps the line in 20 bits
    and the column in 12, so line 1,048,576 is reported as line 0 (and
@@ -640,8 +655,8 @@ is raised with the user before it goes here.
    file's name in `argv` itself, and every run reads `argv` again, so
    with `-r3` a file named `a.lt.lt` is `a.lt` on the first run and
    `a` on the second. polout reads the arguments once and cuts a copy.
-   Test: a case with such a file once polout writes output, since a
-   second run needs a first that ends well.
+   Test: `runs-suffix-twice` (differs: `-r2` on `a.lt.lt`, where the
+   reference's second run cannot open `a`).
 10. **Numbers on the command line** (found 2026-11-23, reading z01.c;
     fixed in Phase 2). `-m` with no number prints an uninitialized
     `long` (the reference printed 140395203448272); polout prints 0.
@@ -703,12 +718,15 @@ is raised with the user before it goes here.
     characters** (found 2026-11-23, reading z02.c; fixed in Phase 3).
     `LexScanVerbatim` keeps a line in `MAX_BUFF` bytes and drops what
     is past it with no word, and every newline after it. polout's
-    lines have no limit. Test: a case once polout writes output.
+    lines have no limit. Test: `verbatim-long-line` (differs: the
+    reference prints nothing of the block, and says nothing).
 17. **`check_yield` compares the whole choice with `else`** (found
     2026-11-23, reading z06.c; fixed in Phase 3), where it means the
     word being looked at, so `else` among other words in a `@Yield`'s
-    left parameter is never taken as such. Test: a case once polout
-    writes output (`@Case` is Phase 4's).
+    left parameter is never taken as such. `check_yield` is called
+    only when `OptimizeCase` reads a `@BackEnd @Case`, so only that
+    case differs; any other `@Case` matches `else` in `@Case` itself
+    (z09.c), as polout does. Test: `yield-else-among` (differs).
 18. **An angle in degrees can loop for ever** (found 2026-11-23,
     reading z17.c; fixed in Phase 4). `GetGap` brings a `d` gap into
     -180..180 by taking or adding 360, in `float`, until it is
@@ -752,18 +770,22 @@ is raised with the user before it goes here.
     its count of nested expansions, so each such `@IncludeGraphic`
     brings the fatal error 8.40 ("maximum depth of symbol expansion")
     one nearer. polout returns through the same end as the other
-    cases. Test: a case once polout writes output.
+    cases. Test: `incgraphic-bad-depth` (differs: 2048 bad
+    `@IncludeGraphic`s, where the reference stops with 8.40 after
+    1975).
 23. **`@Next` loops for ever on an index** (found 2026-11-23, reading
     z32.c; fixed in Phase 4). Looking back through a concatenation
     for a number, `Next` skips an index (a cross reference's or a
     galley's left behind by `Manifest`) with `continue`, before
     moving to the previous child, so it looks at the same index for
-    ever. polout moves on. Test: a case once polout writes output.
+    ever. polout moves on. Latent: `@Next`'s object is manifested
+    with `ok` false, so no cross reference's index is put into it
+    (`Insinuate`), and no input tried put one there (2026-12-03).
 24. **`@Next` loses `@Strut`** (found 2026-11-23, reading z32.c;
     fixed in Phase 4). The new word copies each of the old word's
     style fields but `word_strut`, which `MakeWord` leaves off, so a
     strutted number is no longer strutted once incremented. polout
-    copies it. Test: a case once polout writes output.
+    copies it. Test: `next-strut` (differs).
 25. **`@Next` overflows** (found 2026-11-23, reading z32.c, and
     shown with reference 3.41; fixed in Phase 4). The number is read
     with `sscanf`'s `%d` and written with one more: `@Next
@@ -854,7 +876,8 @@ is raised with the user before it goes here.
     font 0, which does not exist, from `finfo[0]`, which was never
     set. polout gives fatal error 37.48 ("no current font on which
     to base size change"), as the C does for a relative size with no
-    font. Test: a case once polout writes output.
+    font. Test: `font-size-no-font` (differs: size `12px`, where the
+    reference crashes).
 36. **Every packed hyphenation file loses a pattern** (found
     2026-11-24, reading z36.c, and shown with reference 3.41).
     `CompressTrie` moves the trie's strings to offset 0, and the
@@ -901,8 +924,9 @@ is raised with the user before it goes here.
     first, so that a factor below 1 makes the adjusted size 0 and any
     other is rounded down to a whole number, where `MinSize` scales
     the same size as `b * bc / SF`. polout scales it as `MinSize`
-    does. Test: to come with the galleys (Phase 8), which adjust
-    sizes after they are found.
+    does. Test: `scale-galley-size` (differs: a galley flowing into a
+    receptacle under `1.5 @Scale`, where the reference sets the next
+    paragraph over the galley's last line).
 41. **Not a bug: `SetNeighbours` moves `link`** (looked at
     2026-12-03, z16.c). The search for the gap before `link` moves
     `link` back over the indexes before it, and the search for the
@@ -1191,6 +1215,20 @@ is raised with the user before it goes here.
     `PRINT_WHOLE_UNQUOTED`, whose `EndEmit` closes as many braces as
     the count says. Latent: no table has a whole unquoted token.
     poprg2lout resets the count for both.
+78. **A bad hyphenation file is left open** (found 2026-12-03, by
+    `make valgrind`'s `--track-fds`). `ReadCompressedTrie` (z36.c)
+    returns after warnings 36.11, 36.12 and 36.20 without closing the
+    unpacked `.lh` file it opened, so each language whose file is bad
+    keeps a descriptor until exit. It shows in no output; polout's
+    `LoutHyph` closes it. Test: `LoutHyphTest` (its `bad.lh`), under
+    `make valgrind`.
+79. **`@Next` fails an assertion on a galley** (found 2026-12-03,
+    looking for bug 23's input). `Next` (z32.c) has no case for a
+    galley (`HEAD`), so `@Next { 3 x @FootNote { f } }` stops with
+    "assert failed in Next: head" on every run. polout passes over a
+    galley as over a closure, and increments the number before it, or
+    once the footnote is numbered, the footnote's number, the last
+    one in the object. Test: `next-galley` (differs).
 
 ## Phase 1: The repository, the harness and the spikes [done]
 
@@ -2214,13 +2252,57 @@ State, 2026-12-03 (poc 0.16.0, atla):
   (155 of 155, 4 skipped: the 3 collation cases and `pdf-compressed`),
   2026-12-03.
 
-## Phase 13: The corpus, the BSD hosts and install
+## Phase 13: The corpus, the BSD hosts and install [done]
 
 - `make install` and `make uninstall`, the installed initializing
   run, and `-V`.
 - `make valgrind` clean.
 - `gmake test` on the six BSD hosts.
 - `docs/user/differences.md` complete, and README's status updated.
+
+Done 2026-12-03, with poc 0.16.0:
+
+- **Install.** `make install PREFIX=<dir>` installs 314 files:
+  the two programs, and the library with the initializing run's 6
+  `.li` and 22 `.lp` files, each the same as the build tree's
+  (`build/lib/polout`). Against the reference's `lout.lib` every one
+  differs, as documented: the `.li` files in their version line and
+  order (bug 1), with the same entries once sorted, and the `.lp`
+  files in bug 36's byte. The installed `polout -V` says its version
+  ("polout Version 0.1.0 (Basser Lout 3.41)") and the installed
+  library's directories. The installed polout, run with a `PATH` of
+  only the installed `bin`, ran `prg-languages` (filters running the
+  installed poprg2lout) to the same output and messages as
+  `build/bin`'s, but for the date and the library's path. With
+  `DESTDIR=<dir> PREFIX=/opt/polout`, everything is staged under
+  `<dir>`, and `-V` names `/opt/polout/lib/polout`. Installing over
+  an installation works and writes the same files. `make uninstall`
+  removes everything it installed, and `PREFIX` itself if empty
+  (under `DESTDIR`, the directories above `PREFIX` stay).
+- **`make valgrind`** ("Testing"): the unit tests and the
+  168 cases under memcheck, every case passing, 222 logs with no
+  error, no memory lost, nothing reachable but the collector's, and
+  no descriptor open at exit. Getting there: fork children wrote
+  logs with no summary (`--child-silent-after-fork`); and polout and
+  poprg2lout left their files open at exit, as the C leaves them to
+  `exit`, so `LoutIO` now keeps the files it opens and `CloseAll`
+  closes them at every exit (fatal errors, poprg2lout's `Exit`, the
+  end of polout's runs); and bug 78. `tools/runcases` looks for
+  zlib-ng's libz in the program `tools/vgrun` runs, so
+  `pdf-compressed` runs under valgrind too.
+- **Cases for the fixed bugs**: every fix that shows in output now
+  has a test or says why it has none. 9 new cases, all `differs`:
+  `message-long-word` (bug 3), `runs-suffix-twice` (9),
+  `verbatim-long-line` (16), `yield-else-among` (17),
+  `incgraphic-bad-depth` (22), `next-strut` (24),
+  `font-size-no-font` (35), `scale-galley-size` (40) and
+  `next-galley` (79, found while looking for an input for bug 23,
+  which is latent). 168 cases in all.
+- **`docs/user/differences.md`** lists every fixed bug that shows,
+  bugs 9, 22 and 79 added, each with its test.
+- **The BSD hosts**: `gmake test` passes on all six (164 of 164
+  cases, 4 skipped: the 3 collation cases and `pdf-compressed`), and
+  on atla (168 of 168), 2026-12-03.
 
 ## Phase 14: After the port
 

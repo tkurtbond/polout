@@ -26,6 +26,14 @@
 # under $(DESTDIR)$(PREFIX) for a package; `make uninstall` removes them.
 # `make clean` removes build/.
 #
+# `make valgrind` runs the unit tests and every case under valgrind's
+# memcheck, with test/poc-gc.supp: the cases through wrappers in
+# $(BUILD)/vg/bin, which tools/runcases runs as it runs build/bin's, so
+# their results are still compared, and a filter's poprg2lout is
+# checked too. Each process writes its own log in $(BUILD)/vg/logs, and
+# tools/vgcheck fails on any error, any block lost, any still-reachable
+# block not the collector's, and any descriptor left open.
+#
 # The library is data/, upstream's lout.lib sources with the packages
 # running poprg2lout (decision 12), installed as upstream's makefile does:
 # include, data, font, maps and hyph copied, locale made empty (decision
@@ -79,7 +87,7 @@ CASES := $(wildcard test/cases/*/args)
 DATA := $(shell find data -type f)
 LIBPARTS := include data font maps hyph
 
-.PHONY: all lib test compare case install uninstall clean FORCE
+.PHONY: all lib test valgrind compare case install uninstall clean FORCE
 .NOTPARALLEL:
 .SECONDEXPANSION:
 
@@ -173,6 +181,30 @@ $(BUILD)/cases.passed: $(PROGRAMS:%=$(BUILD)/bin/%) $(LIB_STAMP) \
 compare: $(PROGRAMS:%=$(BUILD)/bin/%) $(LIB_STAMP)
 	tools/compare $(REFERENCE) $(REFERENCEZ) $(BUILD)/bin $(BUILD)/compare \
 	  test/corpus.txt
+
+VALGRIND ?= valgrind
+VGFLAGS := --child-silent-after-fork=yes --leak-check=full --show-leak-kinds=all --track-fds=yes \
+  --suppressions=$(CURDIR)/test/poc-gc.supp
+
+# The programs in $(BUILD)/vg/bin are links to tools/vgrun, which runs
+# the real one under valgrind, so that whatever runs them (runcase, a
+# filter's sh -c) runs them under it.
+valgrind: $(PROGRAMS:%=$(BUILD)/bin/%) $(LIB_STAMP) \
+  $(TESTS:%=$(BUILD)/test/%.passed)
+	rm -rf $(BUILD)/vg
+	mkdir -p $(BUILD)/vg/bin $(BUILD)/vg/logs
+	for p in $(PROGRAMS); do \
+	  ln -s $(CURDIR)/tools/vgrun $(BUILD)/vg/bin/$$p || exit 1; \
+	done
+	cd $(BUILD)/test && for t in $(TESTS); do \
+	  $(VALGRIND) $(VGFLAGS) --log-file=$(CURDIR)/$(BUILD)/vg/logs/$$t.%p.vg \
+	    ./$$t < /dev/null > $$t.vg.out 2> $$t.vg.err && \
+	  diff -u $(CURDIR)/test/$$t.expected $$t.vg.out || exit 1; \
+	done
+	VG_COMMAND='$(VALGRIND) $(VGFLAGS)' VG_BINDIR=$(CURDIR)/$(BUILD)/bin \
+	  VG_LOGDIR=$(CURDIR)/$(BUILD)/vg/logs \
+	  tools/runcases $(BUILD)/vg/bin $(BUILD)/vg/cases
+	tools/vgcheck $(BUILD)/vg/logs
 
 case:
 	@if [ -z "$(NAME)" ]; then echo "usage: make case NAME=<name>" >&2; exit 2; fi

@@ -46,9 +46,11 @@ collates() {
     LC_ALL=$1 sort | tr '\n' '|')" = "10 a|1 b|aardvark|alpha|beta|Beta|Zebra|" ]
 }
 
-# whether polout's libz is zlib-ng's, as the reference's on atla is
+# whether polout's libz is zlib-ng's, as the reference's on atla is;
+# under make valgrind, BINDIR's polout is tools/vgrun, and the program
+# it runs is in VG_BINDIR
 zlibng() {
-  lib=$(ldd "$bindir/polout" 2>/dev/null | awk '/libz\./ { print $3; exit }')
+  lib=$(ldd "${VG_BINDIR:-$bindir}/polout" 2>/dev/null | awk '/libz\./ { print $3; exit }')
   case $(readlink -f "$lib" 2>/dev/null) in
     *zlib-ng*) return 0 ;;
   esac

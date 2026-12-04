@@ -1,0 +1,16 @@
+@SysInclude { doc }
+def @Ga { @IncludeGraphic { x / y } }
+def @Gb { @Ga @Ga }
+def @Gc { @Gb @Gb }
+def @Gd { @Gc @Gc }
+def @Ge { @Gd @Gd }
+def @Gf { @Ge @Ge }
+def @Gg { @Gf @Gf }
+def @Gh { @Gg @Gg }
+def @Gi { @Gh @Gh }
+def @Gj { @Gi @Gi }
+def @Gk { @Gj @Gj }
+def @Gl { @Gk @Gk }
+@Doc @Text @Begin
+@Gl
+@End @Text
