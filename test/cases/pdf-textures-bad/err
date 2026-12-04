@@ -1,0 +1,3 @@
+polout file "in.lout":
+    4,24: texture not drawn, as PDF cannot (unknown operator setgray)
+    5,52: texture not drawn, as PDF cannot (no metrics of font Helvetica)

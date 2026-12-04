@@ -1,0 +1,7 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP
+Roman @B bold @I italic @BI bolditalic
+{ {Courier Base} @Font fixed text } { {Helvetica Base} @Font sans } { {Symbol Base} @Font abcd }
+{ {Dingbats Base} @Font abcd } caf{@Char eacute} {@Char oe} ffi fl.
+@End @Text

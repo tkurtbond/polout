@@ -16,8 +16,15 @@ and PDF and after every run, but for the time and date they print
 and the bugs in lout that polout fixes, listed in
 [docs/user/differences.md](docs/user/differences.md). The research is
 in [docs/developer/lout-port.md](docs/developer/lout-port.md), and
-the plan, phase by phase, is in [PLAN.md](PLAN.md); what comes after
-the port (its Phase 14) begins only by decision.
+the plan, phase by phase, is in [PLAN.md](PLAN.md).
+
+After the port, polout's PDF does what lout's leaves out (Phase 14.1,
+2026-12-03): `@HMirror` and `@VMirror`, links (`@LinkSource`,
+`@LinkDest`, `@URLLink`, and so the doc packages' cross links), font
+widths and descriptors, JPEG and PNG images through `@IncludeGraphic`,
+and textures, as tiling patterns. PDF still can't take an EPS file,
+or PostScript written in `@Graphic` (the diagram, graph and pie
+packages).
 
 ## Why
 

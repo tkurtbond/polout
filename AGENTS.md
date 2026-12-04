@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-12-03: Phases 1 to 13 are done. The research,
+As of 2026-12-04: Phases 1 to 13 and 14.1 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -112,7 +112,17 @@ every fixed bug that shows has a test, or says why it has none,
 with 9 new cases, 168 in all;
 `docs/user/differences.md` is complete; passing on atla and the six
 BSD hosts.
-Decisions 1–18 are answered.
+Phase 14.1, PDF parity, the native part, is done (2026-12-03): in
+PDF, mirrors, links, font widths and descriptors (every font),
+JPEG and PNG for `@IncludeGraphic` (`LoutPDFImage`, inflating
+through `LoutDeflate`) and textures as tiling patterns
+(`LoutPDFTexture`, a small evaluator of coltex's PostScript), always
+on (decision 19); new warnings 50.5 to 50.9; cases made by polout
+with `make polcase` and marked `differs` (`tools/mkpolcase`), 177 in
+all; the manuals' PDF renders as the reference's, page for page, but
+where polout draws what lout leaves out; passing on atla and the six
+BSD hosts with poc 0.17.0, 2026-12-04.
+Decisions 1–21 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all
@@ -126,6 +136,12 @@ build passes `make test` (63 of 63 cases) on atla and the six hosts,
 2026-12-03. poc 0.16.0 no longer takes `-trap-heap-exhausted`, and it
 refuses a library that another version of poc installed, so each
 library must be installed again when poc changes.
+With poc 0.17.0 (5927bcaa), on all seven since 2026-12-04, pounix,
+argparser, Ropes, podatetime and polibz were installed again on atla
+(by the poc release) and on the six hosts, and polout passes
+`make test` on all seven, 2026-12-04. A library tree copied to a host
+must leave out its build directories (`build`, `poc-build`), whose
+stamps make `install` skip the build.
 
 ## Sibling projects
 
@@ -162,7 +178,7 @@ they already settled:
 | The reference build (atla) | `/usr/local/sw/versions/lout/3.41`: `bin/lout`, `bin/prg2lout`, data in `lout.lib/` (`include`, `data`, `font`, `maps`, `hyph`, `locale`), `lout.man/`, `lout.doc/`. Not on `PATH`; `/usr/bin/lout` is Fedora's, a different build |
 | The compressing reference (atla) | `/usr/local/sw/versions/lout/3.41-zlib/bin`: `lout` and `prg2lout` built with `PDF_COMPRESSION = 1` and linked with the system's `libz.so.1` (zlib-ng-compat), using 3.41's `lout.lib` (PLAN.md, decision 8) |
 | Lout's manuals | `lout.doc/` above: `design/lout-design.pdf` (the design paper), `expert/lout-expert.pdf` (the language), `user/lout-user.pdf` (the packages), `slides/lout-slides.pdf`, each with its Lout source and `outfile.ps`. The installed sources hold the leftovers of runs (`lout.li`, `.ld` files); the corpus uses the upstream tree's pristine `doc/` instead |
-| poc | `/usr/bin/poc` (0.16.0 on atla, 2026-12-03); `~/Repos/Oberon/Peaseblossom/doc/users-guide.md`, `reference-guide.md` |
+| poc | `/usr/bin/poc` (0.17.0 on atla, 2026-12-04); `~/Repos/Oberon/Peaseblossom/doc/users-guide.md`, `reference-guide.md` |
 | Oberon-2 report | `~/Reference/Computer/Languages/Oberon/Oberon2.pdf` |
 
 Both reference programs say they are older than they are: `lout -V`
@@ -186,7 +202,8 @@ says the rest): `make` builds each `src/<program>.Mod` (`polout`,
 `poprg2lout`, lower case; the other modules `Lout...` and `Prg...`)
 into `build/bin`, with poc finding the other modules from their
 imports. Also `make test`, `make lib` (the build tree's library, for
-the cases), `make clean`, `make install`, `make uninstall`, and,
+the cases), `make clean`, `make install`, `make uninstall`,
+`make polcase NAME=...` (a case's expected files made by polout),
 needing the reference (`REFERENCE`, `REFERENCEZ`), `make compare` and
 `make case NAME=...`, and `make valgrind` (the unit tests and the
 cases under memcheck, with leaks and open descriptors checked;
@@ -223,7 +240,10 @@ PLAN.md, "Testing", has the details. In short:
   through `tools/runcases`. It needs no reference and runs on every
   host.
 - `make case NAME=...` makes a case's expected files with the
-  reference (`tools/mkcase`).
+  reference (`tools/mkcase`). `make polcase NAME=...` makes them
+  with polout (`tools/mkpolcase`), for a case whose `differs` file
+  says why the reference can't (a deliberate difference, such as
+  Phase 14.1's PDF); such results are checked by hand first.
 - `make compare` runs polout and the reference over `test/corpus.txt`
   (lout's own manuals in PostScript, plain text and PDF, later the
   packages' examples), each with enough runs that the cross

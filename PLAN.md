@@ -271,6 +271,31 @@ record the answer here with its date.
     without z10. All of z10 is ported, `CrossSequence` and
     `CrossClose` with it; their multi-run cases, which write and read
     `lout.li`, stay in Phase 9.
+19. **PDF extensions and the reference** (decided 2026-12-03, as recommended).
+    Phase 14.1 makes PDF that lout 3.41 cannot. Recommendation: the
+    extensions are always on, with no option to turn them off; each
+    is a deliberate difference under decision 2, listed in
+    `docs/user/differences.md` with its cases; those cases' expected
+    files are made by polout, looked at by hand (rendered, `qpdf
+    --check`), and marked `differs`. Existing PDF cases and the
+    corpus change only where their documents use a new feature (the
+    links of bsf's `@CrossLink` and the font descriptors would touch
+    most of them, so `tools/compare` would compare PDF after removing
+    the new objects, or by `pdftotext` and rendering). The other
+    choice: an option (say `-Pdf-native`) off by default, keeping
+    byte comparison of PDF with the reference as it is.
+20. **Textures in PDF** (decided 2026-12-03, as recommended). Recommendation: as in
+    Phase 14.1.5, a small evaluator of coltex's PostScript in the PDF
+    back end, for words and `@SetTexture`, with boxes staying solid
+    because bsf's PDF branch drops the texture. The other choices:
+    leave textures for the `@Graphic` item, or drop them.
+21. **Font descriptors for the standard 14** (decided 2026-12-03, as recommended).
+    PDF 1.2 lets the 14 standard fonts go without `/Widths` and a
+    descriptor; PDF 1.5 deprecates that and PDF 2.0 forbids it.
+    Recommendation: every font gets them, so readers place text by
+    polout's widths, not their substitutes'. The other choice: only
+    fonts outside the 14, which keeps most PDF smaller and closer to
+    the reference's.
 
 ## Design
 
@@ -2327,3 +2352,209 @@ the analysis; in order of dependence:
   converted, plain text written as UTF-8. Latin-1 stays the default
   unless the user decides otherwise.
 - Message catalogues, and modules shared with poroff.
+
+### Phase 14.1: PDF parity, the native part [done 2026-12-04]
+
+Chosen by the user 2026-12-03. Everything here is new: lout 3.41
+prints nothing for any of it in PDF (z50.c's stubs, `mirror_avail`
+FALSE, z48.c's "we don't do font descriptors (yet)"), so every
+result is a deliberate difference from the reference (decision 19),
+checked by `qpdf --check`, by `pdftotext`, and by rendering with
+ghostscript beside the reference's PostScript of the same source.
+The header stays `%PDF-1.2`: nothing below needs more, but for a PNG
+with alpha (`/SMask`, PDF 1.4), which raises it only in a file that
+has one. Each sub-phase has its own cases, made by polout and
+looked at by hand, each marked `differs`.
+
+1. **Mirrors.** `mirrorAvail` for PDF too; z23's HMIRROR and
+   VMIRROR then print through `CoordHMirror` and `CoordVMirror`,
+   written as `-1 0 0 1 0 0 cm` and `1 0 0 -1 0 0 cm` inside the
+   `q`/`Q` the C already brackets them with. Cases: `@HMirror` and
+   `@VMirror` of words, of a rotated object, and nested.
+2. **Links.** `LinkSource`, `LinkDest` and `LinkURL` for PDF, on the
+   annotation machinery `LoutPDFWriter` already has for `@Graphic`'s
+   `__link_source`: a `/Link` annotation whose `/Dest` is a named
+   destination, the names gathered into the catalogue's `/Dests`
+   (PDF 1.1); `@URLLink` a `/URI` action. `LinkCheck` warns, as
+   PostScript's 49.14 does, of each source with no destination, under
+   a new number, 50.5. bsf's `@CrossLink` and `@ExternalLink` then
+   link in PDF, as they do in PostScript. Cases: a cross link in a
+   document, one to a later page, a URL, a missing destination, a
+   destination named twice.
+3. **Font descriptors and widths.** Each font resource gets
+   `/FirstChar`, `/LastChar` and `/Widths` from the metrics polout
+   already reads (through the font's mapping, so the widths are those
+   of the encoding the page uses), and a `/FontDescriptor` from the
+   AFM (`/Flags`, `/FontBBox`, `/ItalicAngle`, `/Ascent`, `/Descent`,
+   `/CapHeight`, `/StemV`), for every font, the standard 14 too
+   (decision 21). Fonts stay unembedded (embedding is
+   Phase 14's OpenType item). Cases: a word in each of the four
+   faces of a family, a font with a remapped encoding, `Symbol`.
+4. **JPEG and PNG for `@IncludeGraphic`.** Chosen by the file's
+   first bytes, not its name. The size the object takes, which
+   LoutSize now takes from `%%BoundingBox` through the
+   `FindBoundingBox` hook, comes from the image: pixels at the
+   density it records (JPEG's JFIF or EXIF density, PNG's `pHYs`), or
+   72 per inch without one. JPEG goes in as it is (`/DCTDecode`,
+   grey, RGB or CMYK from its SOF). PNG of 8 bits or fewer, not
+   interlaced and without alpha, goes in as its `IDAT` data with
+   `/DecodeParms << /Predictor 15 ... >>`, needing no inflate;
+   palettes as `/Indexed`; interlaced, 16-bit and alpha images need
+   inflate (polibz, decision 13), alpha written as an `/SMask`. In
+   PostScript, a JPEG or PNG still gets the C's EPS diagnostics, and
+   an EPS file in PDF still gets 50.4 until Phase 14's `@Graphic`
+   item. Cases: a JPEG of each colour space, PNGs grey, RGB, palette,
+   interlaced and with alpha, a file neither (50.4 as now), and
+   `@IncludeGraphic` beside text to show the size. An image that
+   needs a PDF later than the header's 1.2 (a progressive JPEG 1.3,
+   a soft mask 1.4) raises the catalogue's `/Version`, since the
+   header is written before any image is read.
+5. **Textures** (decision 20). coltex's `@TextureCommand` writes
+   PostScript whatever the back end: `scale hscale vscale angle
+   hshift vshift 2 [bbox] xstep ystep { paintproc } LoutMakeTexture
+   LoutSetTexture`. The PDF back end would read that text with a
+   small evaluator for the operators coltex uses (`add`, `mul`,
+   `div`, `neg`, `dup`, `pop`, `moveto`, `lineto`, `rlineto`, `arc`,
+   `closepath`, `fill`, `stroke`, `setlinewidth`, `setdash`) and
+   write an uncoloured tiling pattern (`/PatternType 1 /PaintType 2`)
+   with its `/Matrix`, set by `/Pattern cs /Pn scn` with the current
+   colour, so textured words draw as in PostScript. bsf's `@Box
+   paint` gives PDF `"q f Q"` and drops the texture (data/ is not
+   ours to change), so textured boxes stay solid in PDF; the
+   evaluator is the seed of the `@Graphic` item's interpreter. Cases:
+   each of coltex's textures on a word, scaled and rotated, a texture
+   inside a colour change, and `@SetTexture` back to solid.
+6. **The end**: the corpus's PDF compared as before, where its
+   documents use none of the above; differences.md, README and
+   AGENTS updated; `make valgrind`; the BSD hosts.
+
+Progress, verified on atla with poc 0.16.0, 2026-12-03:
+
+- **14.1.1, mirrors, done.** `LoutPDFWriter` keeps the current
+  transformation matrix (`ctm`, saved with each `q`), so that links
+  can be given in default user space; `Mirror` writes the `cm` and
+  multiplies it in. Case `pdf-mirror` (words, rotated, scaled,
+  nested, both at once); its pages render as polout's PostScript of
+  the same source does under ghostscript, but for glyph
+  rasterization.
+- **14.1.2, links, done.** A `@LinkSource` is a `/Link` annotation
+  whose `/Dest` is the name `PS.ConvertToPDFName` gives, its
+  rectangle the object's box through the matrix (so rotated and
+  mirrored links are right: checked against `pdftotext -bbox`); a
+  `@LinkDest` an entry in the catalogue's `/Dests`, `[page /XYZ left
+  top null]`; a `@URLLink` a `/URI` action, its `(`, `)` and `\`
+  escaped. A source whose destination is not yet known is resolved
+  again at its page's end and then at the file's end, where it is
+  written as a dead link (no `/Dest`) if it has none. New warnings,
+  the PostScript back end's own words: 50.5 "link name %s has no
+  destination point", 50.6 "link destination %s ignored (there is
+  already one at%s)", 50.7 "%s ignored; left parameter not a simple
+  word". Since bsf's `@PageMark` makes a `@LinkDest`, every PDF made
+  with the doc packages now has `/Dests`. Case `pdf-links`;
+  `pdf-compressed`, `pdf-doc` and `pdf-runs-backend` remade.
+- **14.1.3, font descriptors and widths, done.** LoutFonts now keeps
+  what a descriptor needs from the AFM header (`Fonts.Descriptor`,
+  the font's `desc`): `ItalicAngle`, `Ascender`, `Descender`,
+  `CapHeight`, `StdVW`, `IsFixedPitch`, `FontBBox`, and
+  `EncodingScheme FontSpecific` as symbolic; bad or missing values
+  are no error, as in the C, which reads none of them. Of the 161
+  AFM files in `data/font`, 2 (Symbol among them) lack `Ascender`,
+  `Descender` and `CapHeight`, taken then from the bounding box, and
+  81, the standard 14 among them, lack `StdVW`, guessed as 140 for a
+  bold weight and 80 otherwise. Every font resource (decision 21)
+  has `/FirstChar`, `/LastChar` and `/Widths` from the first size's
+  metrics, which are the AFM's by the codes of the face's mapping,
+  0 for a code not in the font, and a `/FontDescriptor`, written
+  once for each PostScript font name. `/Flags`: fixed pitch 1,
+  symbolic 4 or nonsymbolic 32, italic 64 where `ItalicAngle` is not
+  0. Case `pdf-fonts` (Times' four faces, Courier, Helvetica, Symbol,
+  Dingbats); the PDF cases that print text were remade, their
+  differences only the new objects, the renumbering and the xref.
+- **14.1.4, JPEG and PNG, done.** A new module, `LoutPDFImage`,
+  reads a JPEG or PNG, known by its first bytes, into what an image
+  XObject needs. The PDF back end wraps the size hook
+  (`LoutHooks.IncGraphicBBox`, which the PostScript back end
+  installs): in PDF, an image's size is its pixels at its density
+  (JFIF, else EXIF IFD0's `XResolution`, `YResolution` and
+  `ResolutionUnit`, for JPEG; `pHYs` in metres for PNG), else at 72
+  to the inch, rounded to whole points, its lower left corner 0 0;
+  any other file goes to PostScript's hook and then 50.4 as before.
+  JPEG: baseline, extended and progressive Huffman (SOF0 to SOF2),
+  8 bits, 1, 3 or 4 components; an Adobe CMYK one (APP14) gets
+  `/Decode [1 0 1 0 1 0 1 0]`, as Photoshop's inverted inks need.
+  PNG: grey, RGB and palette of 8 bits or fewer, not interlaced, as
+  their IDAT data under `/Predictor 15`; otherwise inflated
+  (`LoutDeflate.Inflate`, through polibz), unfiltered, Adam7 undone,
+  16 bits cut to their high byte (PDF 1.2 to 1.4 have no 16), grey of
+  fewer bits widened to 8, and alpha split into an `/SMask`, these
+  deflated again when compressing and written as they are under `-z`
+  (so that `pdf-images`' bytes don't depend on the zlib, as they did
+  on the BSD hosts' first run);
+  `tRNS` is ignored, the image drawn opaque. An image that can't be
+  read gets the new warning 50.8 "image file %s ignored (%s)" and no
+  size. The writer keeps one object per file, however often it is
+  drawn, written after the stream of the first page that draws it,
+  as fonts are; the page's resources get `/XObject` and the ProcSet
+  `/ImageB /ImageC /ImageI`. Checked: `qpdf --check`; every lossless
+  test image (grey, RGB, palette of 2 and 8 bits, one bit, alpha,
+  grey with alpha, 16-bit grey, RGB and RGBA, interlaced RGB, palette
+  and 4-bit grey) comes back from `pdfimages` the same pixel for
+  pixel as PIL reads the file; JPEGs come back as they went in, and
+  a CMYK one renders under ghostscript in the right hues; the page
+  shows sizes, densities, scaling, rotation and transparency right.
+  Cases `pdf-images`, `pdf-images-bad` and `ps-images` (the
+  reference's, showing PostScript unchanged).
+- **14.1.5, textures, done.** A new module, `LoutPDFTexture`,
+  evaluates the text `@TextureCommand` gives (coltex's, or the
+  user's) with a small stack machine: numbers, `[ ]` arrays, `{ }`
+  procedures, `( )` strings, names, the Lout expressions (`__mul`,
+  `__pt` and the rest) through the writer's evaluator, and the
+  operators coltex's textures use: arithmetic, `dup`, `pop`, `exch`,
+  the units (`pt`, `in`, `cm`, `em`, `sp`, `vs`, `ft`, `dg`), path
+  construction (`moveto` to `arcn`, arcs as Bézier pieces of at most
+  90°), painting and line state, and for the string texture
+  `findfont`, `scalefont`, `setfont`, `charpath`, `flattenpath`,
+  `pathbbox` and `show`, whose ink box comes from the AFM
+  (`LoutFonts.InkBox`) of a font the document has loaded.
+  `LoutMakeTexture` is run as in PostScript: the paint procedure
+  becomes the pattern's content stream, its matrix translate · rotate
+  · scale · scale, times the current transformation matrix when it
+  is set (`LoutPDFWriter.SetPattern`), since a PDF pattern's
+  `/Matrix` is to the page's default space. Each distinct pattern and
+  matrix is one object (`/PatternType 1 /PaintType 2`, or 1 for the
+  string texture, which paints its own colour as the PostScript's
+  does), deflated when compressing, and set with the current colour
+  through a page colour space `/PCSg`, `/PCSrgb` or `/PCScmyk`
+  (`[/Pattern /DeviceRGB]` and so on). The PDF back end sets the
+  colour and texture together, where PostScript's does: a word's and
+  a graphic's. Going from no texture to `solid` writes nothing, so
+  documents without textures are unchanged byte for byte. Text the
+  evaluator can't run (an operator it does not have, a string
+  texture in a font not loaded) gets the new warning 50.9 "texture
+  not drawn, as PDF cannot (%s)", once for each texture, and is drawn
+  solid; `-t` draws every texture solid, as in PostScript. Checked:
+  `qpdf --check`; under ghostscript every texture of coltex, scaled,
+  rotated, shifted, in grey, RGB and CMYK colours, nested and across
+  a page break, draws pixel for pixel as polout's PostScript of the
+  same source where gs keeps PostScript's pattern matrix (one word
+  to a line), and otherwise differs by a phase of under a pixel,
+  since gs's `makepattern` snaps the PostScript pattern to the
+  device (`ps2pdf` writes its matrix as 0.04999 and 70.9 where the
+  exact one is 0.05 and 70.85). bsf's `@Box paint` stays solid in
+  PDF, as in the reference (data/ gives PDF `q f Q`). Cases
+  `pdf-textures`, `pdf-textures-bad` and `pdf-textures-off` (`-t`).
+  Every number the evaluator pushes, and every matrix product, is
+  rounded to a float's precision (`LoutLibc.Float`), as gs keeps
+  them, and numbers in the text are read by the C library (`sscanf`,
+  correctly rounded), not by summing digits: on i386, x87 read
+  triangular's `0.886` a float apart, giving `/YStep 141.76001`
+  where the other hosts give `141.759995` (yishana and cymoril,
+  2026-12-03 and 2026-12-04).
+- **14.1.6, the end, done (2026-12-04).** `docs/user/differences.md`
+  lists what polout's PDF draws that lout's leaves out, with its
+  tests; README.md and AGENTS.md say so. With poc 0.17.0 (5927bcaa),
+  to which atla and the six hosts moved during this phase (pounix,
+  argparser, Ropes, podatetime and polibz installed again on each),
+  `make test` passes 177 of 177 cases on atla and 173 of 173, 4
+  skipped, on alerik, rackhir, artos, yishana, jherek and cymoril,
+  and `make valgrind` on atla finds no error (231 logs), 2026-12-04.

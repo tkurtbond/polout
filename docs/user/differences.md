@@ -320,6 +320,33 @@ difference not listed here is a bug (PLAN.md, decision 2).
   doesn't know `__loutd`, so an angle in a graphic stops it with error
   48.33, as the pie package's does. polout's `__loutd` is 1, as
   PostScript's `dg` is. Test: `pdf-degrees`.
+- **PDF does what lout's PDF leaves out** (PLAN.md, decision 19 and
+  Phase 14.1), always, with no option to turn it off:
+  - `@HMirror` and `@VMirror` mirror in PDF, where lout prints the
+    object unmirrored. Test: `pdf-mirror`.
+  - `@LinkSource`, `@LinkDest` and `@URLLink` make links (bsf's
+    `@CrossLink`, `@ExternalLink` and `@PageMark` with them), where
+    lout makes none; so every PDF of the doc packages has `/Dests`.
+    New warnings 50.5, 50.6 and 50.7, PostScript's 49.14 and its
+    neighbours in their words. Test: `pdf-links`.
+  - Every font resource has `/FirstChar`, `/LastChar`, `/Widths` and
+    a `/FontDescriptor` from its AFM, the standard 14 too; fonts are
+    still not embedded. Test: `pdf-fonts`, and every PDF case that
+    prints text.
+  - `@IncludeGraphic` of a JPEG or PNG file draws the image in PDF,
+    its size its pixels at its density; lout gives 50.4. A PNG's
+    `tRNS` is ignored (drawn opaque), and 16 bits a sample become 8.
+    New warning 50.8 for an image that can't be read. In PostScript
+    such files get lout's diagnostics, as before. Tests:
+    `pdf-images`, `pdf-images-bad`, `ps-images`.
+  - Textures draw in PDF, as tiling patterns, where lout draws every
+    texture solid. New warning 50.9 for a texture whose PostScript
+    the PDF back end can't evaluate (an operator it lacks, or
+    coltex's string texture in a font the document has not loaded),
+    which is then drawn solid. A `@Box` (bsf) with `paint` and
+    `texture` stays solid in PDF, as data/ asks. `-t` draws them
+    solid. Tests: `pdf-textures`, `pdf-textures-bad`,
+    `pdf-textures-off`.
 
 ## Filters
 

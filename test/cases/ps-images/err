@@ -1,0 +1,3 @@
+polout file "in.lout":
+    3,38: EPS file ignored (bad first line in file)
+    4,17: EPS file ignored (bad first line in file)

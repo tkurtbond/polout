@@ -113,11 +113,43 @@ endobj
 endobj
 6 0 obj
 <<
+/Type /FontDescriptor
+/FontName /Times-Roman
+/Flags 32
+/FontBBox [-168 -218 1000 898]
+/ItalicAngle 0
+/Ascent 683
+/Descent -217
+/CapHeight 662
+/StemV 80
+>>
+endobj
+7 0 obj
+<<
 /Type /Font
 /Subtype /Type1
 /Name /F0
 /BaseFont /Times-Roman
 /Encoding 2 0 R
+/FirstChar 32
+/LastChar 255
+/Widths [
+250 333 408 500 500 833 778 333 333 333 500 564 250 333 250 278
+500 500 500 500 500 500 500 500 500 500 278 278 564 564 564 444
+921 722 667 667 722 611 556 722 722 333 389 722 611 889 722 722
+556 722 667 556 611 722 722 944 722 722 611 333 278 333 469 500
+333 444 500 444 500 444 333 500 500 278 278 500 278 778 500 500
+500 500 333 389 278 500 500 722 500 500 444 480 200 480 541 0
+333 444 1000 889 722 444 444 556 556 500 1000 350 500 500 500 167
+278 333 333 333 333 333 333 333 333 0 333 333 0 333 333 333
+0 333 500 500 500 500 200 500 0 760 276 500 564 0 760 0
+400 564 300 300 0 500 453 250 0 300 310 500 750 750 750 444
+722 722 722 722 722 722 889 667 611 611 611 611 333 333 333 333
+722 722 722 722 722 722 722 564 722 722 722 722 722 722 556 500
+444 444 444 444 444 444 667 444 444 444 444 444 278 278 278 278
+500 500 500 500 500 500 500 564 500 500 500 500 500 500 500 500
+]
+/FontDescriptor 6 0 R
 >>
 endobj
 3 0 obj
@@ -128,7 +160,7 @@ endobj
 /Contents 4 0 R
 /Resources
 <<
-/Font << /F0 6 0 R >>
+/Font << /F0 7 0 R >>
 /ProcSet [ /PDF /Text ]
 >>
 >>
@@ -141,13 +173,19 @@ endobj
 /MediaBox [ 0 0 595 842 ]
 >>
 endobj
-7 0 obj
+8 0 obj
+<<
+/LOUTlast [ 3 0 R /XYZ 71 718 null ]
+>>
+endobj
+9 0 obj
 <<
 /Type /Catalog
 /Pages 1 0 R
+/Dests 8 0 R
 >>
 endobj
-8 0 obj
+10 0 obj
 <<
 /Creator (@VERSION@)
 /Producer (@VERSION@)
@@ -155,8 +193,10 @@ endobj
 >>
 endobj
 xref
-0 9
+0 11
 @OFFSET@ 65535 f 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
 @OFFSET@ 00000 n 
 @OFFSET@ 00000 n 
 @OFFSET@ 00000 n 
@@ -167,9 +207,9 @@ xref
 @OFFSET@ 00000 n 
 trailer
 <<
-/Size 9
-/Root 7 0 R
-/Info 8 0 R >>
+/Size 11
+/Root 9 0 R
+/Info 10 0 R >>
 startxref
 @OFFSET@
 %%EOF

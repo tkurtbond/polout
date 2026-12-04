@@ -1,0 +1,5 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+In PostScript a JPEG @IncludeGraphic "rgb.jpg" and a PNG
+@IncludeGraphic "rgb.png" are not EPS files.
+@End @Text

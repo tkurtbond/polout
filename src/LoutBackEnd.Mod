@@ -169,7 +169,7 @@ BEGIN
   b.code := code;
   fancy := code # C.plain;
   b.scaleAvail := fancy; b.rotateAvail := fancy;
-  b.mirrorAvail := code = C.postScript;
+  b.mirrorAvail := fancy;  (* PDF's mirrors are polout's own *)
   b.graphicAvail := fancy; b.incGraphicAvail := fancy;
   b.plainGraphicAvail := ~fancy;
   b.fractionalSpacingAvail := fancy; b.usesFontMetrics := fancy;

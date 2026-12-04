@@ -1,0 +1,24 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@Display { 30p @Font {
+striped @Texture A  grid @Texture B  dotted @Texture C
+chessboard @Texture D  brickwork @Texture E  honeycomb @Texture F
+triangular @Texture G  solid @Texture H
+}}
+@Display { 30p @Font {
+{ striped @Texture width { 4p } linewidth { 1p } angle { 30d } A }
+{ dotted @Texture radius { 1.5p } width { 5p } height { 5p } B }
+{ red @Colour chessboard @Texture scale { 0.5 } C }
+{ { cmyk 1 0 0 0 } @Colour brickwork @Texture vscale { 2 } D }
+{ { rgb 0 0.5 0 } @Colour grid @Texture hshift { 2p } vshift { 1p } E }
+{ string @Texture value { "x" } font { Times-Roman } size { 6p } F }
+G
+}}
+@Display 30p @Font { grid @Texture { A { solid @Texture B } blue @Colour C } D }
+@Display {
+@Box paint { blue } texture { striped } { 3c @Wide 2c @High }
+||1c @Box paint { nochange } texture { honeycomb } { 2c @Wide 2c @High }
+}
+@NP
+@Display 30p @Font { dotted @Texture { A @NP B } }
+@End @Text

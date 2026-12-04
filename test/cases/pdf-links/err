@@ -1,0 +1,5 @@
+polout file "in.lout":
+   14,11: cross reference @PageMarker&&intro used previously, at "in.lout" 12,11
+    10,7: @URLLink ignored; left parameter not a simple word
+   14,11: link destination intro ignored (there is already one at "in.lout" 12,11)
+     6,1: link name nowhere has no destination point

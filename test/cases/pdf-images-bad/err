@@ -1,0 +1,4 @@
+polout file "in.lout":
+    4,67: image file trunc.png ignored (PNG file ends early)
+    5,43: image file arith.jpg ignored (JPEG of a kind PDF cannot hold)
+    6,28: image file empty.png ignored (PNG file ends early)

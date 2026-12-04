@@ -87,7 +87,7 @@ CASES := $(wildcard test/cases/*/args)
 DATA := $(shell find data -type f)
 LIBPARTS := include data font maps hyph
 
-.PHONY: all lib test valgrind compare case install uninstall clean FORCE
+.PHONY: all lib test valgrind compare case polcase install uninstall clean FORCE
 .NOTPARALLEL:
 .SECONDEXPANSION:
 
@@ -212,6 +212,14 @@ case:
 	TMPDIR=$(CURDIR)/$(BUILD)/tmp tools/mkcase \
 	  $(if $(wildcard test/cases/$(NAME)/compressed),$(REFERENCEZ),$(REFERENCE)) \
 	  test/cases/$(NAME)
+
+# A case marked "differs" whose results the reference can't make
+# (polout's own extensions, decision 19): made by polout, to be checked
+# by hand before it is committed.
+polcase: $(PROGRAMS:%=$(BUILD)/bin/%) $(LIB_STAMP)
+	@if [ -z "$(NAME)" ]; then echo "usage: make polcase NAME=<name>" >&2; exit 2; fi
+	@mkdir -p $(BUILD)/tmp
+	TMPDIR=$(CURDIR)/$(BUILD)/tmp tools/mkpolcase $(BUILD)/bin test/cases/$(NAME)
 
 install: $(PROGRAMS:%=$(BUILD)/install/bin/%)
 	install -d $(DESTDIR)$(BINDIR)

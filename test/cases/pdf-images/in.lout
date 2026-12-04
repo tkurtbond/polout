@@ -1,0 +1,16 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+JPEG at 144 dpi {@IncludeGraphic "rgb-dpi.jpg"}, grey {@IncludeGraphic "grey.jpg"},
+CMYK {@IncludeGraphic "cmyk.jpg"}, progressive {@IncludeGraphic "prog.jpg"}.
+@PP
+PNG as it is: RGB {@IncludeGraphic "rgb.png"}, palette {@IncludeGraphic "pal.png"},
+one bit {@IncludeGraphic "mono.png"}.  Decoded: alpha {@IncludeGraphic "alpha.png"},
+16-bit grey {@IncludeGraphic "grey16.png"}, interlaced palette of two bits
+{@IncludeGraphic "inter.png"}.
+@PP
+Again, one object: {@IncludeGraphic "rgb.png"}, scaled
+{2 @Scale @IncludeGraphic "rgb.png"}, rotated {30d @Rotate @IncludeGraphic "alpha.png"}.
+@NP
+On a later page, written once: {@IncludeGraphic "rgb.png"}.  Neither JPEG nor
+PNG: {@IncludeGraphic "neither.dat"}.
+@End @Text

@@ -1,6 +1,8 @@
 MODULE LoutDeflate;
 (* LoutDeflate: the compression of a PDF page's content stream
-   (PLAN.md, decision 8), the one module that imports polibz's Zlib.
+   (PLAN.md, decision 8), the one module that imports polibz's Zlib;
+   also, polout's own, whole buffers inflated and deflated for PNG
+   images (Inflate, Deflate).
 
    The C fills a raw buffer of 4096 bytes and gives it to zlib's
    deflate whenever a write would overrun it, and once more, with
@@ -44,6 +46,8 @@ CONST
   compSize = 4096; (* the C's g_compressed_output *)
 
 TYPE
+  Bytes* = Zlib.Bytes;
+
   (* Where the compressed bytes go: buf[pos .. pos+n-1] *)
   Writer* = PROCEDURE (VAR buf: ARRAY OF CHAR; pos, n: LONGINT);
 
@@ -116,5 +120,30 @@ BEGIN
   d.Close;
   d := NIL; sink := NIL
 END End;
+
+(* Polout's own, for PNG images in PDF (PLAN.md, Phase 14.1.4) *)
+
+(* Inflate(data, n, out, len): the zlib stream data[0 .. n-1]
+   decompressed into out[0 .. len-1]; FALSE if it is not one, as a
+   damaged image's may not be *)
+PROCEDURE Inflate*(VAR data: ARRAY OF CHAR; n: LONGINT;
+                   VAR out: Zlib.Bytes; VAR len: LONGINT): BOOLEAN;
+  VAR b: Zlib.Buffer; err: Zlib.Error;
+BEGIN
+  IF Zlib.Uncompress(data, 0, n, Zlib.ZlibFormat, b, err) THEN
+    out := b.data; len := b.len; RETURN TRUE
+  ELSE out := NIL; len := 0; RETURN FALSE
+  END
+END Inflate;
+
+(* Deflate(data, n, out, len): data[0 .. n-1] compressed as a zlib
+   stream, PDF's /FlateDecode, into out[0 .. len-1] *)
+PROCEDURE Deflate*(VAR data: ARRAY OF CHAR; n: LONGINT;
+                   VAR out: Zlib.Bytes; VAR len: LONGINT);
+  VAR b: Zlib.Buffer;
+BEGIN
+  b := Zlib.Compress(data, 0, n, Zlib.DefaultCompression, Zlib.ZlibFormat);
+  out := b.data; len := b.len
+END Deflate;
 
 END LoutDeflate.

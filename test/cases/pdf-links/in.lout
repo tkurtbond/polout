@@ -1,0 +1,17 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP
+See intro @CrossLink { the introduction } and
+later @CrossLink { the later part } and
+nowhere @CrossLink { a missing one } and
+"https://example.org/a(b)" @ExternalLink { a web page } and
+30d @Rotate { later @CrossLink { turned } } and
+@HMirror { intro @CrossLink { mirrored } } and
+{ not / linked } @URLLink { not linked }.
+@PP
+@PageMark intro Here is the introduction.
+@PP
+@PageMark intro A second mark of it.
+@NP
+@PageMark later Here is the later part.
+@End @Text

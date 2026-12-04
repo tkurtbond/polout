@@ -101,12 +101,23 @@ TYPE
     up*, down*, left*, right*, lastAdjust*: INTEGER
   END;
 
+  (* What a PDF font descriptor needs from the AFM file's header, in its
+     units (PLAN.md, Phase 14.1.3): the C reads none of it but the
+     bounding box. Missing values are filled in by FontRead. *)
+  Descriptor* = RECORD
+    bbox*: ARRAY 4 OF INTEGER;  (* FontBBox *)
+    italicAngle*: REAL;
+    ascent*, descent*, capHeight*, stemV*: INTEGER;
+    fixedPitch*, symbolic*: BOOLEAN
+  END;
+
   (* FONT_INFO's fields that are not the AFM font's *)
   Font* = POINTER TO FontDesc;
   FontDesc* = RECORD
     table-: N.Word;  (* font_table: this size's record *)
     face-: N.Word;   (* original_face *)
-    underlinePos-, underlineThick-: INTEGER
+    underlinePos-, underlineThick-: INTEGER;
+    desc-: Descriptor
   END;
   FontArray = POINTER TO ARRAY OF Font;
 
@@ -319,7 +330,7 @@ BEGIN
       r.cmp[i].y := Scale(f.cmp[i].y, new, old)
     END
   END;
-  r.kerns := f.kerns;
+  r.kerns := f.kerns; r.desc := f.desc;
   IF f.ks # NIL THEN
     klen := f.ks[0];
     IF klen < 1 THEN NEW(r.ks, 1) ELSE NEW(r.ks, klen) END;
@@ -785,7 +796,8 @@ PROCEDURE FontRead(familyName, faceName: ARRAY OF CHAR; err: Node): N.Word;
     fixedPitch, ended, metrics: BOOLEAN;
     fnum, efnum, lnum, xh2, underPos, underThick, n: INTEGER;
     bbox: ARRAY 4 OF INTEGER; v: INTEGER;
-    flXh, flUnderPos, flUnderThick: REAL;
+    flXh, flUnderPos, flUnderThick, rv: REAL;
+    ascFound, descFound, capFound, stemFound, bold: BOOLEAN;
     fp: LoutIO.File; line: LS.String; at: LONGINT; ch: CHAR;
     f: AfmFont; m: Metrics;
 BEGIN
@@ -975,6 +987,9 @@ BEGIN
   lnum := 1;
   FOR n := 0 TO 3 DO bbox[n] := 0 END;
   ended := FALSE;
+  f.desc.italicAngle := 0; f.desc.symbolic := FALSE;
+  ascFound := FALSE; descFound := FALSE; capFound := FALSE;
+  stemFound := FALSE; bold := FALSE;
   LOOP
     IF ~LoutIO.ReadLine(fp, b) THEN EXIT END;
     line := b.s;
@@ -1053,6 +1068,48 @@ BEGIN
         IF Literal(line^, at, "IsFixedPitch ") & Token(line^, at, command) THEN
         END;
         IF LS.Equal(command.s^, "true") THEN fixedPitch := TRUE END
+      (* the descriptor's values, which the C does not read: bad ones
+         are ignored, as a missing one is *)
+      ELSIF LS.Equal(command.s^, "ItalicAngle") THEN
+        at := 0;
+        IF Literal(line^, at, "ItalicAngle ") & Real(line^, at, rv) THEN
+          f.desc.italicAngle := rv
+        END
+      ELSIF LS.Equal(command.s^, "Ascender") THEN
+        at := 0;
+        IF Literal(line^, at, "Ascender ") & Real(line^, at, rv) THEN
+          f.desc.ascent := Libc.Int(rv); ascFound := TRUE
+        END
+      ELSIF LS.Equal(command.s^, "Descender") THEN
+        at := 0;
+        IF Literal(line^, at, "Descender ") & Real(line^, at, rv) THEN
+          f.desc.descent := Libc.Int(rv); descFound := TRUE
+        END
+      ELSIF LS.Equal(command.s^, "CapHeight") THEN
+        at := 0;
+        IF Literal(line^, at, "CapHeight ") & Real(line^, at, rv) THEN
+          f.desc.capHeight := Libc.Int(rv); capFound := TRUE
+        END
+      ELSIF LS.Equal(command.s^, "StdVW") THEN
+        at := 0;
+        IF Literal(line^, at, "StdVW ") & Real(line^, at, rv) THEN
+          f.desc.stemV := Libc.Int(rv); stemFound := TRUE
+        END
+      ELSIF LS.Equal(command.s^, "Weight") THEN
+        at := 0;
+        IF Literal(line^, at, "Weight ") & Token(line^, at, command) THEN
+          bold := LS.Equal(command.s^, "Bold") OR LS.Equal(command.s^, "Black")
+            OR LS.Equal(command.s^, "Heavy") OR LS.Equal(command.s^, "Demi")
+            OR LS.Equal(command.s^, "Semibold") OR LS.Equal(command.s^, "SemiBold")
+            OR LS.Equal(command.s^, "Demibold") OR LS.Equal(command.s^, "DemiBold")
+            OR LS.Equal(command.s^, "Ultra")
+        END
+      ELSIF LS.Equal(command.s^, "EncodingScheme") THEN
+        (* a font with its own glyphs, such as Symbol, is symbolic *)
+        at := 0;
+        IF Literal(line^, at, "EncodingScheme ") & Token(line^, at, command) THEN
+          f.desc.symbolic := LS.Equal(command.s^, "FontSpecific")
+        END
       ELSIF LS.Equal(command.s^, "StartCharMetrics") THEN
         IF ~fontNameFound THEN
           FileError(32, "FontName missing in file %s", afmPos, fnum)
@@ -1068,6 +1125,18 @@ BEGIN
     FileError(38, "EndFontMetrics missing from font file %s", afmPos, fnum)
   END;
   IF LoutIO.Close(fp) THEN END;
+
+  (* the descriptor, finished: a missing ascender, descender or cap
+     height from the bounding box, and a missing StdVW, which half the
+     AFM files lack, guessed from the weight as other PDF writers do *)
+  FOR n := 0 TO 3 DO f.desc.bbox[n] := bbox[n] END;
+  f.desc.fixedPitch := fixedPitch;
+  IF ~ascFound THEN f.desc.ascent := bbox[3] END;
+  IF ~descFound THEN f.desc.descent := bbox[1] END;
+  IF ~capFound THEN f.desc.capHeight := f.desc.ascent END;
+  IF ~stemFound THEN
+    IF bold THEN f.desc.stemV := 140 ELSE f.desc.stemV := 80 END
+  END;
 
   (* the first size, finished *)
   IF metrics THEN
@@ -1541,6 +1610,48 @@ BEGIN
   y := L.Child(L.Down(face)); psName := y(N.Word);
   y := L.Child(L.NextDown(L.NextDown(L.Down(face)))); firstSize := y(N.Word)
 END FaceNames;
+
+(* InkBox(psName, s, size, llx, lly, urx, ury, adv): the box of the ink
+   of s shown from the origin in the font whose PostScript name is
+   psName, at size, from the metrics of the first of its sizes loaded,
+   and the width s advances by; FALSE if no size of it is loaded. For
+   the string texture in PDF (LoutPDFTexture), where PostScript has
+   charpath and pathbbox *)
+PROCEDURE InkBox*(psName, s: ARRAY OF CHAR; size: INTEGER;
+    VAR llx, lly, urx, ury, adv: INTEGER): BOOLEAN;
+  VAR fnum, i, x, xh2, from: INTEGER; face: Node; name, firstSize: N.Word;
+    f: Font; m: Metrics; first: BOOLEAN;
+BEGIN
+  fnum := 1;
+  LOOP
+    IF fnum > count THEN RETURN FALSE END;
+    face := L.Parent(L.Up(fonts[fnum].table));
+    FaceNames(face, name, firstSize);
+    IF LS.Equal(name.text^, psName) THEN EXIT END;
+    INC(fnum)
+  END;
+  f := fonts[fnum]; from := f.table.fontSize; xh2 := f.table.fontXheight2;
+  x := 0; first := TRUE; llx := 0; lly := 0; urx := 0; ury := 0;
+  i := 0;
+  WHILE s[i] # 0X DO
+    IF f.Known(s[i]) THEN
+      f.GetMetrics(s[i], m);
+      IF first OR (x + m.left < llx) THEN llx := x + m.left END;
+      IF first OR (m.down + xh2 < lly) THEN lly := m.down + xh2 END;
+      IF first OR (x + m.right + m.lastAdjust > urx) THEN
+        urx := x + m.right + m.lastAdjust
+      END;
+      IF first OR (m.up + xh2 > ury) THEN ury := m.up + xh2 END;
+      first := FALSE;
+      INC(x, m.right)
+    END;
+    INC(i)
+  END;
+  llx := Scale(llx, size, from); lly := Scale(lly, size, from);
+  urx := Scale(urx, size, from); ury := Scale(ury, size, from);
+  adv := Scale(x, size, from);
+  RETURN TRUE
+END InkBox;
 
 (* FontPrintAll(fp): the PostScript defining each font *)
 PROCEDURE PrintAll*(fp: LoutIO.File);

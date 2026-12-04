@@ -40,7 +40,7 @@ MODULE LoutPDFWriter;
    GNU General Public License for more details (COPYING). *)
 
 IMPORT LoutIO, LoutLibc, LS := LoutStrings, LoutDiag, C := LoutCommand,
-  Time := LoutTime, LoutDeflate;
+  Time := LoutTime, LoutDeflate, Img := LoutPDFImage;
 
 CONST
   Broken = 105;      (* halt: a structure not as an operation needs *)
@@ -53,6 +53,7 @@ CONST
   (* the options of a link_source, PDF_LINK_DEST_OPTION *)
   fitNoChange = 0; fit = 1; fitH = 2; fitV = 3; fitR = 4; fitB = 5;
   fitBH = 6; fitBV = 7;
+  fitXYZ = 8;  (* polout's: the destination's top left, for @LinkSource *)
 
   (* the graphic keywords *)
   xsize = 0; ysize = 1; xmark = 2; ymark = 3;
@@ -67,14 +68,77 @@ CONST
   (* the document information keywords *)
   author = 0; title = 1; subject = 2; keywords = 3;
 
+  (* the colour spaces of SetPattern's colours *)
+  gray* = 0; rgb* = 1; cmyk* = 2;
+
 TYPE
   Table = ARRAY 8 OF ARRAY 32 OF CHAR;
+
+  (* A font's widths and descriptor (PLAN.md, Phase 14.1.3, decision
+     21), which the C does not write: without them a viewer that
+     substitutes a font spaces it by its own widths, not the AFM's
+     that Lout set the words with. widths[i] is code first + i's. *)
+  Ints* = POINTER TO ARRAY OF INTEGER;
+  FontInfo* = POINTER TO RECORD
+    first*, last*: INTEGER;
+    widths*: Ints;
+    bbox*: ARRAY 4 OF INTEGER;
+    italicAngle*: REAL;
+    ascent*, descent*, capHeight*, stemV*: INTEGER;
+    fixedPitch*, symbolic*: BOOLEAN
+  END;
 
   FontEntry = POINTER TO RECORD
     next: FontEntry;
     pdfName, short, actual: LS.String;  (* "/F<n>", Lout's, PostScript's *)
     encodingObj, obj: LONGINT;          (* 0 if none, or none yet *)
-    inUse, inPdf: BOOLEAN               (* on this page; written *)
+    inUse, inPdf: BOOLEAN;              (* on this page; written *)
+    info: FontInfo
+  END;
+
+  (* a font's descriptor, written once for all its entries *)
+  Descriptor = POINTER TO RECORD
+    next: Descriptor;
+    actual: LS.String;
+    obj: LONGINT
+  END;
+
+  (* an image file, one object however often it is drawn (PLAN.md,
+     Phase 14.1.4); written after the stream of the first page that
+     draws it, as a font is, since the stream is open while the page
+     is drawn *)
+  ImageEntry = POINTER TO RECORD
+    next: ImageEntry;
+    key, pdfName: LS.String;  (* the file's full name; "/Im<n>" *)
+    obj, smaskObj: LONGINT;   (* smaskObj 0 if none *)
+    img: Img.Image;           (* NIL once written *)
+    onPage: BOOLEAN
+  END;
+
+  (* A texture's tiling pattern (PLAN.md, Phase 14.1.5), made by
+     LoutPDFTexture from the PostScript of coltex's @TextureCommand:
+     its matrix is the one LoutMakeTexture makes, from the pattern's
+     space to the space of the moment it is set in, as makepattern
+     takes it; content is its PDF content stream, and font the
+     PostScript name of the font its text is shown in, or NIL *)
+  Pattern* = POINTER TO PatternDesc;
+  PatternDesc* = RECORD
+    paintType*: INTEGER;
+    bbox*: ARRAY 4 OF REAL;
+    xStep*, yStep*: REAL;
+    matrix*: ARRAY 6 OF REAL;
+    content*, font*: LS.String
+  END;
+
+  (* a pattern as set, its matrix now to the page's default space: one
+     object for all that are the same, written as an image is *)
+  PatternEntry = POINTER TO RECORD
+    next: PatternEntry;
+    pat: Pattern;
+    m: ARRAY 6 OF REAL;
+    pdfName: LS.String;       (* "/P<n>" *)
+    obj: LONGINT;
+    written, onPage: BOOLEAN
   END;
 
   Encoding = POINTER TO RECORD
@@ -88,7 +152,8 @@ TYPE
     name: LS.String;
     page: LONGINT;
     llx, lly, urx, ury: INTEGER;
-    export: BOOLEAN
+    export: BOOLEAN;
+    named: BOOLEAN           (* from @LinkDest, polout's own *)
   END;
 
   Source = POINTER TO RECORD
@@ -98,12 +163,13 @@ TYPE
     llx, lly, urx, ury: INTEGER;
     target: Target;          (* NIL while unresolved *)
     name, fileSpec: LS.String;
-    written: BOOLEAN
+    written: BOOLEAN;
+    named: BOOLEAN           (* from @LinkSource, polout's own *)
   END;
 
   Offsets = POINTER TO ARRAY OF LONGINT;
-  Ints = POINTER TO ARRAY OF INTEGER;
   Longs = POINTER TO ARRAY OF LONGINT;
+  Reals = POINTER TO ARRAY OF REAL;
 
 VAR
   out: LoutIO.File;
@@ -117,6 +183,12 @@ VAR
   (* fonts and encodings *)
   fonts: FontEntry;
   encodings: Encoding;
+  descriptors: Descriptor;
+  images: ImageEntry;
+  imageCount: LONGINT;
+  patterns: PatternEntry;
+  patternCount: LONGINT;
+  version: INTEGER;        (* the PDF 1.x the document needs *)
 
   (* the document *)
   pageCount: LONGINT;
@@ -130,7 +202,9 @@ VAR
 
   (* the page *)
   pageObj, contents, lengthObj, start: LONGINT;
-  usesFonts, hasText, hasGraphics: BOOLEAN;
+  usesFonts, hasText, hasGraphics, usesImages: BOOLEAN;
+  usesPatterns: BOOLEAN;
+  spaces: SET;                 (* the pattern colour spaces it uses *)
   hScale, vScale: REAL;
   hOrigin, vOrigin, lineWidth: INTEGER;
   vars: ARRAY 4 OF INTEGER;    (* g_graphics_vars *)
@@ -139,6 +213,13 @@ VAR
   buffering: BOOLEAN;          (* g_in_buffering_mode *)
   buffer: LS.Buffer;           (* g_buffer *)
   origins: Ints;               (* g_qsave_stack, two to an entry *)
+  (* The current transformation matrix, from Lout's units on the page
+     to PDF's default user space, kept with q and Q: polout's own, not
+     the C's, for the rectangles of @LinkSource and its kin, which the
+     back end is given in the coordinates of the moment, where
+     PostScript's pdfmark transforms them itself *)
+  ctm: ARRAY 6 OF REAL;
+  ctms: Reals;                 (* six to an entry of origins' two *)
   originTop: LONGINT;
   marks: Longs;                (* g_qsave_marking_stack *)
   markTop: LONGINT;
@@ -313,7 +394,7 @@ END FindEncoding;
 
 (* PDFFont_AddFont(short, actual, encoding): a new entry each time, as
    the C has it (JeffK's "if (TRUE)"), the newest found first *)
-PROCEDURE AddFont*(short, actual, encoding: ARRAY OF CHAR);
+PROCEDURE AddFont*(short, actual, encoding: ARRAY OF CHAR; info: FontInfo);
   VAR e, f: FontEntry; n: LONGINT; b: LS.Buffer;
 BEGIN
   n := 0; f := fonts; WHILE f # NIL DO INC(n); f := f.next END;
@@ -321,7 +402,7 @@ BEGIN
   LS.Clear(b); LS.Append(b, "/F"); U(b, n); e.pdfName := LS.Result(b);
   e.short := LS.New(short); e.actual := LS.New(actual);
   e.encodingObj := FindEncoding(encoding);
-  e.obj := 0; e.inUse := FALSE; e.inPdf := FALSE;
+  e.obj := 0; e.inUse := FALSE; e.inPdf := FALSE; e.info := info;
   e.next := fonts; fonts := e
 END AddFont;
 
@@ -333,12 +414,55 @@ BEGIN
   RETURN e
 END FindFont;
 
-(* PDFFont_WriteFontResource *)
+(* A REAL as PDF has it: whole, or with one or two decimals *)
+PROCEDURE RealNum(VAR b: LS.Buffer; r: REAL);
+BEGIN
+  IF r = ENTIER(r) THEN LS.Int(b, ENTIER(r))
+  ELSIF r * 10 = ENTIER(r * 10) THEN LS.Fixed(b, r, 1)
+  ELSE LS.Fixed(b, r, 2)
+  END
+END RealNum;
+
+(* The descriptor object of e's font, written the first time *)
+PROCEDURE DescriptorObj(e: FontEntry): LONGINT;
+  CONST fixedPitch = 1; symbolic = 4; nonsymbolic = 32; italic = 64;
+  VAR d: Descriptor; i: FontInfo; b: LS.Buffer; flags, n: LONGINT;
+BEGIN
+  d := descriptors;
+  WHILE (d # NIL) & ~LS.Equal(d.actual^, e.actual^) DO d := d.next END;
+  IF d = NIL THEN
+    NEW(d); d.actual := e.actual; d.next := descriptors; descriptors := d;
+    i := e.info;
+    flags := 0;
+    IF i.fixedPitch THEN INC(flags, fixedPitch) END;
+    IF i.symbolic THEN INC(flags, symbolic) ELSE INC(flags, nonsymbolic) END;
+    IF i.italicAngle # 0 THEN INC(flags, italic) END;
+    d.obj := WriteNewObj();
+    LS.Clear(b);
+    L(b, "<<|/Type /FontDescriptor|/FontName /"); LS.Append(b, e.actual^);
+    L(b, "|/Flags "); LS.Int(b, flags);
+    L(b, "|/FontBBox [");
+    FOR n := 0 TO 3 DO
+      IF n > 0 THEN LS.Char(b, " ") END; LS.Int(b, i.bbox[n])
+    END;
+    L(b, "]|/ItalicAngle "); RealNum(b, i.italicAngle);
+    L(b, "|/Ascent "); LS.Int(b, i.ascent);
+    L(b, "|/Descent "); LS.Int(b, i.descent);
+    L(b, "|/CapHeight "); LS.Int(b, i.capHeight);
+    L(b, "|/StemV "); LS.Int(b, i.stemV);
+    L(b, "|>>|endobj|");
+    Put(b)
+  END;
+  RETURN d.obj
+END DescriptorObj;
+
+(* PDFFont_WriteFontResource, with the widths and descriptor *)
 PROCEDURE WriteFontResource(e: FontEntry);
-  VAR b: LS.Buffer;
+  VAR b: LS.Buffer; desc, j: LONGINT;
 BEGIN
   IF ~e.inPdf THEN
     e.inPdf := TRUE;
+    IF e.info # NIL THEN desc := DescriptorObj(e) ELSE desc := 0 END;
     IF e.obj = 0 THEN e.obj := New() END;
     WriteObj(e.obj);
     LS.Clear(b);
@@ -347,6 +471,18 @@ BEGIN
     Put(b);
     IF e.encodingObj # 0 THEN
       Lit("/Encoding "); Ref(e.encodingObj); Lit("|")
+    END;
+    IF desc # 0 THEN
+      LS.Clear(b);
+      L(b, "/FirstChar "); LS.Int(b, e.info.first);
+      L(b, "|/LastChar "); LS.Int(b, e.info.last);
+      L(b, "|/Widths [");
+      FOR j := 0 TO e.info.last - e.info.first DO
+        (* sixteen to a line, to keep the lines short *)
+        IF j MOD 16 = 0 THEN L(b, "|") ELSE LS.Char(b, " ") END;
+        LS.Int(b, e.info.widths[j])
+      END;
+      L(b, "|]|/FontDescriptor "); Put(b); Ref(desc); Lit("|")
     END;
     Lit(">>|endobj|")
   END
@@ -442,14 +578,18 @@ END HasValidTextMatrix;
 
 (* PDFPage_Push: q, with the origin saved *)
 PROCEDURE Push*;
-  VAR o: Ints; m: Longs; i: LONGINT;
+  VAR o: Ints; m: Longs; r: Reals; i: LONGINT;
 BEGIN
   IF originTop + 2 > LEN(origins^) THEN
     NEW(o, 2 * LEN(origins^));
     FOR i := 0 TO originTop - 1 DO o[i] := origins[i] END;
-    origins := o
+    origins := o;
+    NEW(r, 3 * LEN(origins^));
+    FOR i := 0 TO 3 * originTop - 1 DO r[i] := ctms[i] END;
+    ctms := r
   END;
   origins[originTop] := hOrigin; origins[originTop + 1] := vOrigin;
+  FOR i := 0 TO 5 DO ctms[3 * originTop + i] := ctm[i] END;
   INC(originTop, 2);
   IF buffering THEN
     IF markTop >= LEN(marks^) THEN
@@ -464,10 +604,12 @@ END Push;
 
 (* PDFPage_Pop: Q, or, if nothing was marked since its q, neither *)
 PROCEDURE Pop*;
+  VAR i: INTEGER;
 BEGIN
   ASSERT(originTop >= 2, Broken);
   DEC(originTop, 2);
   hOrigin := origins[originTop]; vOrigin := origins[originTop + 1];
+  FOR i := 0 TO 5 DO ctm[i] := ctms[3 * originTop + i] END;
   IF buffering THEN
     ASSERT(markTop > 0, Broken);
     DEC(markTop);
@@ -550,11 +692,42 @@ END Close;
 
 (* Transformations *)
 
+(* ctm := [a b c d e f] x ctm, as cm does *)
+PROCEDURE Concat(a, b, c, d, e, f: REAL);
+  VAR m: ARRAY 6 OF REAL;
+BEGIN
+  m[0] := a * ctm[0] + b * ctm[2]; m[1] := a * ctm[1] + b * ctm[3];
+  m[2] := c * ctm[0] + d * ctm[2]; m[3] := c * ctm[1] + d * ctm[3];
+  m[4] := e * ctm[0] + f * ctm[2] + ctm[4];
+  m[5] := e * ctm[1] + f * ctm[3] + ctm[5];
+  ctm := m
+END Concat;
+
+(* The box in default user space that holds the box llx .. ury of the
+   current coordinates, whatever the rotation or mirroring *)
+PROCEDURE UserRect(VAR llx, lly, urx, ury: INTEGER);
+  VAR x, y: ARRAY 4 OF REAL; i: INTEGER; x0, x1, y0, y1, px, py: REAL;
+BEGIN
+  x[0] := llx; y[0] := lly; x[1] := urx; y[1] := lly;
+  x[2] := urx; y[2] := ury; x[3] := llx; y[3] := ury;
+  FOR i := 0 TO 3 DO
+    px := x[i] * ctm[0] + y[i] * ctm[2] + ctm[4];
+    py := x[i] * ctm[1] + y[i] * ctm[3] + ctm[5];
+    IF (i = 0) OR (px < x0) THEN x0 := px END;
+    IF (i = 0) OR (px > x1) THEN x1 := px END;
+    IF (i = 0) OR (py < y0) THEN y0 := py END;
+    IF (i = 0) OR (py > y1) THEN y1 := py END
+  END;
+  llx := SHORT(ENTIER(x0 + 0.5)); lly := SHORT(ENTIER(y0 + 0.5));
+  urx := SHORT(ENTIER(x1 + 0.5)); ury := SHORT(ENTIER(y1 + 0.5))
+END UserRect;
+
 PROCEDURE Scale*(h, v: REAL);
   VAR b: LS.Buffer;
 BEGIN
   LS.Clear(b); F(b, h); LS.Append(b, " 0 0 "); F(b, v); L(b, " 0 0 cm|");
   Write(b.s^);
+  Concat(h, 0, 0, v, 0, 0);
   hScale := LoutLibc.Float(hScale * h); vScale := LoutLibc.Float(vScale * v)
 END Scale;
 
@@ -564,14 +737,25 @@ BEGIN
   c := LoutLibc.Cos(radians); s := LoutLibc.Sin(radians);
   LS.Clear(b); F(b, c); LS.Char(b, " "); F(b, s); LS.Char(b, " ");
   F(b, -s); LS.Char(b, " "); F(b, c); L(b, " 0 0 cm|");
-  Write(b.s^)
+  Write(b.s^);
+  Concat(c, s, -s, c, 0, 0)
 END Rotate;
+
+(* @HMirror (h) or @VMirror (~h): polout's own, as the C's PDF back end
+   had no mirrors *)
+PROCEDURE Mirror*(h: BOOLEAN);
+BEGIN
+  IF h THEN WriteLit("-1 0 0 1 0 0 cm|"); Concat(-1, 0, 0, 1, 0, 0)
+  ELSE WriteLit("1 0 0 -1 0 0 cm|"); Concat(1, 0, 0, -1, 0, 0)
+  END
+END Mirror;
 
 PROCEDURE Translate*(dh, dv: REAL);
   VAR b: LS.Buffer;
 BEGIN
   LS.Clear(b); LS.Append(b, "1 0 0 1 "); F(b, dh); LS.Char(b, " "); F(b, dv);
   L(b, " cm|"); Write(b.s^);
+  Concat(1, 0, 0, 1, dh, dv);
   (* the C's int += float *)
   hOrigin := LoutLibc.FloatInt(LoutLibc.Float(hOrigin) + dh);
   vOrigin := LoutLibc.FloatInt(LoutLibc.Float(vOrigin) + dv)
@@ -606,7 +790,7 @@ BEGIN
   Assert(contents # 0, "PDFTargetAnnot_New");
   t.page := pageObj;
   t.llx := llx; t.lly := lly; t.urx := urx; t.ury := ury;
-  t.export := export;
+  t.export := export; t.named := FALSE;
   t.next := targets; targets := t;
   IF export THEN hasExported := TRUE END
 END NewTarget;
@@ -627,7 +811,7 @@ BEGIN
   s.llx := llx; s.lly := lly; s.urx := urx; s.ury := ury;
   s.obj := New(); s.page := pageObj;
   s.type := type; s.dest := dest;
-  s.fileSpec := NIL; s.written := FALSE;
+  s.fileSpec := NIL; s.written := FALSE; s.named := FALSE;
   t := NIL;
   IF type = linkSource THEN t := FindTarget(name^) END;
   s.target := t;
@@ -642,7 +826,7 @@ PROCEDURE WriteSource(s: Source);
   VAR b: LS.Buffer; t: Target;
 BEGIN
   t := s.target;
-  IF (s.type = linkSource) & (t = NIL) THEN RETURN END;
+  IF (s.type = linkSource) & (t = NIL) & ~s.named THEN RETURN END;
   WriteObj(s.obj);
   LS.Clear(b);
   L(b, "<<|/Type /Annot|/Subtype /Link|/Rect [ ");
@@ -652,6 +836,9 @@ BEGIN
   Put(b);
   CASE s.type OF
   | linkSource:
+    IF t = NIL THEN  (* @LinkSource with no destination: a dead link *)
+      Lit(">>|endobj|"); s.written := TRUE; RETURN
+    END;
     Lit("/Dest [ "); Ref(t.page);
     LS.Clear(b);
     CASE s.dest OF
@@ -665,6 +852,8 @@ BEGIN
     | fitB: LS.Append(b, " /FitB")
     | fitBH: LS.Append(b, " /FitBH "); U(b, t.ury)
     | fitBV: LS.Append(b, " /FitBV "); U(b, t.llx)
+    | fitXYZ: LS.Append(b, " /XYZ "); LS.Int(b, t.llx); LS.Char(b, " ");
+      LS.Int(b, t.ury); LS.Append(b, " null")
     END;
     L(b, " ]|"); Put(b)
   | linkExternal:
@@ -681,6 +870,45 @@ BEGIN
   Lit(">>|endobj|");
   s.written := TRUE
 END WriteSource;
+
+(* @LinkSource, @LinkDest and @URLLink, polout's own (PLAN.md, Phase
+   14.1), where the C's PDF back end had nothing: the box llx .. ury is
+   in the coordinates of the moment, as the back end is given it, and
+   the name is a PDF name already (LoutPostScript.ConvertToPDFName).
+   A destination is written into the catalogue's /Dests, as
+   PostScript's pdfmark /DEST makes a named destination, and a source
+   finds it by name, now or at the end *)
+PROCEDURE LinkSource*(name: ARRAY OF CHAR; llx, lly, urx, ury: INTEGER);
+  VAR s: Source;
+BEGIN
+  UserRect(llx, lly, urx, ury);
+  s := NewSource(linkSource, Sub(name, 0, LS.Length(name)), llx, lly, urx,
+    ury, fitXYZ);
+  s.named := TRUE
+END LinkSource;
+
+PROCEDURE LinkDest*(name: ARRAY OF CHAR; llx, lly, urx, ury: INTEGER);
+BEGIN
+  UserRect(llx, lly, urx, ury);
+  Begin;  (* NewTarget's page has its stream *)
+  NewTarget(Sub(name, 0, LS.Length(name)), llx, lly, urx, ury, TRUE);
+  targets.named := TRUE
+END LinkDest;
+
+(* url as it is: written as a PDF string, escaped *)
+PROCEDURE LinkURL*(url: ARRAY OF CHAR; llx, lly, urx, ury: INTEGER);
+  VAR s: Source; b: LS.Buffer; i: LONGINT;
+BEGIN
+  UserRect(llx, lly, urx, ury);
+  LS.Clear(b); i := 0;
+  WHILE url[i] # 0X DO
+    IF (url[i] = "(") OR (url[i] = ")") OR (url[i] = 5CX) THEN
+      LS.Char(b, 5CX)
+    END;
+    LS.Char(b, url[i]); INC(i)
+  END;
+  s := NewSource(linkURI, Sub(b.s^, 0, b.len), llx, lly, urx, ury, 0)
+END LinkURL;
 
 (* PDFPage_ProcessLinkKeyword: the link collected in link: its name, up
    to the end or to white space before "__", then an option *)
@@ -965,21 +1193,228 @@ BEGIN
   Write(str.s^)
 END WriteGraphic;
 
+(* Images, polout's own (PLAN.md, Phase 14.1.4) *)
+
+PROCEDURE FindImage(key: ARRAY OF CHAR): ImageEntry;
+  VAR e: ImageEntry;
+BEGIN
+  e := images;
+  WHILE (e # NIL) & ~LS.Equal(e.key^, key) DO e := e.next END;
+  RETURN e
+END FindImage;
+
+(* KnownImage(key): whether the image of file key has been drawn
+   before, so that it need not be read again *)
+PROCEDURE KnownImage*(key: ARRAY OF CHAR): BOOLEAN;
+BEGIN RETURN FindImage(key) # NIL
+END KnownImage;
+
+(* DrawImage(key, img, w, h): the image of file key, img (NIL if
+   KnownImage(key)), drawn w by h from the origin of the moment *)
+PROCEDURE DrawImage*(key: ARRAY OF CHAR; img: Img.Image; w, h: INTEGER);
+  VAR e: ImageEntry; b: LS.Buffer;
+BEGIN
+  e := FindImage(key);
+  IF e = NIL THEN
+    ASSERT(img # NIL, Broken);
+    NEW(e); e.key := LS.New(key);
+    INC(imageCount);
+    LS.Clear(b); LS.Append(b, "/Im"); U(b, imageCount); e.pdfName := LS.Result(b);
+    e.obj := New();
+    IF img.smask # NIL THEN e.smaskObj := New() ELSE e.smaskObj := 0 END;
+    e.img := img;
+    IF img.version > version THEN version := img.version END;
+    e.next := images; images := e
+  END;
+  e.onPage := TRUE; usesImages := TRUE;
+  FlushBuffer;  (* a mark *)
+  LS.Clear(b); L(b, "q|"); LS.Int(b, w); L(b, " 0 0 "); LS.Int(b, h); L(b, " 0 0 cm|");
+  LS.Append(b, e.pdfName^); L(b, " Do|Q|");
+  Write(b.s^)
+END DrawImage;
+
+(* An image XObject, as object n; smask the object of its soft mask,
+   or 0 *)
+PROCEDURE WriteImageObj(n: LONGINT; img: Img.Image; smask: LONGINT);
+  VAR b: LS.Buffer;
+BEGIN
+  WriteObj(n);
+  LS.Clear(b);
+  L(b, "<<|/Type /XObject|/Subtype /Image|/Width "); U(b, img.width);
+  L(b, "|/Height "); U(b, img.height);
+  L(b, "|/ColorSpace "); LS.Append(b, img.colorSpace^);
+  L(b, "|/BitsPerComponent "); U(b, img.bits);
+  IF img.filter # "" THEN L(b, "|/Filter "); LS.Append(b, img.filter) END;
+  IF img.parms[0] # 0X THEN L(b, "|/DecodeParms "); LS.Append(b, img.parms^) END;
+  IF img.decode[0] # 0X THEN L(b, "|/Decode "); LS.Append(b, img.decode^) END;
+  Put(b);
+  IF smask # 0 THEN Lit("|/SMask "); Ref(smask) END;
+  LS.Clear(b); L(b, "|/Length "); U(b, img.len); L(b, "|>>|stream|"); Put(b);
+  LoutIO.Bytes(out, img.data^, 0, img.len); INC(count, img.len);
+  Lit("|endstream|endobj|")
+END WriteImageObj;
+
+(* The images first drawn on this page, written *)
+PROCEDURE WriteImages;
+  VAR e: ImageEntry;
+BEGIN
+  e := images;
+  WHILE e # NIL DO
+    IF e.onPage & (e.img # NIL) THEN
+      IF e.smaskObj # 0 THEN WriteImageObj(e.smaskObj, e.img.smask, 0) END;
+      WriteImageObj(e.obj, e.img, e.smaskObj);
+      e.img := NIL  (* its data no longer needed *)
+    END;
+    e := e.next
+  END
+END WriteImages;
+
+(* Patterns *)
+
+(* r with up to six decimals, as few as it needs *)
+PROCEDURE Num(VAR b: LS.Buffer; r: REAL);
+  VAR t: LS.Buffer; i: LONGINT;
+BEGIN
+  LS.Clear(t); LS.Fixed(t, r, 6);
+  i := t.len;
+  WHILE t.s[i - 1] = "0" DO DEC(i) END;
+  IF t.s[i - 1] = "." THEN DEC(i) END;
+  t.s[i] := 0X;
+  IF (t.s[0] = "-") & (t.s[1] = "0") & (t.s[2] = 0X) THEN t.s[0] := "0"; t.s[1] := 0X END;
+  LS.Append(b, t.s^)
+END Num;
+
+PROCEDURE SamePattern(e: PatternEntry; p: Pattern; VAR m: ARRAY OF REAL): BOOLEAN;
+  VAR i: INTEGER; q: Pattern;
+  PROCEDURE Same(a, b: LS.String): BOOLEAN;
+  BEGIN RETURN (a = NIL) & (b = NIL) OR (a # NIL) & (b # NIL) & LS.Equal(a^, b^)
+  END Same;
+BEGIN
+  q := e.pat;
+  IF (q # p) & ((q.paintType # p.paintType) OR (q.xStep # p.xStep)
+      OR (q.yStep # p.yStep) OR ~Same(q.content, p.content)
+      OR ~Same(q.font, p.font)) THEN RETURN FALSE
+  END;
+  FOR i := 0 TO 3 DO IF q.bbox[i] # p.bbox[i] THEN RETURN FALSE END END;
+  FOR i := 0 TO 5 DO IF e.m[i] # m[i] THEN RETURN FALSE END END;
+  RETURN TRUE
+END SamePattern;
+
+(* SetPattern(p, space, comps, n): pattern p the colour for filling
+   and stroking, as it is set now; if it is uncoloured, in the colour
+   whose n components, of colour space space (gray, rgb or cmyk), are
+   comps *)
+PROCEDURE SetPattern*(p: Pattern; space: INTEGER; VAR comps: ARRAY OF REAL;
+    n: INTEGER);
+  VAR e: PatternEntry; m: ARRAY 6 OF REAL; b, c: LS.Buffer; i: INTEGER;
+BEGIN
+  (* p's matrix, then the ctm, as makepattern takes the CTM *)
+  m[0] := p.matrix[0] * ctm[0] + p.matrix[1] * ctm[2];
+  m[1] := p.matrix[0] * ctm[1] + p.matrix[1] * ctm[3];
+  m[2] := p.matrix[2] * ctm[0] + p.matrix[3] * ctm[2];
+  m[3] := p.matrix[2] * ctm[1] + p.matrix[3] * ctm[3];
+  m[4] := p.matrix[4] * ctm[0] + p.matrix[5] * ctm[2] + ctm[4];
+  m[5] := p.matrix[4] * ctm[1] + p.matrix[5] * ctm[3] + ctm[5];
+  e := patterns;
+  WHILE (e # NIL) & ~SamePattern(e, p, m) DO e := e.next END;
+  IF e = NIL THEN
+    NEW(e); e.pat := p; e.m := m;
+    INC(patternCount);
+    LS.Clear(b); LS.Append(b, "/P"); U(b, patternCount); e.pdfName := LS.Result(b);
+    e.obj := New(); e.written := FALSE;
+    e.next := patterns; patterns := e
+  END;
+  e.onPage := TRUE; usesPatterns := TRUE;
+  LS.Clear(b);
+  IF p.paintType = 1 THEN
+    LS.Append(b, "/Pattern cs "); LS.Append(b, e.pdfName^);
+    LS.Append(b, " scn /Pattern CS "); LS.Append(b, e.pdfName^); LS.Append(b, " SCN ")
+  ELSE
+    INCL(spaces, space);
+    LS.Clear(c);
+    FOR i := 0 TO n - 1 DO Num(c, comps[i]); LS.Char(c, " ") END;
+    LS.Append(c, e.pdfName^);
+    CASE space OF
+    | gray: LS.Append(b, "/PCSg")
+    | rgb: LS.Append(b, "/PCSrgb")
+    | cmyk: LS.Append(b, "/PCScmyk")
+    END;
+    LS.Append(b, " cs "); LS.Append(b, c.s^); LS.Append(b, " scn ");
+    CASE space OF
+    | gray: LS.Append(b, "/PCSg")
+    | rgb: LS.Append(b, "/PCSrgb")
+    | cmyk: LS.Append(b, "/PCScmyk")
+    END;
+    LS.Append(b, " CS "); LS.Append(b, c.s^); LS.Append(b, " SCN ")
+  END;
+  Write(b.s^)
+END SetPattern;
+
+(* The patterns first set on this page, written *)
+PROCEDURE WritePatterns;
+  VAR e: PatternEntry; b: LS.Buffer; i: INTEGER; p: Pattern;
+    data: LoutDeflate.Bytes; len: LONGINT;
+BEGIN
+  e := patterns;
+  WHILE e # NIL DO
+    IF e.onPage & ~e.written THEN
+      p := e.pat;
+      WriteObj(e.obj);
+      LS.Clear(b);
+      L(b, "<<|/Type /Pattern|/PatternType 1|/PaintType "); LS.Int(b, p.paintType);
+      L(b, "|/TilingType 1|/BBox [");
+      FOR i := 0 TO 3 DO LS.Char(b, " "); Num(b, p.bbox[i]) END;
+      L(b, " ]|/XStep "); Num(b, p.xStep); L(b, "|/YStep "); Num(b, p.yStep);
+      L(b, "|/Matrix [");
+      FOR i := 0 TO 5 DO LS.Char(b, " "); Num(b, e.m[i]) END;
+      L(b, " ]|/Resources << ");
+      IF p.font # NIL THEN
+        L(b, "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /");
+        LS.Append(b, p.font^); L(b, " >> >> ")
+      END;
+      L(b, ">>|");
+      IF compressing THEN
+        LoutDeflate.Deflate(p.content^, LS.Length(p.content^), data, len);
+        L(b, "/Filter /FlateDecode|")
+      ELSE len := LS.Length(p.content^)
+      END;
+      L(b, "/Length "); U(b, len); L(b, "|>>|stream|"); Put(b);
+      IF compressing THEN LoutIO.Bytes(out, data^, 0, len); INC(count, len)
+      ELSE Raw(p.content^)
+      END;
+      Lit("|endstream|endobj|");
+      e.written := TRUE
+    END;
+    e := e.next
+  END
+END WritePatterns;
+
+(* EvalExpr(s, pos, v): the value v of the expression of @Graphic's
+   keywords at s[pos], such as __mul(__pt, 2), pos moved past it *)
+PROCEDURE EvalExpr*(VAR s: ARRAY OF CHAR; VAR pos: LONGINT; VAR v: REAL);
+BEGIN Eval(s, pos, v)
+END EvalExpr;
+
 (* Pages *)
 
 (* PDFPage_Init(scale, lineWidth): a new page *)
 PROCEDURE PageInit*(scale: REAL; lw: INTEGER);
-  VAR e: FontEntry;
+  VAR e: FontEntry; im: ImageEntry; pe: PatternEntry;
 BEGIN
   usesFonts := FALSE; hasText := FALSE; hasGraphics := FALSE;
+  usesImages := FALSE; usesPatterns := FALSE; spaces := {};
   contents := 0; lengthObj := 0; start := 0;
   hScale := scale; vScale := scale;
   hOrigin := 0; vOrigin := 0;
+  ctm[0] := scale; ctm[1] := 0; ctm[2] := 0; ctm[3] := scale;
+  ctm[4] := 0; ctm[5] := 0;
   lineWidth := lw;
   vars[xsize] := 0; vars[ysize] := 0; vars[xmark] := 0; vars[ymark] := 0;
   units[loutf] := 0; units[loutv] := 0; units[louts] := 0;
   etPending := FALSE; tjPending := FALSE; valid := FALSE;
   e := fonts; WHILE e # NIL DO e.inUse := FALSE; e := e.next END;
+  im := images; WHILE im # NIL DO im.onPage := FALSE; im := im.next END;
+  pe := patterns; WHILE pe # NIL DO pe.onPage := FALSE; pe := pe.next END;
   originTop := 0; markTop := 0;
   LS.Clear(buffer);
   buffering := TRUE;  (* so as to drop the whole stream, if it can be *)
@@ -990,7 +1425,8 @@ END PageInit;
 (* PDFPage_Cleanup: the page's stream, fonts, annotations and object *)
 PROCEDURE PageCleanup*;
   VAR len: LONGINT; e: FontEntry; s, prev, next: Source; hasAnnot: BOOLEAN;
-    b: LS.Buffer; p: Longs; i: LONGINT;
+    b: LS.Buffer; p: Longs; i: LONGINT; im: ImageEntry; pe: PatternEntry;
+    res: BOOLEAN;
 BEGIN
   hasAnnot := FALSE;
   ASSERT(originTop = 0, Broken);
@@ -998,12 +1434,21 @@ BEGIN
     len := End();
     WriteObj(lengthObj);
     LS.Clear(b); U(b, len); L(b, "|endobj|"); Put(b);
-    e := fonts; WHILE e # NIL DO WriteFontResource(e); e := e.next END
+    e := fonts; WHILE e # NIL DO WriteFontResource(e); e := e.next END;
+    WriteImages; WritePatterns
   END;
 
   s := sources;
   WHILE s # NIL DO
-    IF s.page = pageObj THEN hasAnnot := TRUE; WriteSource(s) END;
+    IF s.page = pageObj THEN
+      hasAnnot := TRUE;
+      (* a @LinkSource's destination may have come later on its page *)
+      IF s.named & (s.target = NIL) THEN
+        s.target := FindTarget(s.name^);
+        IF s.target # NIL THEN s.name := NIL END
+      END;
+      IF ~s.named OR (s.target # NIL) THEN WriteSource(s) END
+    END;
     s := s.next
   END;
 
@@ -1019,7 +1464,8 @@ BEGIN
   LS.Char(b, " "); U(b, vBound); L(b, " ]|/Parent "); Put(b);
   Ref(pagesRoot); Lit("|");
   IF contents # 0 THEN Lit("/Contents "); Ref(contents); Lit("|") END;
-  IF usesFonts OR hasText OR hasGraphics THEN Lit("/Resources|<<|") END;
+  res := usesFonts OR hasText OR hasGraphics OR usesImages OR usesPatterns;
+  IF res THEN Lit("/Resources|<<|") END;
   IF usesFonts THEN
     Lit("/Font <<");
     e := fonts;
@@ -1034,12 +1480,41 @@ BEGIN
     END;
     Lit(" >>|")
   END;
-  IF hasText OR hasGraphics THEN
+  IF usesImages THEN
+    Lit("/XObject <<");
+    im := images;
+    WHILE im # NIL DO
+      IF im.onPage THEN
+        LS.Clear(b); LS.Char(b, " "); LS.Append(b, im.pdfName^); LS.Char(b, " ");
+        Put(b); Ref(im.obj)
+      END;
+      im := im.next
+    END;
+    Lit(" >>|")
+  END;
+  IF usesPatterns THEN
+    Lit("/ColorSpace <<");
+    IF gray IN spaces THEN Lit(" /PCSg [/Pattern /DeviceGray]") END;
+    IF rgb IN spaces THEN Lit(" /PCSrgb [/Pattern /DeviceRGB]") END;
+    IF cmyk IN spaces THEN Lit(" /PCScmyk [/Pattern /DeviceCMYK]") END;
+    Lit(" >>|/Pattern <<");
+    pe := patterns;
+    WHILE pe # NIL DO
+      IF pe.onPage THEN
+        LS.Clear(b); LS.Char(b, " "); LS.Append(b, pe.pdfName^); LS.Char(b, " ");
+        Put(b); Ref(pe.obj)
+      END;
+      pe := pe.next
+    END;
+    Lit(" >>|")
+  END;
+  IF hasText OR hasGraphics OR usesImages THEN
     Lit("/ProcSet [ /PDF");
     IF hasText THEN Lit(" /Text") END;
+    IF usesImages THEN Lit(" /ImageB /ImageC /ImageI") END;
     Lit(" ]|")
   END;
-  IF usesFonts OR hasText OR hasGraphics THEN Lit(">>|") END;
+  IF res THEN Lit(">>|") END;
 
   IF hasAnnot THEN
     (* the annotations of this page, those written now forgotten *)
@@ -1079,7 +1554,9 @@ BEGIN
   LoutIO.Char(out, 0E3X); LoutIO.Char(out, 0CFX); LoutIO.Char(out, 0D3X);
   LoutIO.Char(out, 0AX); INC(count, 6);
   NEW(offset, 256); nextObj := 1;
-  fonts := NIL; encodings := NIL;
+  fonts := NIL; encodings := NIL; descriptors := NIL;
+  images := NIL; imageCount := 0; version := 2;
+  patterns := NIL; patternCount := 0;
   pageCount := 0; NEW(pages, 64);
   pagesRoot := New();
   hBound := h; vBound := v;
@@ -1139,7 +1616,9 @@ BEGIN
   WHILE s # NIL DO
     ASSERT(s.target = NIL, Broken);
     t := FindTarget(s.name^);
-    IF t # NIL THEN s.target := t; WriteSource(s) END;
+    IF t # NIL THEN s.target := t; WriteSource(s)
+    ELSIF s.named THEN WriteSource(s)  (* LinkCheck warns of it *)
+    END;
     s := s.next
   END;
 
@@ -1153,7 +1632,12 @@ BEGIN
     WHILE t # NIL DO
       IF t.export THEN
         LS.Clear(b); LS.Char(b, "/"); LS.Append(b, t.name^); LS.Append(b, " [ ");
-        Put(b); Ref(t.page); Lit(" /XYZ null null null ]|")
+        Put(b); Ref(t.page);
+        IF t.named THEN
+          LS.Clear(b); LS.Append(b, " /XYZ "); LS.Int(b, t.llx); LS.Char(b, " ");
+          LS.Int(b, t.ury); L(b, " null ]|"); Put(b)
+        ELSE Lit(" /XYZ null null null ]|")
+        END
       END;
       t := t.next
     END;
@@ -1163,6 +1647,10 @@ BEGIN
   catalog := WriteNewObj();
   Lit("<<|/Type /Catalog|/Pages "); Ref(pagesRoot); Lit("|");
   IF hasExported THEN Lit("/Dests "); Ref(dests); Lit("|") END;
+  IF version > 2 THEN
+    (* an image needs a later PDF than the header's, written first *)
+    LS.Clear(b); LS.Append(b, "/Version /1."); U(b, version); L(b, "|"); Put(b)
+  END;
   Lit(">>|endobj|");
 
   info := WriteNewObj();
@@ -1193,7 +1681,7 @@ BEGIN
 
   s := sources;
   WHILE s # NIL DO
-    IF s.target = NIL THEN
+    IF (s.target = NIL) & ~s.named THEN
       LS.Clear(b);
       LS.Append(b, "PDFFile_Cleanup: unresolved link annotation named ");
       LS.Append(b, s.name^);
@@ -1235,7 +1723,7 @@ BEGIN
   nDocInfo := 0;
   Set(docInfoKw, nDocInfo, "author="); Set(docInfoKw, nDocInfo, "title=");
   Set(docInfoKw, nDocInfo, "subject="); Set(docInfoKw, nDocInfo, "keywords=");
-  NEW(origins, 64); NEW(marks, 32);
+  NEW(origins, 64); NEW(ctms, 3 * 64); NEW(marks, 32);
   LS.Clear(buffer); LS.Clear(expr); LS.Clear(link);
   NEW(offset, 256); NEW(pages, 64)
 END LoutPDFWriter.

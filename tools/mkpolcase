@@ -1,0 +1,41 @@
+#!/bin/sh
+# mkpolcase BINDIR CASE
+#
+# Makes the expected results of CASE, a case marked "differs", with
+# polout and poprg2lout in BINDIR, as tools/runcase runs them: for a
+# deliberate difference the reference can't make (PLAN.md, Phase 14.1,
+# decision 19), whose results must be checked by hand before they are
+# committed. Writes out and err if not empty, status if not 0, files/
+# if any, and run<i>/ for a case of several runs, removing those it
+# had before.
+set -e
+if [ $# -ne 2 ]; then
+  echo "usage: mkpolcase BINDIR CASE" >&2
+  exit 2
+fi
+bindir=$1 case=${2%/}
+if [ ! -f "$case/differs" ]; then
+  echo "mkpolcase: $case has no differs file; make it with mkcase" >&2
+  exit 2
+fi
+tools=$(cd "$(dirname "$0")" && pwd)
+tmp=$(mktemp -d "${TMPDIR:-/usr/local/sw/tmp}/mkpolcase.XXXXXX")
+trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
+"$tools/runcase" "$bindir" polout "$case" "$tmp/out"
+
+rm -f "$case/out" "$case/err" "$case/status"
+rm -rf "$case/files"
+for d in "$case"/run[0-9]*; do
+  [ -d "$d" ] && rm -rf "$d"
+done
+[ -s "$tmp/out/out" ] && cp "$tmp/out/out" "$case/out"
+[ -s "$tmp/out/err" ] && cp "$tmp/out/err" "$case/err"
+[ "$(cat "$tmp/out/status")" != 0 ] && cp "$tmp/out/status" "$case/status"
+if [ -d "$tmp/out/files" ] && [ -n "$(ls -A "$tmp/out/files")" ]; then
+  cp -R "$tmp/out/files" "$case/files"
+fi
+for d in "$tmp/out"/run[0-9]*; do
+  [ -d "$d" ] && cp -R "$d" "$case/"
+done
+echo "mkpolcase: $case:$(cd "$case" && for f in out err status files run[0-9]*; do [ -e "$f" ] && printf ' %s' $f; done)"
+exit 0

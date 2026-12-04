@@ -1,0 +1,7 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+EXIF's density in inches @IncludeGraphic "exif.jpg" and centimetres
+{@IncludeGraphic "exif-cm.jpg"}; a PNG cut short {@IncludeGraphic "trunc.png"},
+an arithmetic-coded JPEG {@IncludeGraphic "arith.jpg"}, a PNG of only its
+signature {@IncludeGraphic "empty.png"}.
+@End @Text

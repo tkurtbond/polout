@@ -14,5 +14,5 @@ polout:
         : PDFPage_WriteGraphic: '__' encountered while processing @Graphic
         : PDFPage_WriteGraphic: '__' encountered while processing @Graphic
         : PDFPage_WriteGraphic: '__' encountered while processing @Graphic
-        : PDFFile_WriteXREF: undefined object number: 6
+        : PDFFile_WriteXREF: undefined object number: 8
         : PDFFile_Cleanup: unresolved link annotation named second

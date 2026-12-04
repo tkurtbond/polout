@@ -1,0 +1,8 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@Display 30p @Font {
+{ "1 setgray" @Texture A } { "1 setgray" @Texture B }
+{ string @Texture value { "x" } font { Helvetica } C }
+{ striped @Texture D }
+}
+@End @Text

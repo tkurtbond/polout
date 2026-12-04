@@ -1,0 +1,8 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP
+Plain @HMirror { horizontal } and @VMirror { vertical } and
+@HMirror @VMirror { both } and @HMirror { 30d @Rotate { turned } }
+and @VMirror { 2 @Scale { large } } and
+@HMirror { outer @HMirror { inner } back } end.
+@End @Text
