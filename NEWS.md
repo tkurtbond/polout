@@ -4,7 +4,7 @@ What changed in each release of polout and poprg2lout, newest first.
 Each section is `## x.y.z (yyyy-mm-dd)`; `make dist` refuses a version
 without one. What is not yet released is under `## Unreleased`.
 
-## Unreleased
+## 0.2.0 (2026-12-05)
 
 - **Lout's manuals** are in `manuals/`, unchanged; `make manuals`
   sets them in PDF and `make install-manuals` installs them in
@@ -21,6 +21,12 @@ without one. What is not yet released is under `## Unreleased`.
   the program packages' new option `straightquotes { Yes }` (and
   poprg2lout's `-q`) sets a program's `'` and `` ` `` straight. See
   [docs/user/programs.md](docs/user/programs.md).
+- **Fixed:** a book with sub-subsections ended its first run with
+  "too many error messages", from the copies of headings' titles
+  that make PDF bookmarks (polout bug 4).
+- **Fixed:** `@Rotate` sizes on 32-bit x86 now match those of other
+  hosts, so lout's manuals set there are the same as on x86-64
+  (polout bug 3).
 
 ## 0.1.0 (2026-12-05)
 
