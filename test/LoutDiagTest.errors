@@ -12,6 +12,7 @@ polout file "other":
      7,1: held one
 polout file "doc.lt":
     12,3: held two
+    12,3: after the silence
 doc.lt:12:3: alternative
 : alternative, no position
 other:7:1: alternative, held

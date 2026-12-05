@@ -1,0 +1,15 @@
+@SysInclude { book }
+@Book @Title { T } //
+@Chapter @Title { One } @Begin @PP x
+@BeginSections
+@Section @Title { Two } @Begin @PP x
+@BeginSubSections
+@SubSection @Title { Three } @Begin @PP x
+@BeginSubSubSections
+@SubSubSection @Title { Four } @Begin @PP x @End @SubSubSection
+@EndSubSubSections
+@End @SubSection
+@EndSubSections
+@End @Section
+@EndSections
+@End @Chapter

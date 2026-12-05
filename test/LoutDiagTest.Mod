@@ -76,6 +76,17 @@ BEGIN
   D.EnterErrorBlock(FALSE);
   FOR i := 1 TO 20 DO D.Begin(2, 6, "held %d", D.warn, p); D.I(i); D.End END;
   D.LeaveErrorBlock(FALSE);
+  (* silenced: more than twenty dropped in a block that holds, and
+     one in a block that prints, none written and no fatal error *)
+  D.Silence;
+  D.EnterErrorBlock(FALSE);
+  FOR i := 1 TO 30 DO D.Begin(2, 7, "silenced %d", D.warn, p); D.I(i); D.End END;
+  D.EnterErrorBlock(TRUE);
+  D.Error(2, 8, "silenced, printing block", D.warn, p);
+  D.LeaveErrorBlock(TRUE);
+  D.LeaveErrorBlock(TRUE);
+  D.Unsilence;
+  D.Error(2, 9, "after the silence", D.warn, p);
   D.CheckErrorBlocks;
   (* -a *)
   D.altFormat := TRUE;

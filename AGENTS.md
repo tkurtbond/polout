@@ -202,6 +202,12 @@ Polout bug 3 (2026-12-05): `RotateSize` rounds each operation to
 a double, so that `@Rotate` sizes on i386 are those of hosts with
 SSE; with it, lout's manuals set on cymoril are the same as atla's
 (case `rotate-arrows`, 225 cases).
+Polout bug 4 (2026-12-05): `@Bookmark`'s copy of a heading's title
+dropped its messages by holding them in an error block, which has room
+for twenty, so a book with sub-subsections ended its first run with
+"too many error messages"; its messages are now dropped by
+`LoutDiag.Silence` (case `bookmark-subsubsection`, 233 cases, passing
+`make test` on atla and the six BSD hosts).
 Decisions 1–41 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
@@ -458,8 +464,8 @@ to 99, so polout's start at 100.
 | 100 | LoutLibc | text given to C with no 0X |
 | 101 | LoutDiag | a message's argument missing, of the wrong type or left over, or a directive it does not know |
 | 102 | LoutDiag | `Begin` while a message is being built, or an argument or `End` without `Begin` |
-| 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
-| 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
+| 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed, or `Unsilence` without `Silence` |
+| 104 | LoutDiag | `CheckErrorBlocks` with blocks or a silence left open |
 | 105 | LoutList and most others | the object graph, or another structure (the scope stack, the font tree), is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
 | 106 | LoutHooks | a hook reached in a program without the module that installs it (a unit test) |
 | 107 | LoutFonts | an operation of the abstract `Font`, which each kind of font overrides |

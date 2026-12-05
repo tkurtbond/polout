@@ -38,8 +38,9 @@ MODULE LoutDiag;
      102  Begin while a message is being built, or S, I, C, R or End
           without Begin
      103  LeaveErrorBlock without EnterErrorBlock, or one discarding
-          the messages of a block they were to be printed from
-     104  CheckErrorBlocks with error blocks left open
+          the messages of a block they were to be printed from, or
+          Unsilence without Silence
+     104  CheckErrorBlocks with error blocks or a Silence left open
 
    Translated to Oberon-2 for polout from Basser Lout 3.41's z28.c, and
    EchoFileLine and EchoAltFilePos from z03.c:
@@ -121,6 +122,7 @@ VAR
   blockTop: INTEGER;
   held: ARRAY maxHeld OF Held;
   heldTop: INTEGER;
+  silent: INTEGER;       (* polout's own: Silence's depth *)
   bannerFile: INTEGER;   (* CurrentFileNum *)
 
   (* the message being built *)
@@ -357,7 +359,8 @@ BEGIN
     ELSE LS.Clear(place); FileLine(place, pos); LS.Append(b, "  "); Pad(b, place, 6)
     END;
     LS.Append(b, ": "); LS.Append(b, text.s^); LS.Char(b, 0AX);
-    IF (blockTop = 0) OR printBlock[blockTop - 1] THEN
+    IF silent > 0 THEN (* dropped, not held: see Silence *)
+    ELSIF (blockTop = 0) OR printBlock[blockTop - 1] THEN
       IF ~altFormat THEN Banner(pos.file) END;
       LoutIO.String(Out(), b.s^)
     ELSIF heldTop < maxHeld THEN
@@ -383,9 +386,25 @@ BEGIN
   END
 END EnterErrorBlock;
 
-(* At the end of the run: every block has been left *)
+(* polout's own. Until the matching Unsilence, warnings are dropped,
+   neither written nor held, whatever block is open; fatal errors are
+   still fatal. For what is done twice, once only to be read, whose
+   messages the other doing gives (@Bookmark's title). A block that
+   is never to be printed would drop them too, but holds them till it
+   is left, and the C's twenty held messages were too few for a
+   sub-subsection's title on a first run (POLOUT-BUGS.md, bug 4) *)
+PROCEDURE Silence*;
+BEGIN INC(silent)
+END Silence;
+
+PROCEDURE Unsilence*;
+BEGIN ASSERT(silent > 0, BadBlock); DEC(silent)
+END Unsilence;
+
+(* At the end of the run: every block has been left, and no silence
+   is left open *)
 PROCEDURE CheckErrorBlocks*;
-BEGIN ASSERT(blockTop = 0, OpenBlocks)
+BEGIN ASSERT((blockTop = 0) & (silent = 0), OpenBlocks)
 END CheckErrorBlocks;
 
 (* ErrorInit, which each run begins with: no error seen, no error block
@@ -396,7 +415,7 @@ END CheckErrorBlocks;
 PROCEDURE Init*;
 BEGIN
   ASSERT(~building, NotBuilding);
-  seen := FALSE; blockTop := 0; heldTop := 0; bannerFile := -1
+  seen := FALSE; blockTop := 0; heldTop := 0; silent := 0; bannerFile := -1
 END Init;
 
 (* ErrorSetFile: -e name, given once in a run of polout, however many
@@ -420,6 +439,7 @@ BEGIN
   altFormat := FALSE;
   FileName := NumberName; FileSource := NoSource; PrintUsage := NIL;
   AtFatal := NIL;
-  out := NIL; named := FALSE; seen := FALSE; blockTop := 0; heldTop := 0; bannerFile := -1;
+  out := NIL; named := FALSE; seen := FALSE; blockTop := 0; heldTop := 0; silent := 0;
+  bannerFile := -1;
   building := FALSE
 END LoutDiag.

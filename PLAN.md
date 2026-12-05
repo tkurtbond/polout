@@ -625,8 +625,8 @@ and listed here and in AGENTS.md. Bad input never halts.
 | 100 | LoutLibc | text given to C with no 0X |
 | 101 | LoutDiag | a message's argument missing, of the wrong type or left over, or a directive it does not know |
 | 102 | LoutDiag | `Begin` while a message is being built, or an argument or `End` without `Begin` |
-| 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed |
-| 104 | LoutDiag | `CheckErrorBlocks` with blocks left open |
+| 103 | LoutDiag | `LeaveErrorBlock` without `EnterErrorBlock`, or discarding a block that was to be printed, or `Unsilence` without `Silence` |
+| 104 | LoutDiag | `CheckErrorBlocks` with blocks or a silence left open |
 | 105 | LoutList and most others | the object graph, or another structure (the scope stack, the font tree), is not as an operation needs: one of the C's `assert`s, or a kind an operation has no case for |
 | 106 | LoutHooks | a hook reached in a program without the module that installs it (a unit test) |
 | 107 | LoutFonts | an operation of the abstract `Font`, which each kind of font overrides |

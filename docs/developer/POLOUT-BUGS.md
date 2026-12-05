@@ -91,3 +91,32 @@ it. Numbers are never reused.
   for a quotient within an ulp of a half or whole, and is left.
 - **Case:** `rotate-arrows` (the design manual's `@DoubleArrow`,
   made with the reference), which fails on cymoril without the fix.
+
+## 4. A sub-subsection's bookmark ends a first run [fixed 2026-12-05]
+
+- **Found:** 2026-12-05, by another session setting a small book
+  with all four levels of heading: polout stopped with "fatal error:
+  too many error messages", exit status 1, even with `-r3`, where
+  lout 3.41 ran to the end with status 0. The same book with three
+  levels ran.
+- **What:** on a run without a cross-reference database (a first
+  run, or `-s`), a book whose headings go down to `@SubSubSection`
+  ended with message 28.6 partway through its messages.
+- **Cause:** `@Bookmark` (decision 39, `LoutManifest`) manifests a
+  copy of the heading's title to read its text, inside an error
+  block that is never printed, to drop the messages that the
+  heading's own copy gives as well. But such a block holds its
+  messages until it is left, and there is room for only twenty (the
+  C's `MAX_ERRORS`). A sub-subsection's number holds unresolved
+  `@ChapterList`, `@SectionList`, `@SubSectionList` and
+  `@SubSubSectionList` references, more than twenty messages for one
+  title. lout has no `@Bookmark`, so it never held them.
+- **Fix:** `LoutDiag.Silence` and `Unsilence`, polout's own: in
+  between, warnings are dropped, neither written nor held, so no
+  limit applies; fatal errors are still fatal. `@Bookmark` uses them
+  in place of the error block. The book's messages, on its first run
+  and with `-r3`, are now the same as lout's, and its PostScript is
+  too but for the bookmarks' pdfmarks (checked on atla).
+- **Case:** `bookmark-subsubsection` (made with polout, `differs`
+  for the pdfmarks; its messages are the reference's), which fails
+  without the fix; and `LoutDiagTest` for `Silence`.

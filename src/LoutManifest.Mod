@@ -1697,14 +1697,16 @@ BEGIN
        read: what it would send or cross reference is the heading's
        own copy's to do, so its cross references are dropped, and so
        are its messages, which that copy gives too (an unresolved cross
-       reference in a heading's number, under -s, would be told twice) *)
+       reference in a heading's number, under -s, would be told twice):
+       dropped, not held in an error block, which has room for only
+       twenty (POLOUT-BUGS.md, bug 4) *)
     o := x(N.Object); o.saveStyle := style;
     y := L.Child(L.LastDown(x));
     z := NIL;
-    D.EnterErrorBlock(FALSE);
+    D.Silence;
     y := Manifest(y, env, style, nbt, nft, ntarget, z, FALSE, FALSE,
       nenclose, fcr);
-    D.LeaveErrorBlock(FALSE);
+    D.Unsilence;
     IF z # NIL THEN L.DisposeObject(z) END;
     LoutText.Bookmark(y, b);
     L.DisposeChild(L.LastDown(x));
