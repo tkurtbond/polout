@@ -1,0 +1,125 @@
+@Database @FontDef { myfonts }
+@SysInclude { doc }
+@Document
+  @InitialFont { NSerif Base 11p }
+//
+@Text @Begin
+@Display @Heading { Unicode in polout: UTF-8, OpenType and PDF }
+
+@PP
+Every character here was typed as UTF-8 and set from Noto fonts read
+straight from their { NSerif Slope } @Font { .ttf } and
+{ NSerif Slope } @Font { .otf } files, whose "@Mapping" is only
+@I { LtLatin1.LCM }. Characters beyond Latin-1 are set on @I pages
+polout makes as words need them.
+
+@Display @Heading { Text }
+
+@PP
+@B { Polish: } Zażółć gęślą jaźń; Łódź, Gdańsk, Kraków, Wrocław.
+@B { Czech: } Příliš žluťoučký kůň úpěl ďábelské ódy.
+@B { Vietnamese: } Tiếng Việt có dấu: Hà Nội, Đà Nẵng, Huế.
+@B { Greek: } Ξεσκεπάζω την ψυχοφθόρα βδελυγμία. Αλφαβητάρι: α β γ δ ε ζ η θ.
+@B { Russian: } Съешь же ещё этих мягких французских булок, да выпей чаю.
+@B { Esperanto: } Eĥoŝanĝo ĉiuĵaŭde; ĝis revido!
+@B { Turkish: } Pijamalı hasta yağız şoföre çabucak güvendi.
+@I { Italic too: } @I { Ąę ść żź, Ελληνικά, Кириллица, Tiếng Việt. }
+
+@PP
+Small capitals reach those pages:
+@S { Zażółć gęślą jaźń, Ελληνικά, кириллица. }
+
+@PP
+Hyphenated in its own language, in a narrow column:
+@Display 8c @Wide { Russian @Language { Национальная библиотека
+Российской Федерации хранит рукописи, старопечатные книги и
+периодические издания. } }
+
+@Display @Heading { Mathematics, from Noto Sans Math }
+
+@Display { NMath Base 13p } @Font {
+∀ε > 0 ∃δ > 0 : ∣x − a∣ < δ ⇒ ∣f(x) − f(a)∣ < ε
+//1vx ∑ ∏ ∫ ∮ ∂ ∇ √ ∞ ≤ ≥ ≠ ≈ ≡ ⊂ ⊆ ∈ ∉ ∪ ∩ ∅ ℕ ℤ ℚ ℝ ℂ 𝔸 𝔹 𝒜 ℬ 𝓒 𝐀 𝐁 𝛂 𝛃
+}
+
+@Display @Heading { Chinese, Japanese and Korean, from Noto Serif CJK }
+
+@PP
+Each language has its own face of Noto Serif CJK, so that each
+character takes the form its readers expect. Lout breaks lines only
+at spaces, and Chinese and Japanese are written without them, so each
+sentence of theirs here is a single word, set whole on its line.
+
+@PP
+@B { Japanese, } in all three of its writing systems: @I kanji
+{ NSerifJP Base } @Font { 漢字 }, the Chinese characters; @I hiragana
+{ NSerifJP Base } @Font { ひらがな }, for grammar and native words;
+and @I katakana { NSerifJP Base } @Font { カタカナ }, for words from
+other languages. All three in one sentence (I am drinking coffee and
+looking at a photograph of Tokyo Tower):
+@Display { NSerifJP Base 13p } @Font {
+私はコーヒーを飲みながら、東京タワーの写真を見ています。
+}
+@LP
+The @I { Iroha }, a poem that uses each kana once, in hiragana and
+then in katakana, its lines parted by the ideographic space (U+3000),
+as Japanese parts them:
+@Display { NSerifJP Base 13p } @Font {
+いろはにほへと　ちりぬるを　わかよたれそ　つねならむ
+//1vx
+イロハニホヘト　チリヌルヲ　ワカヨタレソ　ツネナラム
+}
+
+@PP
+@B { Chinese, } in simplified characters (we read in the library in
+Beijing; and the opening of the @I { Analects }):
+@Display { NSerifSC Base 13p } @Font {
+我们在北京的图书馆里读书。
+//1vx
+学而时习之，不亦说乎？有朋自远方来，不亦乐乎？
+}
+
+@PP
+@B { Korean, } in Hangul, which is written with spaces between words,
+so it breaks across lines as English does (the capital of the Republic
+of Korea is Seoul; and a pangram):
+@Display { NSerifKR Base 13p } @Font {
+대한민국의 수도는 서울입니다.
+//1vx
+다람쥐 헌 쳇바퀴에 타고파.
+}
+@LP
+In a line of English: Seoul is { NSerifKR Base } @Font { 서울 },
+Tokyo { NSerifJP Base } @Font { 東京 } and Beijing
+{ NSerifSC Base } @Font { 北京 }.
+
+@Display @Heading { Emoji, from Noto Emoji }
+
+@PP
+Each emoji below is a word of its own, so they break across lines
+like words; over two hundred of them need several pages of the face.
+
+@LP
+ragged @Break { NEmoji Base 16p } @Font { 😀 😁 😂 😃 😄 😅 😆 😇 😈 😉 😊 😋 😌 😍 😎 😏 😐 😑 😒 😓 😔 😕 😖 😗 😘 😙 😚 😛 😜 😝 😞 😟 😠 😡 😢 😣 😤 😥 😦 😧 😨 😩 😪 😫 😬 😭 😮 😯 😰 😱 😲 😳 😴 😵 😶 😷 😸 😹 😺 😻 😼 😽 😾 😿 🙀 🙁 🙂 🙃 🙄 🙅 🙆 🙇 🙈 🙉 🙊 🙋 🙌 🙍 🙎 🙏 }
+
+@LP
+ragged @Break { NEmoji Base 16p } @Font { 🐀 🐁 🐂 🐃 🐄 🐅 🐆 🐇 🐈 🐉 🐊 🐋 🐌 🐍 🐎 🐏 🐐 🐑 🐒 🐓 🐔 🐕 🐖 🐗 🐘 🐙 🐚 🐛 🐜 🐝 🐞 🐟 🐠 🐡 🐢 🐣 🐤 🐥 🐦 🐧 🐨 🐩 🐪 🐫 🐬 🐭 🐮 🐯 🐰 🐱 🐲 🐳 🐴 🐵 🐶 🐷 🐸 🐹 🐺 🐻 🐼 🐽 🐾 🐿 }
+
+@LP
+ragged @Break { NEmoji Base 16p } @Font { 🍅 🍆 🍇 🍈 🍉 🍊 🍋 🍌 🍍 🍎 🍏 🍐 🍑 🍒 🍓 🍔 🍕 🍖 🍗 🍘 🍙 🍚 🍛 🍜 🍝 🍞 🍟 🍠 🍡 🍢 🍣 🍤 🍥 🍦 🍧 🍨 🍩 🍪 🍫 🍬 🍭 🍮 🍯 🍰 🍱 🍲 🍳 🍴 🍵 🍶 🍷 🍸 🍹 🍺 🍻 🍼 🍽 🍾 🍿 }
+
+@LP
+ragged @Break { NEmoji Base 16p } @Font { 🚀 🚁 🚂 🚃 🚄 🚅 🚆 🚇 🚈 🚉 🚊 🚋 🚌 🚍 🚎 🚏 🚐 🚑 🚒 🚓 🚔 🚕 🚖 🚗 🚘 🚙 🚚 🚛 🚜 🚝 🚞 🚟 🚠 🚡 🚢 🚣 🚤 🚥 🚦 🚧 🚨 🚩 🚪 🚫 🚬 🚭 🚮 🚯 🚰 🚱 🚲 🚳 🚴 🚵 🚶 🚷 🚸 🚹 🚺 🚻 🚼 🚽 🚾 🚿 🛀 🛁 🛂 🛃 🛄 🛅 }
+
+@PP
+Mixed with text: the @I weather { NEmoji Base } @Font { ☀ } or
+{ NEmoji Base } @Font { 🌧 }, a cat { NEmoji Base } @Font { 🐈 }
+and a rocket { NEmoji Base } @Font { 🚀 }, in the line.
+
+@PP
+One word of 146 emoji with no spaces, more than one page of the face
+holds, so polout splits it across pages (set small, since a word
+cannot break across lines; zoom in):
+@LP
+{ NEmoji Base 2.3p } @Font { 🌀🌁🌂🌃🌄🌅🌆🌇🌈🌉🌊🌋🌌🌍🌎🌏🌐🌑🌒🌓🌔🌕🌖🌗🌘🌙🌚🌛🌜🌝🌞🌟🌠🌡🌤🌥🌦🌧🌨🌩🌪🌫🌬🌭🌮🌯🌰🌱🌲🌳🌴🌵🌶🌷🌸🌹🌺🌻🌼🌽🌾🌿🍀🍁🍂🍃🍄🍅🍆🍇🍈🍉🍊🍋🍌🍍🍎🍏🍐🍑🍒🍓🍔🍕🍖🍗🍘🍙🍚🍛🍜🍝🍞🍟🍠🍡🍢🍣🍤🍥🍦🍧🍨🍩🍪🍫🍬🍭🍮🍯🍰🍱🍲🍳🍴🍵🍶🍷🍸🍹🍺🍻🍼🍽🍾🍿🎀🎁🎂🎃🎄🎅🎆🎇🎈🎉🎊🎋🎌🎍🎎🎏🎐🎑🎒🎓 }
+@End @Text

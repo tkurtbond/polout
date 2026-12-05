@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+# ttcface COLLECTION INDEX OUT: write face INDEX of a TrueType or
+# OpenType font collection (.ttc) as a font file of its own, which
+# polout can read (it refuses collections, error 37.71).
+#
+# Each face's tables are copied whole, so tables the faces share (the
+# CJK fonts' CFF) are copied into each. The table checksums are kept,
+# being of the tables' bytes; head's checkSumAdjustment, of the whole
+# file, is not made again, and nothing polout does reads it.
+import struct, sys
+
+def main():
+    if len(sys.argv) != 4:
+        sys.exit("usage: ttcface collection.ttc index out.otf")
+    data = open(sys.argv[1], "rb").read()
+    index = int(sys.argv[2])
+    if data[:4] != b"ttcf":
+        sys.exit("ttcface: %s is not a font collection" % sys.argv[1])
+    count = struct.unpack(">I", data[8:12])[0]
+    if not 0 <= index < count:
+        sys.exit("ttcface: %s has faces 0 to %d" % (sys.argv[1], count - 1))
+    at = struct.unpack(">I", data[12 + 4 * index:16 + 4 * index])[0]
+    version, n = struct.unpack(">IH", data[at:at + 6])
+    records = []
+    for i in range(n):
+        r = at + 12 + 16 * i
+        records.append(struct.unpack(">4sIII", data[r:r + 16]))
+    out = bytearray(data[at:at + 12])
+    offset = 12 + 16 * n
+    body = bytearray()
+    for tag, checksum, off, length in records:
+        out += struct.pack(">4sIII", tag, checksum, offset + len(body), length)
+        body += data[off:off + length]
+        body += b"\0" * (-len(body) % 4)
+    with open(sys.argv[3], "wb") as f:
+        f.write(out + body)
+
+main()

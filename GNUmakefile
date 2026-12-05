@@ -26,6 +26,11 @@
 # under $(DESTDIR)$(PREFIX) for a package; `make uninstall` removes them.
 # `make clean` removes build/.
 #
+# `make demo` makes docs/demo/demo.pdf, a demonstration of -8, OpenType
+# fonts and PDF, with build/bin's polout (docs/demo/mkdemo), when it is
+# older than polout, the library or the demonstration's sources. It
+# needs the Noto fonts docs/demo/README.md lists, and python3.
+#
 # `make valgrind` runs the unit tests and every case under valgrind's
 # memcheck, with test/poc-gc.supp: the cases through wrappers in
 # $(BUILD)/vg/bin, which tools/runcases runs as it runs build/bin's, so
@@ -87,7 +92,7 @@ CASES := $(wildcard test/cases/*/args)
 DATA := $(shell find data -type f)
 LIBPARTS := include data font maps hyph
 
-.PHONY: all lib test valgrind compare case polcase install uninstall clean FORCE
+.PHONY: all lib test valgrind compare case polcase demo install uninstall clean FORCE
 .NOTPARALLEL:
 .SECONDEXPANSION:
 
@@ -220,6 +225,14 @@ polcase: $(PROGRAMS:%=$(BUILD)/bin/%) $(LIB_STAMP)
 	@if [ -z "$(NAME)" ]; then echo "usage: make polcase NAME=<name>" >&2; exit 2; fi
 	@mkdir -p $(BUILD)/tmp
 	TMPDIR=$(CURDIR)/$(BUILD)/tmp tools/mkpolcase $(BUILD)/bin test/cases/$(NAME)
+
+DEMO := docs/demo
+demo: $(DEMO)/demo.pdf
+
+$(DEMO)/demo.pdf: $(BUILD)/bin/polout $(LIB_STAMP) $(DEMO)/demo.lout \
+  $(DEMO)/myfonts.ld $(DEMO)/mkdemo $(DEMO)/ttcface
+	@mkdir -p $(BUILD)/tmp
+	TMPDIR=$(CURDIR)/$(BUILD)/tmp $(DEMO)/mkdemo $(BUILD)/bin/polout
 
 install: $(PROGRAMS:%=$(BUILD)/install/bin/%)
 	install -d $(DESTDIR)$(BINDIR)

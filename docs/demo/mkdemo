@@ -1,0 +1,49 @@
+#!/bin/sh
+# mkdemo [polout]: make demo.pdf, beside this script, from demo.lout.
+#
+# The run is made in a directory of its own under $TMPDIR (/tmp if it
+# is not set), removed at the end, since a Lout run writes files
+# beside its input, and the three CJK faces taken out of their
+# collection come to about 75 MB. The fonts are looked for, by file
+# name, in $FONTDIRS, or else in the usual places.
+set -eu
+
+here=$(cd "$(dirname "$0")" && pwd)
+polout=${1:-polout}
+polout=$(command -v "$polout") || {
+  echo "mkdemo: cannot find $polout" >&2; exit 1; }
+case $polout in /*) ;; *) polout=$(pwd)/$polout ;; esac
+
+fontdirs=${FONTDIRS:-"$HOME/.fonts $HOME/.local/share/fonts /usr/share/fonts /usr/local/share/fonts"}
+
+# The path of the font file named $1, the first found in $fontdirs
+findfont() {
+  for d in $fontdirs; do
+    if [ -d "$d" ]; then
+      f=$(find "$d" -name "$1" -print 2>/dev/null | head -n 1)
+      if [ -n "$f" ]; then echo "$f"; return 0; fi
+    fi
+  done
+  echo "mkdemo: cannot find font $1 (set FONTDIRS)" >&2
+  return 1
+}
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/polout-demo.XXXXXX")
+trap 'rm -rf "$work"' EXIT INT TERM
+
+cp "$here/demo.lout" "$here/myfonts.ld" "$work/"
+for f in NotoSerif-Regular.ttf NotoSerif-Italic.ttf NotoSerif-Bold.ttf \
+         NotoSerif-BoldItalic.ttf NotoEmoji-Regular.ttf \
+         NotoSansMath-Regular.ttf; do
+  ln -s "$(findfont $f)" "$work/$f"
+done
+
+# polout reads no font collections: each face is taken out of one
+ttc=$(findfont NotoSerifCJK-Regular.ttc)
+python3 -I "$here/ttcface" "$ttc" 0 "$work/NotoSerifCJKJP-Regular.otf"
+python3 -I "$here/ttcface" "$ttc" 1 "$work/NotoSerifCJKKR-Regular.otf"
+python3 -I "$here/ttcface" "$ttc" 2 "$work/NotoSerifCJKSC-Regular.otf"
+
+(cd "$work" && "$polout" -8 -PDF -F . -r2 demo.lout > demo.pdf)
+cp "$work/demo.pdf" "$here/demo.pdf"
+echo "mkdemo: wrote $here/demo.pdf"
