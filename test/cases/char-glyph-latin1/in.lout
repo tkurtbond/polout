@@ -1,0 +1,16 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP
+In Courier: @F { x := {@Char quotesingle}a{@Char quotesingle};
+y := {@Char grave}b{@Char grave}; 'q' }
+@PP
+In Times: {@Char quotesingle}abc{@Char quotesingle}, @I {
+{@Char quotesingle}it{@Char quotesingle} } and @B {
+{@Char quotesingle}bold{@Char quotesingle} }; {@Char Lslash}{@Char
+lslash}; @S { {@Char quotesingle}small caps{@Char quotesingle} }.
+@PP
+The same word in two faces: @I { a{@Char quotesingle}b } @B { a{@Char
+quotesingle}b } a{@Char quotesingle}b.
+@PP
+No such glyph: {@Char nosuchglyph}.
+@End @Text

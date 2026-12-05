@@ -98,3 +98,33 @@ its number: `1.0E-3` is printed as the number `1.0E`, the operator
 Haskell's block comments, `{- ... -}`, nest, as the Haskell 2010
 Report has them (2.3): `{- a {- b -} c -}` is one comment, where
 prg2lout ended it at the first `-}`.
+
+## Straight quotes
+
+With Lout's character mappings, `'` and `` ` `` are set as the
+curly quotes ’ and ‘ in every font, Courier too, so a program's
+`'a'` comes out as ’a’. Under `-8` (see [utf8.md](utf8.md)) a
+program can show straight quotes: every program package (all but
+`pod`) has an option `straightquotes`, `No` by default, which, when
+`Yes`, has poprg2lout write `'` and `` ` `` in strings, characters
+and comments as `@Char quotesingle` and `@Char grave`, the straight
+quote and the grave accent in the font's own glyphs (PLAN.md,
+decision 42):
+
+    @SysInclude { cprint }
+    @SysInclude { doc }
+    @Doc @Text @Begin
+    @ID @CP straightquotes { Yes } {
+    char c = 'a';
+    }
+    @End @Text
+
+    polout -8 prog.lout > prog.ps
+
+Set it in the symbol, as here, or in the package's setup
+(`@CPSetup`, `@OberonSetup` and the rest) for every program. Use it
+with `-8` only: without it, `@Char quotesingle` has no code in the
+font's mapping, and the quote is dropped with warning 8.32, as in
+lout. poprg2lout's own option for it is `-q`:
+
+    poprg2lout -lC -q prog.c > prog.lout

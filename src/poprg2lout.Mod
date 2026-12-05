@@ -74,6 +74,10 @@ VAR
   line: String;                (* curr_line: the text read, from line[1] *)
   lineNum, linePos: LONGINT;   (* line_num and line_pos *)
   raw: BOOLEAN;                (* raw_seen *)
+  (* -q, polout's own (decision 42): ' and ` in program text written
+     as @Char quotesingle and @Char grave, straight under polout -8,
+     where Lout's mappings make them quoteright and quoteleft *)
+  straight: BOOLEAN;
 
   tabBySpacing: BOOLEAN;
   tabIn: INTEGER;
@@ -412,6 +416,19 @@ BEGIN
   END
 END EmitRaw;
 
+(* EmitChar(name): a character of program text as @Char name, one
+   column of the output, as EmitRaw counts it (decision 42) *)
+PROCEDURE EmitChar(name: ARRAY OF CHAR);
+BEGIN
+  ASSERT(~saveOn, broken);
+  IF printLines & (outLinepos = 0) THEN
+    IF outFormfeed THEN DEC(printNum) END;
+    LineNumber; INC(printNum)
+  END;
+  PutS("{@Char "); PutS(name); Put("}");
+  INC(outLinepos); outLinestart := FALSE; outFormfeed := FALSE
+END EmitChar;
+
 PROCEDURE ^ Emit(tok: T.Token; ch: CHAR);
 
 (* StartEmit(lang, tok, &line[linePos], len): starts token tok, which
@@ -480,7 +497,13 @@ BEGIN
     saveOn := FALSE; quoted := FALSE;
     FOR i := 0 TO save.len - 1 DO
       c := save.s[i];
+      IF straight & ((c = "'") OR (c = "`")) THEN
+        IF quoted THEN Put('"'); quoted := FALSE END;
+        IF c = "'" THEN EmitChar("quotesingle") ELSE EmitChar("grave") END;
+        c := 0X  (* written *)
+      END;
       CASE c OF
+      | 0X:
       | "@", "/", "|", "&", "#", "{", "}", "^", "~", "-", ".", "'":
         IF ~quoted THEN Put('"'); quoted := TRUE END;
         EmitRaw(c)
@@ -982,6 +1005,7 @@ BEGIN
   L("    -S<file>     use this as the setup file");
   L("    -L<num>      number lines from <num> (default is 1)");
   L("    -n           no file names as page headers");
+  L("    -q           straight quotes: ' and ` as @Char quotesingle and grave");
   L("    -V           print version information and exit");
   L("    -u           print this usage message and exit");
   L("");
@@ -1050,7 +1074,7 @@ BEGIN
   END;
 
   inFp := NIL; outFp := NIL; errFp := LoutIO.stderr;
-  lineNum := 0; linePos := 0; raw := FALSE;
+  lineNum := 0; linePos := 0; raw := FALSE; straight := FALSE;
   tabBySpacing := TRUE; tabIn := 8; tabOut := 3; tabUnit := "f";
   printLines := FALSE; blanknumbered := blankYes;
   numbered := NIL; headers := TRUE;
@@ -1144,6 +1168,7 @@ BEGIN
       | "N": blanknumbered := blankNoPrint
       | "M": blanknumbered := blankNo
       | "n": NotRaw("n"); headers := FALSE
+      | "q": straight := TRUE
       | "V":
         NotRaw("V");
         LoutIO.String(errFp, version); LoutIO.Ln(errFp); Exit(0)
@@ -1229,6 +1254,11 @@ BEGIN
           PutS("    blanknumbered { ");
           IF blanknumbered = blankNo THEN PutS("No") ELSE PutS("NoPrint") END;
           PutLn(" }")
+        END;
+        (* every program package but Pod's, which is prose, has the
+           option (decision 42) *)
+        IF straight & ~LS.Equal(lang.langSym^, "@Pod") THEN
+          PutLn("    straightquotes { Yes }")
         END;
         PutLn("@Begin");
         ch := LoutIO.Get(inFp);

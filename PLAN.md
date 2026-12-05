@@ -506,6 +506,29 @@ record the answer here with its date.
     Oberon-2's predeclared names (`INTEGER`, `NEW`, `ABS`, ...) are
     ordinary identifiers; only its reserved words are keywords. `-l`
     takes `Oberon`, `Oberon-2` and `oberon`, and `Ada` and `ada`.
+42. **A straight quote, `@Char` of any glyph** (decided 2026-12-05,
+    the user's choice, as recommended; Phase 14.7). With lout's
+    mappings `'` and `` ` `` are `quoteright` and `quoteleft` in
+    every font, Courier too, and `@Char quotesingle` is dropped
+    (warning 8.32), since `LtLatin1.LCM` has no code for it: so
+    program text can't show a straight quote, in lout or polout.
+    Under `-8`, `@Char name` reaches any glyph the font has by that
+    name, through the pages of decisions 35 and 36, where its
+    mapping has none; and poprg2lout gets an option to write
+    `@Char quotesingle` for `'` and `@Char grave` for `` ` ``, its
+    output by default staying prg2lout's. Without `-8` nothing
+    changes. The other choices: keep upstream's behaviour and note
+    it in HUH.md; under `-8` map U+0027 and U+0060 to `quotesingle`
+    and `grave`, which changes every apostrophe; a new mapping in
+    `data/`, which its rule forbids.
+    The option is `-q`. Since the program packages run poprg2lout
+    through `@Filter` with options of their own, a document reaches
+    `-q` through a new package option, `straightquotes { No }`, in
+    each of the 14 program packages but `podf` (Pod is prose): the
+    user's choice (2026-12-05), as recommended, over an environment
+    variable, turning it on whenever `-8` is given, or leaving it to
+    poprg2lout's command line. This is the fourth change allowed in
+    `data/`.
 
 ## Design
 
@@ -4199,5 +4222,60 @@ by polout (`make polcase`, `differs`) and checked by hand.
 6. **Tests**: `make test` (232 of 232) and `make valgrind` (301
    logs, none failed) on atla, and `gmake test` on the six BSD hosts
    (226 of 226, 6 skipped), 2026-12-05, poc 0.17.0.
+
+The phase is done (2026-12-05).
+
+### Phase 14.7: A straight quote (decision 42) [done 2026-12-05]
+
+With lout's mappings `'` is `quoteright` in every font, and
+`@Char quotesingle` is dropped (warning 8.32), so program text can't
+show a straight quote. Under `-8`, `@Char` now reaches any glyph the
+font has, and poprg2lout can write `'` and `` ` `` as `@Char
+quotesingle` and `@Char grave`. Without `-8` nothing changes.
+
+**Done** (2026-12-05, poc 0.17.0):
+
+1. **`@Char` of any glyph.** In `Manifest`, a `@Char` whose name the
+   word's font mapping has no code for is, under `-8`, given to the
+   hook `FontGlyphChar` (`LoutFonts.GlyphChar`), which finds the
+   glyph in the face by name and puts it on a page of the face
+   (decision 35), as a character with no code is put. The word's
+   `textMap` is then the page's mapping. A missing glyph is still
+   warning 8.32.
+2. **Glyph runes.** A page's codes are given to characters, but
+   `quotesingle` (U+0027) and `grave` (U+0060) are below 128, where
+   a code is always ASCII (decision 33), and some glyph names have no
+   character at all. Such a glyph stands on a page for a *glyph
+   rune*, `LoutMaps.glyphRunes` (110000H, past Unicode) plus its
+   index in a registry of names (`GlyphRune`, `GlyphName`). A rune is
+   the same in every face, so a word turned again for another face
+   (`TurnCaps`: small capitals, a word in two faces) finds its glyph
+   by name (`GlyphOf`). What leaves a run (plain text, messages,
+   databases, hyphenation) shows a rune as its name's character, or
+   none, through `LoutMaps.Shown`, so plain text and pdftotext show
+   `'`.
+3. **poprg2lout `-q`.** In quoted text (`EndEmit`), `'` and `` ` ``
+   are written as `{@Char quotesingle}` and `{@Char grave}`, each one
+   column; poprg2lout's usage message lists `-q`. A standalone
+   document made with `-q` sets `straightquotes { Yes }`.
+4. **The packages.** Each program package's `@...Setup` and symbol
+   have `straightquotes { No }`, whose `Yes` adds `-q` to the
+   filter's command: `adaf`, `bluef`, `cprintf`, `eiffelf`,
+   `haskellf`, `javaf`, `javascriptf`, `npf`, `oberonf`, `perlf`,
+   `pythonf`, `rslf`, `rubyf`, `tclf`. Not `podf`.
+5. **Cases**, made by polout (`differs`) and checked by hand, but
+   `char-glyph-latin1` (the reference: without `-8` `@Char
+   quotesingle` is still dropped): `char-glyph` (PostScript: Courier,
+   Times roman, italic and bold, `@Char Lslash`, small capitals, one
+   word in two faces, a missing glyph), `char-glyph-pdf`,
+   `char-glyph-plain`, `prg-straight` (`@CP` and `@Oberon` with and
+   without `straightquotes`) and `prg2lout-straight`; the usage
+   cases `prg2lout-usage` and `prg2lout-no-args` remade. 6 new, 239
+   in all. `LoutFontsTest` checks the runes.
+6. **Documents**: `docs/user/utf8.md`, `programs.md` and
+   `differences.md`.
+7. **Tests**: `make test` (239 of 239) and `make valgrind` (311
+   logs, none failed) on atla, and `gmake test` on the six BSD hosts
+   (233 of 233, 6 skipped), 2026-12-05.
 
 The phase is done (2026-12-05).

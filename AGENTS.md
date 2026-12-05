@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-12-05: Phases 1 to 13 and 14.1 to 14.6 are done. The research,
+As of 2026-12-05: Phases 1 to 13 and 14.1 to 14.7 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -208,7 +208,16 @@ for twenty, so a book with sub-subsections ended its first run with
 "too many error messages"; its messages are now dropped by
 `LoutDiag.Silence` (case `bookmark-subsubsection`, 233 cases, passing
 `make test` on atla and the six BSD hosts).
-Decisions 1–41 are answered.
+Phase 14.7, a straight quote, is done (2026-12-05; decision 42):
+under `-8`, `@Char name` reaches any glyph the font has by that
+name, through a page (`LoutFonts.GlyphChar`), a glyph whose name's
+character is below 128 or missing standing on a page for a glyph
+rune (`LoutMaps.glyphRunes`, shown as its name's character by
+`LoutMaps.Shown`); poprg2lout's `-q` writes `'` and `` ` `` as
+`@Char quotesingle` and `@Char grave`, and the program packages'
+`straightquotes` option passes it. 239 cases; `make test` and `make
+valgrind` pass on atla, and `gmake test` on the six BSD hosts.
+Decisions 1–42 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all
@@ -319,7 +328,9 @@ BSDs their base system's.
 26 `"poprg2lout -r -l..."` command words of decision 12 and
 `include/dsf`'s `@HeadingBookmark` of decision 39, and the Oberon-2
 and Ada packages of decision 41 (`oberon`, `oberonf`, `ada`, `adaf`,
-and their lines in `include/README`): never edit it
+and their lines in `include/README`), and the `straightquotes`
+option of decision 42 in the 14 program packages but `podf`: never
+edit it
 otherwise, and never write generated files (`.li`, `.lp`) into it.
 
 `manuals/` is upstream's `doc/` without its three `outfile.ps`

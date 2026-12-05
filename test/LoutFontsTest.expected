@@ -67,6 +67,9 @@ ok   - three codes are used
 ok   - a page holds 128 codes
 ok   - and no more
 ok   - the next page is pvec2, and empty
+ok   - a glyph rune is the same each time
+ok   - and has its name
+ok   - a page's glyph rune is shown as its name's Unicode, or none
 ok   - fonts are needed
 /Times-Romanfnt1 vec2 /Times-Roman LoutRecode
 /fnt1 { /Times-Romanfnt1 LoutFont } def

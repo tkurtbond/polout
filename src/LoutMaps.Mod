@@ -63,6 +63,11 @@ CONST
   maxChars = 256;  (* MAX_CHARS *)
   noChar = "-none-";  (* STR_NOCHAR: a code with no character *)
   broken = 105;
+  (* glyph runes (decision 42): a glyph that @Char names, whose name
+     has no Unicode of 128 or over, stands in a word's runes and a
+     page's codes as glyphRunes + its number in glyphNames, beyond
+     every Unicode *)
+  glyphRunes* = 110000H;
 
 TYPE
   PrintProc* = PROCEDURE (m: INTEGER);
@@ -88,12 +93,15 @@ TYPE
     next: INTEGER   (* a page mapping's first free code, maxChars if none *)
   END;
   Table = POINTER TO ARRAY OF Mapping;
+  Names = POINTER TO ARRAY OF LS.String;
 
 VAR
   table: Table;
   top: INTEGER;  (* the first free slot in table; 0 is no mapping *)
   nRead, nPages: INTEGER;  (* the mappings read, and the page mappings *)
   notdef: LS.String;  (* the name of an undefined character *)
+  glyphNames: Names;  (* glyph runes' names *)
+  nGlyphs: INTEGER;
 
 PROCEDURE Hash(s: ARRAY OF CHAR): INTEGER;
   VAR i, pos: INTEGER;
@@ -486,6 +494,46 @@ BEGIN
   RETURN map.uni[ORD(ch)]
 END Unicode;
 
+(* The character code ch of mapping m stands for, as Unicode: as
+   Unicode gives it, but a glyph rune's is its name's, if it has one,
+   else -1. For what leaves a run (plain text, messages, database
+   files), where a glyph rune can't go. *)
+PROCEDURE Shown*(m: INTEGER; ch: CHAR): LONGINT;
+  VAR u: LONGINT;
+BEGIN
+  u := Unicode(m, ch);
+  IF u >= glyphRunes THEN
+    u := OT.NameUnicode(glyphNames[u - glyphRunes]^);
+    IF u <= 0 THEN u := -1 END
+  END;
+  RETURN u
+END Shown;
+
+(* The glyph rune of the glyph named name (decision 42), the same each
+   time it is asked for *)
+PROCEDURE GlyphRune*(name: ARRAY OF CHAR): LONGINT;
+  VAR i: INTEGER; t: Names;
+BEGIN
+  i := 0;
+  WHILE (i < nGlyphs) & ~LS.Equal(glyphNames[i]^, name) DO INC(i) END;
+  IF i = nGlyphs THEN
+    IF nGlyphs = LEN(glyphNames^) THEN
+      NEW(t, 2 * nGlyphs);
+      FOR i := 0 TO nGlyphs - 1 DO t[i] := glyphNames[i] END;
+      glyphNames := t; i := nGlyphs
+    END;
+    glyphNames[i] := LS.New(name); INC(nGlyphs)
+  END;
+  RETURN glyphRunes + i
+END GlyphRune;
+
+(* The name of glyph rune r *)
+PROCEDURE GlyphName*(r: LONGINT): LS.String;
+BEGIN
+  ASSERT((r >= glyphRunes) & (r - glyphRunes < nGlyphs), broken);
+  RETURN glyphNames[r - glyphRunes]
+END GlyphName;
+
 (* The code of Unicode r in mapping m, 0X if none. A character below
    128 is its own code (decision 33), whatever the mapping names
    there: a document read with -8 is set as without it while it is
@@ -596,6 +644,7 @@ PROCEDURE Init*;
   VAR i: INTEGER;
 BEGIN
   top := 1; nRead := 0; nPages := 0; notdef := LS.New(".notdef");
+  NEW(glyphNames, 8); nGlyphs := 0;
   NEW(table, maxMap);
   FOR i := 0 TO maxMap - 1 DO table[i] := NIL END
 END Init;

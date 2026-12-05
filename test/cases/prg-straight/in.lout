@@ -1,0 +1,15 @@
+@SysInclude { doc }
+@SysInclude { cprint }
+@SysInclude { oberon }
+@Doc @Text @Begin
+@LD @CP straightquotes { Yes } @Begin
+char c = '\'', d = '`';	/* it's 'quoted' */
+	s = "don't";
+@End @CP
+@LD @CP @Begin
+char c = '\'';	/* curly, as lout sets it */
+@End @CP
+@LD @Oberon straightquotes { Yes } style { varying } @Begin
+s := 'it''s'; (* Oberon's strings may be in ' *)
+@End @Oberon
+@End @Text

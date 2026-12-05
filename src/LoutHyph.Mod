@@ -737,7 +737,7 @@ BEGIN
   n := 0; WHILE y.text[n] # 0X DO INC(n) END;
   NEW(key, n + 1);
   FOR i := 0 TO n - 1 DO
-    c := Maps.Code(SHORT(m), Maps.Unicode(y.textMap, y.text[i]));
+    c := Maps.Code(SHORT(m), Maps.Shown(y.textMap, y.text[i]));
     IF c = 0X THEN RETURN FALSE END;
     key[i] := c
   END;

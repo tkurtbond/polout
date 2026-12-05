@@ -1019,7 +1019,7 @@ PROCEDURE Manifest*(x, env: Node; VAR style: N.Style; bthr, fthr: Threads;
     holdEnv, holdEnv2, link1, link2, x1, x2, y1, y2, vc, valueEnv, key,
     value, targetBefore, nx: Node;
     o: N.Object; w: N.Word; gg: N.GapObj; ctx: N.Context; sp: N.StylePtr;
-    i, par, num1, resInc: INTEGER; resGap: N.Gap; newStyle: N.Style;
+    i, par, num1, resInc, m: INTEGER; resGap: N.Gap; newStyle: N.Style;
     done, found: BOOLEAN; ch: CHAR; scale: REAL; p: D.Pos;
     s, t: LS.String; b: LS.Buffer;
 
@@ -1340,7 +1340,13 @@ BEGIN
           K.xchar);
         res := L.MakeWord(N.word, "", p)
       ELSE
-        ch := H.MapCharEncoding(w.text^, H.FontMapping(w.wordFont, w.pos));
+        m := H.FontMapping(w.wordFont, w.pos);
+        ch := H.MapCharEncoding(w.text^, m);
+        (* under -8, a glyph of the font the mapping has no code for,
+           in a page of its face (decision 42) *)
+        IF (ch = 0X) & Ch.utf8 THEN
+          ch := H.FontGlyphChar(w.wordFont, w.text^, w.pos, m)
+        END;
         IF ch = 0X THEN
           w.kind := N.qword;
           LS.Clear(b); LS.QuotedWord(b, w.text^);
@@ -1352,8 +1358,9 @@ BEGIN
         ELSE
           res := L.MakeWord(N.qword, " ", p);
           w := res(N.Word); w.text[0] := ch;
-          (* a code, not UTF-8 (Phase 14.4) *)
-          w.textMap := H.FontMapping(style.font, p)
+          (* a code, not UTF-8 (Phase 14.4), of the font's mapping or
+             of a page's *)
+          w.textMap := m
         END
       END
     END;

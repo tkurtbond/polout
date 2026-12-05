@@ -60,7 +60,17 @@ encoding the fonts' mappings give.
   write as `õ` and `û`.
 - Small capitals (`@S`) reach a page's characters: a character's
   upper and lower case go onto its page with it.
-- `@Char` names a glyph, as before.
+- `@Char` names a glyph, as before, and reaches any glyph the font
+  has by that name, where its `@Mapping` has no code for it
+  (decision 42): the glyph goes onto a page of the face, as a
+  character does. So `@Char quotesingle` is the straight quote `'`
+  and `@Char grave` the grave accent `` ` ``, which `LtLatin1.LCM`
+  lacks, `'` and `` ` `` themselves being `quoteright` and
+  `quoteleft`. Plain text shows such a glyph as its name's
+  character, or as nothing where its name has none. A name the font
+  has no glyph for is dropped with warning 8.32, as without `-8`.
+  The program packages' `straightquotes` option uses it
+  ([programs.md](programs.md)).
 - In a quoted word, `\ddd` of 128 or more is a code of the word's
   font, not a character (decision 34): `{ Symbol Base } @Font "\345"`
   is Symbol's ∑, as in lout. Such a word is set as it is written,

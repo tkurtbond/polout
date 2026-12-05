@@ -259,6 +259,7 @@ END Show;
    keeping its first code *)
 PROCEDURE Pages;
   VAR base, p, q, i: INTEGER; c, c2: CHAR; s: LS.String; ok: BOOLEAN;
+    r, r2: LONGINT;
 BEGIN
   base := Maps.Load("LtLatin1.LCM", D.none, TRUE);
   p := Maps.NewPage(base);
@@ -296,7 +297,19 @@ BEGIN
   q := Maps.NewPage(base);
   s := Maps.EncodingName(q);
   Report(LS.Equal(s^, "pvec2") & (Maps.Room(q) = 128)
-    & (Maps.Code(q, 17AH) = 0X), "the next page is pvec2, and empty")
+    & (Maps.Code(q, 17AH) = 0X), "the next page is pvec2, and empty");
+
+  (* glyph runes (decision 42): a glyph by name, beyond every Unicode *)
+  r := Maps.GlyphRune("quotesingle"); r2 := Maps.GlyphRune("glyph7");
+  Report((r >= Maps.glyphRunes) & (r2 = r + 1)
+    & (Maps.GlyphRune("quotesingle") = r), "a glyph rune is the same each time");
+  s := Maps.GlyphName(r2);
+  Report(LS.Equal(s^, "glyph7"), "and has its name");
+  c := Maps.AddChar(q, "quotesingle", r); c2 := Maps.AddChar(q, "glyph7", r2);
+  Report((Maps.Code(q, r) = c) & (Maps.Unicode(q, c) = r)
+    & (Maps.Shown(q, c) = 27H) & (Maps.Shown(q, c2) = -1)
+    & (Maps.Shown(q, "A") = 41H),
+    "a page's glyph rune is shown as its name's Unicode, or none")
 END Pages;
 
 PROCEDURE Run;

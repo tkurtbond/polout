@@ -1876,11 +1876,22 @@ BEGIN
   WHILE n > 0 DO DEC(n); LS.Char(t, h[n]) END
 END Hex;
 
+(* t := character r as a message gives it: U+0119, or a glyph rune's
+   name (decision 42) *)
+PROCEDURE Character(r: LONGINT; VAR t: LS.Buffer);
+  VAR name: LS.String;
+BEGIN
+  IF r >= Maps.glyphRunes THEN
+    name := Maps.GlyphName(r); LS.Clear(t); LS.Append(t, name^)
+  ELSE Hex(r, "U+", t)
+  END
+END Character;
+
 (* Warning 37.80: Unicode r has no code in font fnum *)
 PROCEDURE NoCode(r: LONGINT; fnum: INTEGER; pos: D.Pos);
   VAR t: LS.Buffer; ff: LS.String;
 BEGIN
-  Hex(r, "U+", t);
+  Character(r, t);
   ff := FamilyAndFace(fnum);
   D.Begin(37, 80, "character %s replaced by space (no code for it in font %s)",
     D.warn, pos);
@@ -1892,7 +1903,7 @@ END NoCode;
 PROCEDURE NoRoom(r: LONGINT; fnum: INTEGER; pos: D.Pos);
   VAR t: LS.Buffer; ff: LS.String;
 BEGIN
-  Hex(r, "U+", t);
+  Character(r, t);
   ff := FamilyAndFace(fnum);
   D.Begin(37, 81,
     "character %s replaced by space (too many different characters in one word for font %s)",
@@ -2026,10 +2037,14 @@ BEGIN
 END BoxMetrics;
 
 (* The glyph of Unicode r in e's font, G.none if none: the glyph the
-   font maps r to, or else that of r's code in the face's mapping m *)
+   font maps r to, or else that of r's code in the face's mapping m;
+   a glyph rune's, the glyph of its name (decision 42) *)
 PROCEDURE GlyphOf(e: Extra; m: INTEGER; r: LONGINT): LONGINT;
   VAR g: LONGINT; c: CHAR; name: LS.String;
 BEGIN
+  IF r >= Maps.glyphRunes THEN
+    name := Maps.GlyphName(r); RETURN e.src.ByName(name^)
+  END;
   g := e.src.Find(r);
   IF g = G.none THEN
     c := Maps.Code(m, r);
@@ -2466,6 +2481,43 @@ END TurnCaps;
 PROCEDURE Turn*(x: Node);
 BEGIN TurnCaps(x, FALSE)
 END Turn;
+
+(* H.FontGlyphChar (decision 42): under -8, @Char's character named
+   name, which font fnum's mapping has no code for, from the glyph of
+   that name in the font, in a page of its face: the first that has
+   it, else the first with room, else a new one. It stands in the page
+   for its name's Unicode, if that is 128 or over, else for its glyph
+   rune, so that TurnCaps can set it again in another face by its
+   name. 0X if the font has no such glyph, or no source of glyphs. *)
+PROCEDURE GlyphChar(fnum: INTEGER; name: ARRAY OF CHAR; pos: D.Pos;
+                    VAR map: INTEGER): CHAR;
+  VAR f: Font; e: Extra; g, r: LONGINT; pg, fit: Page; c: CHAR;
+BEGIN
+  IF ~Ch.utf8 OR (fnum <= 0) OR (fnum > count) THEN RETURN 0X END;
+  f := fonts[fnum];
+  IF ~(f IS AfmFont) OR (f(AfmFont).extra = NIL) THEN RETURN 0X END;
+  e := f(AfmFont).extra;
+  IF SourceOf(e) = NIL THEN RETURN 0X END;
+  g := e.src.ByName(name);
+  IF g = G.none THEN RETURN 0X END;
+  r := OT.NameUnicode(name);
+  IF r < 128 THEN r := Maps.GlyphRune(name) END;
+  pg := e.pages; fit := NIL; c := 0X;
+  WHILE (c = 0X) & (pg # NIL) DO
+    c := Maps.Code(pg.map, r);
+    IF c = 0X THEN
+      IF (fit = NIL) & (Maps.Room(pg.map) > 0) THEN fit := pg END;
+      pg := pg.next
+    END
+  END;
+  IF c = 0X THEN
+    IF fit # NIL THEN pg := fit ELSE pg := NewPage(e, pos) END;
+    c := AddCode(e, pg, r, g);
+    ASSERT(c # 0X, broken)  (* a page with room, or a new one *)
+  END;
+  map := pg.map;
+  RETURN c
+END GlyphChar;
 
 (* FontWordSize(x): the size of word x, with its ligatures, which are
    not put in, and kerning. A character the font does not have is
@@ -3155,6 +3207,7 @@ BEGIN
   H.FontSize := SizeHook; H.FontChange := Change; H.FontMapping := Mapping;
   H.FontFamilyAndFace := FamilyAndFace; H.FontFamily := Family;
   H.FontFace := Face;
+  H.FontGlyphChar := GlyphChar;
   H.MapCharEncoding := Maps.CharEncoding; H.MapSmallCaps := MapSmallCaps;
   H.MapPages := MapPages;
 END Init;

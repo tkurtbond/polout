@@ -1,0 +1,2 @@
+polout file "in.lout":
+   15,23: @Char dropped (character "nosuchglyph" unknown in font Times Base)

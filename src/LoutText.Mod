@@ -42,7 +42,7 @@ BEGIN
   END;
   i := 0;
   WHILE w.text[i] # 0X DO
-    IF (w.text[i] >= 80X) & (Maps.Unicode(w.textMap, w.text[i]) <= 0) THEN
+    IF (w.text[i] >= 80X) & (Maps.Shown(w.textMap, w.text[i]) <= 0) THEN
       RETURN FALSE
     END;
     INC(i)
@@ -62,7 +62,7 @@ BEGIN
   END;
   i := 0;
   WHILE w.text[i] # 0X DO
-    r := Maps.Unicode(w.textMap, w.text[i]);
+    r := Maps.Shown(w.textMap, w.text[i]);
     n := 0;
     IF (r > 0) & U.Encode(SHORT(r), u, n) THEN
       FOR k := 0 TO n - 1 DO LS.Char(b, u[k]) END
@@ -125,7 +125,7 @@ PROCEDURE SayCode*(m: INTEGER; c: CHAR);
 BEGIN
   LS.Clear(b);
   one[0] := c; one[1] := 0X; r := 0;
-  IF Ch.utf8 & (m > 0) & (c >= 80X) THEN r := Maps.Unicode(m, c) END;
+  IF Ch.utf8 & (m > 0) & (c >= 80X) THEN r := Maps.Shown(m, c) END;
   n := 0;
   IF (r > 0) & U.Encode(SHORT(r), u, n) THEN
     u[n] := 0X; QuotedUtf8(b, u)

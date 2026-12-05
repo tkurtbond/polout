@@ -17,6 +17,7 @@ where <options> can be
     -S<file>     use this as the setup file
     -L<num>      number lines from <num> (default is 1)
     -n           no file names as page headers
+    -q           straight quotes: ' and ` as @Char quotesingle and grave
     -V           print version information and exit
     -u           print this usage message and exit
 

@@ -12,7 +12,8 @@ difference not listed here is a bug (PLAN.md, decision 2).
   `javascriptf`, `npf`, `perlf`, `podf`, `pythonf`, `rslf`, `rubyf`,
   `tclf`) run their filter as `"poprg2lout -r -l<Language>"` where
   upstream's run `"prg2lout -r -l<Language>"`. These 26 command
-  words and dsf's heading bookmarks (below) are the only differences
+  words, the packages' `straightquotes` option and dsf's heading
+  bookmarks (below) are the only differences
   between polout's library sources (`data/`) and upstream's, but for
   the packages polout adds (below). Test: the cases `prg-languages`
   and `prg-options`.
@@ -23,6 +24,15 @@ difference not listed here is a bug (PLAN.md, decision 2).
   Eiffel's, giving `@Ada` and `@Oberon`; `include/README` lists them.
   See "poprg2lout" below and [programs.md](programs.md). Tests:
   `prg-ada-oberon`, `prg-oberon-module`.
+
+- **Straight quotes in program packages** (PLAN.md, decision 42).
+  The fourteen program packages but `podf` (`adaf`, `bluef`,
+  `cprintf`, `eiffelf`, `haskellf`, `javaf`, `javascriptf`, `npf`,
+  `oberonf`, `perlf`, `pythonf`, `rslf`, `rubyf`, `tclf`) have an
+  option `straightquotes`, `No` by default, whose `Yes` gives
+  poprg2lout `-q`; with `No` they write what they did. See
+  "poprg2lout" below and [programs.md](programs.md). Test:
+  `prg-straight`.
 
 - **dsf gives every heading a PDF bookmark** (PLAN.md, decision 39).
   `@LargeScaleStructure` in `dsf` has `@HeadingBookmark`, and each
@@ -217,6 +227,14 @@ difference not listed here is a bug (PLAN.md, decision 2).
   how. Tests: `utf8-page-afm`, `utf8-page-afm-pdf`, `utf8-page-otf`,
   `utf8-page-otf-pdf`, `utf8-page-overflow`, `utf8-page-overflow-pdf`,
   `utf8-page-plain`.
+- **`@Char` of any glyph the font has, under `-8`** (PLAN.md, Phase
+  14.7, decision 42), polout's own: lout drops `@Char name` with
+  warning 8.32 where the font's `@Mapping` has no code for `name`;
+  under `-8` polout sets the font's glyph of that name from a page
+  of the face, so `@Char quotesingle` is a straight quote. Without
+  `-8` nothing changes. [utf8.md](utf8.md) says how. Tests:
+  `char-glyph`, `char-glyph-pdf`, `char-glyph-plain`, and
+  `char-glyph-latin1` (without `-8`, as lout).
 
 ## Languages and hyphenation
 
@@ -546,3 +564,9 @@ difference not listed here is a bug (PLAN.md, decision 2).
   Haskell 2010 Report has them: prg2lout ends `{- a {- b -} c -}` at
   the first `-}`, printing `c -}` as code; poprg2lout takes it all as
   one comment. Test: `prg2lout-haskell`.
+- **`-q`, straight quotes** (PLAN.md, decision 42). poprg2lout's
+  `-q`, which prg2lout lacks, writes `'` and `` ` `` in strings,
+  characters and comments as `@Char quotesingle` and `@Char grave`,
+  which polout sets as straight quotes under `-8`; its usage message
+  lists it. Tests: `prg2lout-straight`, `prg2lout-usage`,
+  `prg2lout-no-args`.

@@ -98,6 +98,13 @@ VAR
      capitals; MapPages(x, style), word x split into pieces that each
      fit a page, under -8 (polout's own, PLAN.md 14.5), or x *)
   MapCharEncoding*: PROCEDURE (s: ARRAY OF CHAR; map: INTEGER): CHAR;
+
+  (* polout's own (decision 42): FontGlyphChar(fnum, s, pos, map), under
+     -8, the code of the glyph named s of font fnum, whose mapping has
+     no code for it, in a page of its face, whose mapping map is set
+     to; 0X, map unchanged, if the font has no such glyph *)
+  FontGlyphChar*: PROCEDURE (fnum: INTEGER; s: ARRAY OF CHAR;
+    pos: LoutDiag.Pos; VAR map: INTEGER): CHAR;
   MapSmallCaps*, MapPages*: PROCEDURE (x: Node; VAR style: N.Style): Node;
 
   (* z43: LanguageChange(style, x), @Language's change to style;
@@ -238,6 +245,11 @@ PROCEDURE NoMapCharEncoding(s: ARRAY OF CHAR; map: INTEGER): CHAR;
 BEGIN HALT(notInstalled)
 END NoMapCharEncoding;
 
+PROCEDURE NoFontGlyphChar(fnum: INTEGER; s: ARRAY OF CHAR;
+  pos: LoutDiag.Pos; VAR map: INTEGER): CHAR;
+BEGIN HALT(notInstalled)
+END NoFontGlyphChar;
+
 PROCEDURE NoMapSmallCaps(x: Node; VAR style: N.Style): Node;
 BEGIN HALT(notInstalled)
 END NoMapSmallCaps;
@@ -305,6 +317,7 @@ BEGIN
   FontSize := NoFontSize;
   FontChange := NoStyleChange; FontMapping := NoFontMapping;
   FontFamilyAndFace := NoName; FontFamily := NoName; FontFace := NoName;
+  FontGlyphChar := NoFontGlyphChar;
   MapCharEncoding := NoMapCharEncoding; MapSmallCaps := NoMapSmallCaps;
   MapPages := NoMapPages;
   LanguageChange := NoStyleChange; LanguageString := NoName;

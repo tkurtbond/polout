@@ -155,7 +155,7 @@ BEGIN
     m := H.FontMapping(w.wordFont, w.pos);
     IF m <= 0 THEN RETURN ORD(c) END
   END;
-  u := Maps.Unicode(m, c);
+  u := Maps.Shown(m, c);
   IF u < 0 THEN u := ORD("?") END;
   RETURN u
 END Rune;

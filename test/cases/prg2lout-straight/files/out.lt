@@ -1,0 +1,3 @@
+@PL{"1"}       @PK{char} @PI{c} @A sym {equal} @PO{=} @PS{{@Char quotesingle}"\\"{@Char quotesingle}{@Char quotesingle}}@PO{,} @PI{d} @A sym {equal} @PO{=} @PS{{@Char quotesingle}{@Char grave}{@Char quotesingle}}@PO{;} @PC{"/*" it{@Char quotesingle}s {@Char quotesingle}quoted{@Char quotesingle} *"/"}
+@PL{"2"}               @PI{s} @A sym {equal} @PO{=} @PS{"\"don"{@Char quotesingle}t"\""}@PO{;}
+@PL{"3"}       @PS{{@Char quotesingle}}

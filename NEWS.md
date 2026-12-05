@@ -16,6 +16,11 @@ without one. What is not yet released is under `## Unreleased`.
   and `""` in strings; Oberon-2's nested comments. Haskell's block
   comments nest too. See
   [docs/user/programs.md](docs/user/programs.md).
+- **Straight quotes in programs.** Under `-8`, `@Char` reaches any
+  glyph the font has, so `@Char quotesingle` is a straight quote;
+  the program packages' new option `straightquotes { Yes }` (and
+  poprg2lout's `-q`) sets a program's `'` and `` ` `` straight. See
+  [docs/user/programs.md](docs/user/programs.md).
 
 ## 0.1.0 (2026-12-05)
 
