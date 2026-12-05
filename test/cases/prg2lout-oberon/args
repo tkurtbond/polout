@@ -1,0 +1,1 @@
+-r -lOberon-2 -i in.mod -o out.lt

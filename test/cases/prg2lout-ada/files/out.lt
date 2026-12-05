@@ -1,0 +1,22 @@
+@PC{"--"  keywords in any case; a tick after a name is an attribute"'s"}
+@PK{WITH} @PI{Ada}{@PD}@PI{Text_IO}@PO{;} @PK{Use} @PI{Ada}{@PD}@PI{Text_IO}@PO{;}
+@PK{procedure} @PI{Demo} @PK{is}
+   @PK{type} @PI{Index} @PK{is} @PK{range} @PN{1} @PO{".."} @PN{10}@PO{;}
+   @PK{type} @PI{Vec} @PK{is} @PK{array} @PO{(}@PI{Index} @PK{range} @PO{<>}@PO{)} @PK{of} @PI{Float}@PO{;}
+   @PI{C} @PO{:} @PI{Character} @PO{:=} @PS{"'''"}@PO{;}
+   @PI{D} @PO{:} @PK{constant} @PI{Character} @PO{:=} @PI{Character}@PO{"'"}@PI{Val} @PO{(}@PN{16"#41#"}@PO{)}@PO{;}
+   @PI{E} @PO{:} @PI{Character} @PO{:=} @PI{Character}@PO{"'"}@PO{(}@PS{"'x'"}@PO{)}@PO{;}
+   @PI{S} @PO{:} @PI{String} @PO{:=} @PS{"\"say" "\"\"hi\"\"" and "\"\"bye\"\"\""}@PO{;}
+   @PI{N} @PO{:} @PI{Integer} @PO{:=} @PN{2"#1010_1010#"} @A sym {plus} @PO{+} @PN{8"#777#"} @A sym {plus} @PO{+} @PN{1_000}@PO{;}
+   @PI{R} @PO{:} @PI{Float} @PO{:=} @PN{3".141_59"} {@PA} @PN{1".0E3"} @PO{**} @PN{2}@PO{;}
+   @PI{V} @PO{:} @PI{Vec} @PO{:=} @PO{[}@PN{1} @PO{".."} @PN{3} @A sym {arrowdblright} @PO{=>} @PN{0".0"}@PO{]}@PO{;}
+   @PI{P} @PO{:} @PK{access} @PI{Integer} @PO{:=} @PK{new} @PI{Integer}@PO{"'"}@PO{(}@PN{5}@PO{)}@PO{;}
+@PK{begin}
+   @PK{for} @PI{I} @PK{in} @PI{V}@PO{"'"}@PI{Range} @PK{loop}
+      @PI{V} @PO{(}@PI{I}@PO{)} @PO{:=} @PO{"@"} @A sym {plus} @PO{+} @PN{1".0"}@PO{;}   @PC{"--" target name}
+   @PK{end} @PK{loop}@PO{;}
+   @PK{if} @PI{N} @A sym {notequal} @PO{"/="} @PN{0} @PK{and} @PK{then} @PI{P}{@PD}@PK{all}@PO{"'"}@PI{Size} @A sym {greaterequal} @PO{>=} @PN{8} @PK{then}
+      @PI{Put_Line} @PO{(}@PI{S} @PO{(}@PN{1} @PO{".."} @PN{3}@PO{)} @PO{"&"} @PI{Index}@PO{"'"}@PI{Image} @PO{(}@PI{V}@PO{"'"}@PI{Last}@PO{)}@PO{"'"}@PI{Image}@PO{)}@PO{;}
+   @PK{end} @PK{if}@PO{;}
+    @B { a Lout escape }
+@PK{END} @PI{Demo}@PO{;}

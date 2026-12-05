@@ -1,0 +1,18 @@
+@SysInclude { doc }
+@SysInclude { oberon }
+@Document
+    @InitialBreak { lines 1.2fx nohyphen }
+//
+@Text @Begin
+{ Times Bold "+3p" } @Font "Hello.Mod"
+@DP
+@Oberon
+    style { symbol }
+@Begin
+MODULE Hello; (* outer (*@ not an escape here *) still outer *)
+IMPORT Out;
+BEGIN
+  IF 1 # 2 THEN Out.String("Hello") END; Out.Ln
+END Hello.
+@End @Oberon
+@End @Text

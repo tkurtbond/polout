@@ -1,0 +1,26 @@
+@SysInclude { ada }
+@SysInclude { oberon }
+@SysInclude { doc }
+@Doc @Text @Begin
+@Heading { Ada }
+@ID @Ada {
+procedure Hello is  -- greet
+   C : Character := ''';
+   S : String := "say ""hi""";
+begin
+   for I in S'Range loop Put (S (I)); end loop;
+END Hello;
+}
+@Heading { Oberon-2, varying }
+@ID @Oberon {
+IF (a # 0FFH) & (b <= 2) THEN s := {0..31} END (* a (* nested *) comment *)
+}
+@Heading { Oberon-2, symbol }
+@ID @Oberon style { symbol } {
+IF (a # 0FFH) & (b <= 2) THEN s := {0..31} END (* a (* nested *) comment *)
+}
+@Heading { Ada, fixed }
+@ID @Ada style { fixed } {
+X := Integer'Max (16#FF#, Y'Length) /= 2;
+}
+@End @Text

@@ -263,7 +263,7 @@ int main(void)
     printf("  %s*: T.String;\n", sets[i].n);
   printf("  (* the tokens *)\n");
   for( i = 0; toks[i].n != NULL; i++ )
-    printf("  %s: T.Token;\n", toks[i].n);
+    printf("  %s*: T.Token;\n", toks[i].n);
   for( i = 0; toks[i].n != NULL; i++ )
     token(toks[i].n, toks[i].p);
   for( i = 0; langs[i].n != NULL; i++ )

@@ -1,7 +1,7 @@
 @PK{module} @PI{Main} @PK{where}
 @PCL{"" a line comment}
 @PC{"" a block comment}
-@PC{""   "{-" nested ""} @PI{still} @PI{comment} @PO{"-"}@PO{"}"}
+@PC{""   "{-" nested "-}" still comment ""}
  @I { escaped block } 
  @B { escaped line }
 @PK{import} @PI{Data}@PO{"."}@PI{List} @PO{(}@PI{sort}@PO{)}

@@ -1,0 +1,12 @@
+@PK{MODULE} @PI{Demo}@PO{;} @PC{(* comments (* nest *), and (*) opens a level *) still *)}
+@PK{IMPORT} @PI{Out}@PO{;}
+@PK{CONST} @PI{max} @A sym {equal} @PO{=} @PN{0FFH}@PO{;} @PI{ch} @A sym {equal} @PO{=} @PN{41X}@PO{;} @PI{tab} @A sym {equal} @PO{=} @PN{9X}@PO{;} @PI{eps} @A sym {equal} @PO{=} @PN{1".5E3"}@PO{;} @PI{big} @A sym {equal} @PO{=} @PN{2".0D2"}@PO{;}
+@PK{TYPE} @PI{P} @A sym {equal} @PO{=} @PK{POINTER} @PK{TO} @PI{R}@PO{;} @PI{R} @A sym {equal} @PO{=} @PK{RECORD} @PI{next}@PO{:} @PI{P}@PO{;} @PI{s}@PO{:} @PI{SET} @PK{END}@PO{;}
+@PK{VAR} @PI{a}@PO{:} @PK{ARRAY} @PN{10} @PK{OF} @PI{INTEGER}@PO{;} @PI{p}@PO{:} @PI{P}@PO{;} @PI{s}@PO{:} @PI{SET}@PO{;} @PI{i}@PO{:} @PI{INTEGER}@PO{;}
+@PK{BEGIN}
+  @PI{s} @PO{:=} @PO{"{"}@PN{0}@PO{".."}@PN{31}@PO{,} @PN{3}@PO{"}"}@PO{;} @PI{i} @PO{:=} @PN{0}@PO{;}
+  @PK{WHILE} @PO{(}@PI{i} @A sym {less} @PO{<} @PI{LEN}@PO{(}@PI{a}@PO{)}@PO{)} @PO{"&"} @PO{"~"}@PO{(}@PI{a}@PO{[}@PI{i}@PO{]} @A sym {notequal} @PO{"#"} @PI{max}@PO{)} @PK{DO} @PI{INC}@PO{(}@PI{i}@PO{)} @PK{END}@PO{;}
+  @PK{IF} @PO{(}@PI{i} @A sym {greaterequal} @PO{>=} @PN{1}@PO{)} @PK{OR} @PO{(}@PI{i} @A sym {lessequal} @PO{<=} @PN{2}@PO{)} @PK{THEN} @PI{p}@PO{"^"}{@PD}@PI{s} @PO{:=} @PI{s} {@PM} @PO{"{"}@PN{1}@PO{"}"} @PK{END}@PO{;}
+  @PI{Out}{@PD}@PI{String}@PO{(}@PS{"\"double\""}@PO{)}@PO{;} @PI{Out}{@PD}@PI{String}@PO{(}@PS{"'single" "\"quoted\"'"}@PO{)}@PO{;} @PI{Out}{@PD}@PI{Ln}
+   @B { a Lout escape } 
+@PK{END} @PI{Demo}{@PD}

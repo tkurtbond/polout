@@ -1,0 +1,933 @@
+%!PS-Adobe-3.0
+%%Creator: @VERSION@
+%%CreationDate: @DATE@
+%%DocumentData: Binary
+%%DocumentNeededResources: (atend)
+%%DocumentSuppliedResources: (atend)
+%%DocumentMedia: A4 595 842 0 white ()
+%%PageOrder: Ascend
+%%LanguageLevel: 2
+%%Pages: (atend)
+%%BoundingBox: 0 0 595 842
+%%EndComments
+%%BeginProlog
+%%BeginResource: procset LoutStartUp
+/cp_x 0 def
+/cp_y 0 def
+/louts 0 def
+/loutv 0 def
+/loutf 0 def
+/ymark 0 def
+/xmark 0 def
+/ysize 0 def
+/xsize 0 def
+/save_cp { currentpoint /cp_y exch def /cp_x exch def } bind def
+/restore_cp { cp_x cp_y moveto } bind def
+/outline { gsave 1 1 1 setrgbcolor dup show save_cp
+  grestore true charpath stroke restore_cp } bind def
+/m  { 3 1 roll moveto show } bind def
+/mo { 3 1 roll moveto outline } bind def
+/s  { exch currentpoint exch pop moveto show } bind def
+/so { exch currentpoint exch pop moveto outline } bind def
+/k  { exch neg 0 rmoveto show } bind def
+/ko { exch neg 0 rmoveto outline } bind def
+/r  { exch 0 rmoveto show } bind def
+/ro { exch 0 rmoveto outline } bind def
+/c  { gsave 3 1 roll rmoveto show grestore } bind def
+/co { gsave 3 1 roll rmoveto outline grestore } bind def
+/ul { gsave setlinewidth dup 3 1 roll
+      moveto lineto stroke grestore } bind def
+/in { 1440 mul } bind def
+/cm { 567 mul } bind def
+/pt { 20 mul } bind def
+/em { 120 mul } bind def
+/sp { louts mul } def
+/vs { loutv mul } def
+/ft { loutf mul } def
+/dg {           } def
+
+/LoutGraphic {
+  /louts exch def
+  /loutv exch def
+  /loutf exch def
+  /ymark exch def
+  /xmark exch def
+  /ysize exch def
+  /xsize exch def
+} def
+
+/LoutGr2 { gsave translate LoutGraphic gsave } def
+
+/LoutFont
+{ findfont exch scalefont setfont
+} bind def
+
+/LoutRecode {
+  { findfont dup length dict begin
+    {1 index /FID ne {def} {pop pop} ifelse} forall
+    /Encoding exch def
+    currentdict end definefont pop
+  }
+  stopped pop
+} bind def
+
+/PreEPSF_state 0 def
+/dict_stack 0 def
+/ops_count 0 def
+/LoutStartEPSF { % prepare for EPSF inclusion
+  /PreEPSF_state save def
+  /dict_stack countdictstack def
+  /ops_count count 1 sub def
+  20 dict begin
+  /showpage {} def
+  0 setgray 0 setlinecap
+  1 setlinewidth 0 setlinejoin
+  10 setmiterlimit [] 0 setdash newpath
+  /languagelevel where
+  { pop languagelevel
+    1 ne
+    { false setstrokeadjust false setoverprint
+    } if
+  } if
+} bind def
+
+/LoutEPSFCleanUp { % clean up after EPSF inclusion
+  count ops_count sub { pop } repeat
+  countdictstack dict_stack sub { end } repeat
+  PreEPSF_state restore
+} bind def
+
+% Find current texture (may be null)
+% - LoutCurrentP p
+/LoutCurrentP
+{
+  currentcolorspace
+  0 get /Pattern eq
+  {
+    [ currentcolor ]
+    dup length 1 sub get
+  }
+  {
+    null
+  } ifelse
+} def
+
+% Find current color and color space
+% - LoutCurrentCCS c cs
+/LoutCurrentCCS
+{
+  LoutCurrentP dup null eq
+  {
+    pop [ currentcolor ]
+    currentcolorspace
+  }
+  {
+    dup
+    /UnderlyingColor get
+    exch /UnderlyingColorSpace get
+  } ifelse
+} def
+
+% Install c, cs, and (a copy of) p into graphics state
+% c cs p LoutSetCCSP -
+/LoutSetCCSP
+{
+  dup null eq
+  {
+    pop setcolorspace
+    aload pop setcolor
+  }
+  {
+    % copy pattern dictionary
+    12 dict copy
+
+    % record cs and c in p
+    dup /UnderlyingColorSpace 3 index
+    put
+    dup /UnderlyingColor 4 index
+    put
+
+    % do setcolorspace and setcolor
+    dup /PaintType get 1 eq
+    {
+      [ /Pattern ] setcolorspace
+      setcolor
+      pop pop
+    }
+    {
+      [ /Pattern
+      4 -1 roll
+      ] setcolorspace
+      exch aload length 1 add
+      -1 roll
+      setcolor
+    } ifelse
+  } ifelse
+} bind def
+
+% num LoutSetGray -
+/LoutSetGray
+{
+  [ 2 1 roll ]
+  [ /DeviceGray ]
+  LoutCurrentP
+  LoutSetCCSP
+} bind def
+
+% r g b LoutSetRGBColor -
+/LoutSetRGBColor
+{
+  [ 4 1 roll ]
+  [ /DeviceRGB ]
+  LoutCurrentP
+  LoutSetCCSP
+} bind def
+
+% h s b LoutSetHSBColor -
+/LoutSetHSBColor
+{
+  gsave sethsbcolor
+  currentrgbcolor grestore
+  LoutSetRGBColor
+} bind def
+
+% c m y k LoutSetRGBColor -
+/LoutSetCMYKColor
+{
+  [ 5 1 roll ]
+  [ /DeviceCMYK ]
+  LoutCurrentP
+  LoutSetCCSP
+} bind def
+
+% p LoutSetTexture -
+/LoutSetTexture
+{
+  LoutCurrentCCS
+  3 -1 roll
+  LoutSetCCSP
+} bind def
+
+% <scale > <scalex> <scaley> <rotate> <hshift> <vshift>
+% <painttype> <bbox> <xstep> <ystep> <paintproc> LoutMakeTexture p
+/LoutMakeTexture
+{
+  12 dict begin
+  /PaintProc exch def
+  /YStep exch def
+  /XStep exch def
+  /BBox exch def
+  /PaintType exch def
+  /PatternType 1 def
+  /TilingType 1 def
+  currentdict end
+  7 1 roll
+  matrix translate
+  5 1 roll
+  matrix rotate
+  4 1 roll
+  matrix scale
+  exch dup matrix scale
+  matrix concatmatrix
+  matrix concatmatrix
+  matrix concatmatrix
+  /makepattern where
+  {
+    pop makepattern
+  }
+  {
+    pop pop null
+  } ifelse
+} bind def
+
+/LoutTextureSolid
+{
+  null
+  LoutSetTexture
+} bind def
+%%EndResource
+
+%%BeginResource: procset LoutBasicSetup
+% @PrependGraphic file @LIB@/include/bsf.lpg
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                    %
+%  PostScript @SysPrependGraphic file for @BasicSetup                %
+%                                                                    %
+%  This file has been placed in the public domain by its author,     %
+%  Jeffrey H. Kingston                                               %
+%                                                                    %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% width height linethickness louteuro -
+% draw a Euro symbol of this width and height with this line thickness
+/louteuro {
+  20 dict begin
+    /eurothick exch def
+    /euroheight exch def
+    /eurowidth exch def
+    /eurostrokewidth euroheight 0.8 mul def
+    /eurostep eurothick 60 cos mul 60 sin div def
+    /eurotheta 40 def
+
+    % llx lly width thickness louteurobox -
+    % draw angled box starting at (llx, lly) with given width and thickness
+    /louteurobox
+    {
+      /euroboxthick exch def
+      /euroboxwidth exch def
+      newpath moveto euroboxwidth 0 rlineto
+      eurostep euroboxthick rlineto
+      euroboxwidth neg 0 rlineto closepath fill
+    } def
+
+    % lower cross stroke
+    0 euroheight 2 div eurothick 1.5 mul sub
+    eurostrokewidth eurothick louteurobox
+
+    % upper cross stroke
+    0 euroheight 2 div eurothick 0.5 mul add
+    eurostrokewidth eurostep 2 mul add eurothick louteurobox
+
+    % circular part
+    /eurohctr eurowidth euroheight 2 div eurotheta cos mul sub def
+    /eurovctr euroheight 2 div def
+    newpath
+    eurohctr eurovctr eurovctr eurotheta 350 eurotheta sub arc
+    eurohctr eurovctr eurovctr eurothick sub 365 eurotheta sub eurotheta arcn
+    closepath fill
+  end
+} def
+
+% path for @FullWidthRule symbol
+/LoutRule
+{ 0 0 moveto xsize 0 lineto
+} def
+
+% path for @Box symbol
+/LoutBox
+{ 0 0 moveto xsize 0 lineto
+  xsize ysize lineto 0 ysize lineto
+  closepath
+} def
+
+% path for @CurveBox symbol
+/LoutCurveBox
+{ xmark 0 moveto
+  xsize xmark sub xmark xmark 270 360 arc
+  xsize xmark sub ysize xmark sub xmark 0 90 arc
+  xmark ysize xmark sub xmark 90 180 arc
+  xmark xmark xmark 180 270 arc
+  closepath
+} def
+
+% path for @ShadowBox symbol
+/LoutShadowBox
+{ xmark 2 mul 0 moveto xsize 0 lineto
+  xsize ysize xmark 2 mul sub lineto
+  xsize xmark sub ysize xmark 2 mul sub lineto
+  xsize xmark sub xmark lineto
+  xmark 2 mul xmark lineto
+  closepath
+} def
+
+% set up dictionary containing margin note data: parity LoutMargSet -
+/LoutMargSet
+{ /LoutMargDict 12 dict def
+  LoutMargDict begin
+    /parity exch def
+    /matr matrix currentmatrix def
+    /rightx xsize def
+    /lefty ysize def   % highest allowable point for top of next left note
+    /righty ysize def  % highest allowable point for top of next right note
+    /max { 2 copy gt { pop } { exch pop } ifelse } def
+    /min { 2 copy lt { pop } { exch pop } ifelse } def
+  end
+} def
+
+%translate coordinate system for marginal notes:  type LoutMargShift -
+% where type 0 is left margin, 1 is right margin, 2 is outer, 3 is inner
+/LoutMargShift
+{ LoutMargDict begin
+
+    % y coordinate of top of note, in margin coords, before vertical adjust
+    0 ysize transform matr itransform exch pop
+
+    % decide whether left or right margin based on type and parity
+    exch [ 0 1 parity 1 parity sub ] exch get 0 eq
+    {
+      % left margin: adjust top of note downwards if overlaps previous note
+      lefty min
+
+      % bottom of note is new lefty position and also translate position
+      ysize sub dup /lefty exch def
+
+      % want right edge of note at coordinate zero
+      xsize neg exch
+    }
+    {
+      % right margin: adjust top of note downwards if overlaps previous note
+      righty min
+
+      % bottom of note is new righty position and also translate position
+      ysize sub dup /righty exch def
+
+      % want left edge of note at coordinate rightx
+      rightx exch
+    } ifelse
+
+    % stack now contains coord of bottom left corner in margin coordinates
+    matr setmatrix translate
+  end
+} def
+
+% create LoutPageDict with left, right, foot, top for @Place symbol users
+/LoutPageSet
+{
+  /LoutPageDict 5 dict def
+  LoutPageDict begin
+    /matr matrix currentmatrix def
+    /left 0 def
+    /right xsize def
+    /foot 0 def
+    /top ysize def
+  end
+
+} def
+
+%%EndResource
+
+%%EndProlog
+
+%%BeginSetup
+%%BeginResource: encoding vec2
+/vec2 [
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/space /exclam /quotedbl /numbersign /dollar /percent /ampersand /quoteright
+/parenleft /parenright /asterisk /plus /comma /hyphen /period /slash
+/zero /one /two /three /four /five /six /seven
+/eight /nine /colon /semicolon /less /equal /greater /question
+/at /A /B /C /D /E /F /G
+/H /I /J /K /L /M /N /O
+/P /Q /R /S /T /U /V /W
+/X /Y /Z /bracketleft /backslash /bracketright /asciicircum /underscore
+/quoteleft /a /b /c /d /e /f /g
+/h /i /j /k /l /m /n /o
+/p /q /r /s /t /u /v /w
+/x /y /z /braceleft /bar /braceright /asciitilde /.notdef
+/quotesinglbase /quotedblbase /ellipsis /OE /oe /quotedblleft /quotedblright /fi
+/fl /endash /emdash /bullet /dagger /daggerdbl /florin /fraction
+/dotlessi /grave /acute /circumflex /tilde /macron /breve /dotaccent
+/dieresis /.notdef /ring /cedilla /.notdef /hungarumlaut /ogonek /caron
+/space /exclamdown /cent /sterling /currency /yen /brokenbar /section
+/dieresis /copyright /ordfeminine /guillemotleft /logicalnot /hyphen /registered /macron
+/degree /plusminus /twosuperior /threesuperior /acute /mu /paragraph /periodcentered
+/cedilla /onesuperior /ordmasculine /guillemotright /onequarter /onehalf /threequarters /questiondown
+/Agrave /Aacute /Acircumflex /Atilde /Adieresis /Aring /AE /Ccedilla
+/Egrave /Eacute /Ecircumflex /Edieresis /Igrave /Iacute /Icircumflex /Idieresis
+/Eth /Ntilde /Ograve /Oacute /Ocircumflex /Otilde /Odieresis /multiply
+/Oslash /Ugrave /Uacute /Ucircumflex /Udieresis /Yacute /Thorn /germandbls
+/agrave /aacute /acircumflex /atilde /adieresis /aring /ae /ccedilla
+/egrave /eacute /ecircumflex /edieresis /igrave /iacute /icircumflex /idieresis
+/eth /ntilde /ograve /oacute /ocircumflex /otilde /odieresis /divide
+/oslash /ugrave /uacute /ucircumflex /udieresis /yacute /thorn /ydieresis
+] def
+%%EndResource
+
+/pdfmark where {pop} {userdict /pdfmark /cleartomark load put} ifelse
+%%EndSetup
+
+%%Page: 1 1
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+%%+ font Times-Italic
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt2 vec2 /Times-Bold LoutRecode
+/fnt2 { /Times-Boldfnt2 LoutFont } def
+%%IncludeResource: font Times-Italic
+/Times-Italicfnt3 vec2 /Times-Italic LoutRecode
+/fnt3 { /Times-Italicfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+gsave
+1417 -1417 translate
+0.0 0.0 0.0 LoutSetRGBColor
+9066 0 0 0 240 288 60 LoutGraphic
+gsave
+1 LoutMargSet
+grestore
+
+grestore
+gsave
+1417 -15423 translate
+0.0 0.0 0.0 LoutSetRGBColor 9066 14006 0 14006 240 288 60 LoutGraphic
+gsave
+1 LoutMargSet
+grestore
+240 fnt2 0 13840(MODULE)m 240 fnt3 1132 13843(polout)m
+240 fnt1 1748 13841(;)m 0 13553(\(*)m 243(polout:)s 961(Basser)s
+1658(Lout,)s 2217(the)s 2565(document)s 3569(formatter)s 9(,)k
+4554(in)s 4797(Oberon-2.)s 180 12977(It)m 385(sets)s 794(the)s
+1142(messages')s 2157(locale,)s 2834(then)s 3303(does)s 3793(as)s
+4043(man)s 3(y)k 4626(runs)s 5089(as)s 5339(-r)s
+5557(asks)s 6020(for)s 9(,)k 180 12689(each)m 675(reading)s
+1445(the)s 1793(command)s 2795(line)s 3209(afresh)s 3849(\(LoutCommand.P)s 3(arse\);)k
+6143(only)s 6623(the)s 180 12401(last)m 571(writes)s 1205(the)s
+1553(output.)s 180 11825(T)m 8(ranslated)k 1238(to)s 1477(Oberon-2)s
+2448(for)s 2786(polout)s 3458(from)s 3982(Basser)s 4679(Lout)s
+5191(3.41')s 13(s)k 5821(z01.c)s 180 11537(\(main,)m 844(and)s
+1248(the)s 1596(start)s 2066(of)s 2337(run\):)s 180 10961(THE)m
+702(LOUT)s 1396(DOCUMENT)s 2809(FORMA)s 26(TTING)k 4409(SYSTEM)s
+5407(\(VERSION)s 6580(3.41\))s 180 10673(COPYRIGHT)m 1606(\(C\))s 1973(1991,)s
+2560(2023)s 3084(Jef)s 6(fre)k 3(y)k 3791(H.)s
+4068(Kingston)s 180 10097(This)m 656(program)s 1526(is)s 1736(free)s
+2162(softw)s 2(are;)k 3094(you)s 3509(can)s 3898(redistrib)s 4(ute)k
+5037(it)s 5229(and/or)s 5900(modify)s 180 9809(it)m 372(under)s
+977(the)s 1325(terms)s 1906(of)s 2177(the)s 2525(GNU)s
+3100(General)s 3911(Public)s 4575(License)s 5374(as)s 5624(published)s
+6613(by)s 180 9521(the)m 528(Free)s 1008(Softw)s 2(are)k
+1924(F)s 3(oundation;)k 3124(either)s 3727(V)s 26(ersion)k
+4515(3,)s 4742(or)s 5001(\(at)s 5312(your)s 5811(option\))s
+180 9233(an)m 3(y)k 577(later)s 1060(v)s 3(ersion.)k
+180 8657(This)m 656(program)s 1526(is)s 1736(distrib)s 4(uted)k
+2812(in)s 3055(the)s 3403(hope)s 3925(that)s 4343(it)s
+4535(will)s 4961(be)s 5243(useful,)s 180 8369(b)m 4(ut)k
+542(WITHOUT)s 1714(ANY)s 2289(W)s 28(ARRANTY)k 22(;)k
+3735(without)s 4526(e)s 6(v)k 3(en)k 5026(the)s
+5374(implied)s 6162(w)s 2(arranty)k 7063(of)s 180 8081(MERCHANT)m 22(ABILITY)k
+2514(or)s 2773(FITNESS)s 3761(FOR)s 4286(A)s 4516(P)s 22(AR)k 14(TICULAR)k
+6042(PURPOSE.)s 7257(See)s 7658(the)s 180 7793(GNU)m 755(General)s
+1566(Public)s 2230(License)s 3029(for)s 3367(more)s 3914(details)s
+4588(\(COPYING\).)s 5914(*\))s 240 fnt2 0 7216(IMPOR)m 9(T)k
+240 fnt3 1028 7219(LoutLibc)m 240 fnt1 1888 7217(,)m 240 fnt3
+1995 7219(LoutIO)m 240 fnt1 2681 7217(,)m 240 fnt3 2788 7219(LoutDia)m 2(g)k
+240 fnt1 3698 7217(,)m 240 fnt3 3805 7219(N)m 240 fnt1
+4039 7217(:=)m 240 fnt3 4293 7219(LoutNodes)m 240 fnt1 5326 7217(,)m
+240 fnt3 5433 7219(F)m 240 fnt1 5647 7217(:=)m 240 fnt3
+5901 7219(LoutF)m 10(iles)k 240 fnt1 6802 7217(,)m 240 fnt3
+120 6931(S)m 240 fnt1 301 6929(:=)m 240 fnt3 555 6931(LoutSymbols)m
+240 fnt1 1787 6929(,)m 240 fnt3 1894 6931(T)m 240 fnt1
+2105 6929(:=)m 240 fnt3 2359 6931(LoutT)m 22(ok)k 2(ens)k
+240 fnt1 3447 6929(,)m 240 fnt3 3554 6931(Le)m 4(x)k
+240 fnt1 3955 6929(:=)m 240 fnt3 4209 6931(LoutLe)m 4(x)k
+240 fnt1 4989 6929(,)m 240 fnt3 5096 6931(C)m 240 fnt1
+5321 6929(:=)m 240 fnt3 5575 6931(LoutCommand)m 240 fnt1 7006 6929(,)m
+240 fnt3 120 6643(H)m 240 fnt1 363 6641(:=)m 240 fnt3
+617 6643(LoutHooks)m 240 fnt1 1663 6641(,)m 240 fnt3 1770 6643(Pr)m 8(edef)k
+240 fnt1 2494 6641(:=)m 240 fnt3 2748 6643(LoutPr)m 8(edef)k
+240 fnt1 3851 6641(,)m 240 fnt3 3958 6643(P)m 240 fnt1
+4163 6641(:=)m 240 fnt3 4417 6643(LoutP)m 19(ar)k 2(ser)k
+240 fnt1 5491 6641(,)m 240 fnt3 120 6355(E)m 240 fnt1
+331 6353(:=)m 240 fnt3 585 6355(LoutEn)m 9(v)k 240 fnt1
+1383 6353(,)m 240 fnt3 1490 6355(Col)m 240 fnt1 1896 6353(:=)m
+240 fnt3 2150 6355(LoutColour)m 240 fnt1 3273 6353(,)m 240 fnt3
+3380 6355(Maps)m 240 fnt1 3967 6353(:=)m 240 fnt3 4221 6355(LoutMaps)m
+240 fnt1 5187 6353(,)m 240 fnt3 5294 6355(F)m 25(onts)k
+240 fnt1 5869 6353(:=)m 240 fnt3 6123 6355(LoutF)m 25(onts)k
+240 fnt1 7077 6353(,)m 240 fnt3 120 6067(Lang)m 240 fnt1
+667 6065(:=)m 240 fnt3 921 6067(LoutLangua)m 2(g)k 2(es)k
+240 fnt1 2403 6065(,)m 240 fnt3 2510 6067(Hyph)m 240 fnt1
+3084 6065(:=)m 240 fnt3 3338 6067(LoutHyph)m 240 fnt1 4291 6065(,)m
+240 fnt3 4398 6067(T)m 13(ime)k 240 fnt1 4916 6065(:=)m
+240 fnt3 5170 6067(LoutT)m 13(ime)k 240 fnt1 6067 6065(,)m
+240 fnt3 6174 6067(Db)m 240 fnt1 6521 6065(:=)m 240 fnt3
+6775 6067(LoutDb)m 240 fnt1 7501 6065(,)m 240 fnt3 120 5779(OIO)m
+240 fnt1 600 5777(:=)m 240 fnt3 854 5779(LoutObjectIO)m 240 fnt1
+2177 5777(,)m 240 fnt3 2284 5779(B)m 240 fnt1 2485 5777(:=)m
+240 fnt3 2739 5779(LoutBac)m 4(kEnd)k 240 fnt1 4044 5777(,)m
+240 fnt3 4151 5779(PS)m 240 fnt1 4478 5777(:=)m 240 fnt3
+4732 5779(LoutP)m 19(ostScript)k 240 fnt1 6152 5777(,)m 240 fnt3
+120 5491(Plain)m 240 fnt1 692 5489(:=)m 240 fnt3 946 5491(LoutPlain)m
+240 fnt1 1897 5489(,)m 240 fnt3 2004 5491(PDF)m 240 fnt1
+2537 5489(:=)m 240 fnt3 2791 5491(LoutPDF)m 240 fnt1 3703 5489(,)m
+240 fnt3 120 5203(Gall)m 240 fnt1 605 5201(:=)m 240 fnt3
+859 5203(LoutGalle)m 7(ys)k 240 fnt1 2016 5201(,)m 240 fnt3
+2123 5203(Cr)m 10(oss)k 240 fnt1 2727 5201(:=)m 240 fnt3
+2981 5203(LoutCr)m 10(oss)k 240 fnt1 3964 5201(,)m 240 fnt3
+4071 5203(Opt)m 240 fnt1 4494 5201(:=)m 240 fnt3 4748 5203(LoutOptimize)m
+240 fnt1 6043 5201(,)m 240 fnt3 120 4915(F)m 10(ilter)k
+240 fnt1 718 4913(:=)m 240 fnt3 972 4915(LoutF)m 10(ilter)k
+240 fnt1 1949 4913(;)m 0 4337(\(*)m 243(The)s 671(back)s
+1184(end:)s 1636(the)s 1984(real)s 2396(one)s 2798(on)s
+3095(the)s 3443(last)s 3834(run,)s 4260(which)s 4902(writes)s
+5536(the)s 5884(output,)s 180 4049(and)m 584(a)s 750(null)s
+1177(one)s 1579(of)s 1850(the)s 2198(same)s 2745(kind)s
+3229(before)s 3895(it.)s 4131(The)s 4559(C)s 4771(has)s
+5141(no)s 5434(null)s 5861(back)s 180 3761(end)m 584(for)s
+922(PDF)s 1419(and)s 1823(used)s 2320(PostScript')s 13(s,)k
+3568(so)s 3834(that)s 4252(@BackEnd)s 5409(w)s 2(as)k
+5830(PostScript)s 180 3473(in)m 423(the)s 771(runs)s 1234(before)s
+1900(the)s 2248(last)s 2639(and)s 3043(the)s 3391(cross)s
+3933(references)s 4964(and)s 5368(\210oats)s 5937(of)s 180 3185(-r)m
+398(with)s 880(-PDF)s 1456(came)s 2016(from)s 2540(the)s
+2888(PostScript)s 3930(layout)s 4588(\(PLAN.md,)s 5765(upstream)s 6701(b)s 4(ug)k
+180 2897(58\);)m 611(here)s 1078(@BackEnd)s 2235(is)s 2445(the)s
+2793(same)s 3340(in)s 3583(e)s 6(v)k 3(ery)k
+4159(run,)s 4585(as)s 4835(it)s 5027(is)s 5237(when)s
+5813(the)s 6161(runs)s 180 2609(are)m 527(made)s 1101(one)s
+1503(by)s 1797(one)s 2199(*\))s 240 fnt2 0 2320(PR)m 7(OCEDURE)k
+240 fnt3 1564 2323(SelectBac)m 4(kEnd)k 240 fnt1 3000 2321(\()m
+240 fnt3 3073 2323(runNum)m 240 fnt1 3855 2321(:)m 240 fnt3
+3961 2323(INTEGER)m 240 fnt1 4939 2321(\);)m 240 fnt2 120 2032(V)m 32(AR)k
+240 fnt3 666 2035(b)m 240 fnt1 780 2033(:)m 240 fnt3
+886 2035(B)m 336 fnt1 1027 2025(.)m 240 fnt3 1100 2035(Bac)m 4(kEnd)k
+240 fnt1 1966 2033(;)m 240 fnt2 0 1744(BEGIN)m 120 1456(IF)m
+240 fnt3 413 1459(runNum)m 240 fnt1 1255 1457(=)m 240 fnt3
+1443 1459(C)m 336 fnt1 1608 1449(.)m 240 fnt3 1681 1459(runs)m
+240 fnt2 2162 1456(THEN)m 240 1168(IF)m 240 fnt3 533 1171(C)m
+336 fnt1 698 1161(.)m 240 fnt3 771 1171(bac)m 4(kEnd)k
+240 fnt1 1671 1169(=)m 240 fnt3 1859 1171(C)m 336 fnt1
+2024 1161(.)m 240 fnt3 2097 1171(postScript)m 240 fnt2 3131 1168(THEN)m
+240 fnt3 3865 1171(b)m 240 fnt1 4039 1169(:=)m 240 fnt3
+4293 1171(PS)m 336 fnt1 4560 1161(.)m 240 fnt3 4633 1171(Ne)m 3(w)k
+240 fnt1 5052 1169(\(\))m 240 fnt2 240 880(ELSIF)m 240 fnt3
+986 883(C)m 336 fnt1 1151 873(.)m 240 fnt3 1224 883(bac)m 4(kEnd)k
+240 fnt1 2124 881(=)m 240 fnt3 2312 883(C)m 336 fnt1
+2477 873(.)m 240 fnt3 2550 883(plain)m 240 fnt2 3096 880(THEN)m
+240 fnt3 3830 883(b)m 240 fnt1 4004 881(:=)m 240 fnt3
+4258 883(Plain)m 336 fnt1 4770 873(.)m 240 fnt3 4843 883(Ne)m 3(w)k
+240 fnt1 5262 881(\(\))m 240 fnt2 240 592(ELSE)m 240 fnt3
+907 595(b)m 240 fnt1 1081 593(:=)m 240 fnt3 1335 595(PDF)m
+336 fnt1 1808 585(.)m 240 fnt3 1881 595(Ne)m 3(w)k
+240 fnt1 2300 593(\(\))m 240 fnt2 240 304(END)m 
+grestore
+gsave
+1417 -15423 translate
+0.0 0.0 0.0 LoutSetRGBColor
+0 0 0 0 240 288 60 LoutGraphic
+gsave
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 2 2
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+%%+ font Times-Italic
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt2 vec2 /Times-Bold LoutRecode
+/fnt2 { /Times-Boldfnt2 LoutFont } def
+%%IncludeResource: font Times-Italic
+/Times-Italicfnt3 vec2 /Times-Italic LoutRecode
+/fnt3 { /Times-Italicfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+5765 -1579(-)m 5893(2)s 6067(-)s 9066 13419 0 13308 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+240 fnt2 120 13253(ELSE)m
+240 fnt3 787 13256(b)m 240 fnt1 961 13254(:=)m 240 fnt3
+1215 13256(B)m 336 fnt1 1356 13246(.)m 240 fnt3 1429 13256(Null)m
+240 fnt1 1841 13254(\()m 240 fnt3 1914 13256(C)m 336 fnt1
+2079 13246(.)m 240 fnt3 2152 13256(bac)m 4(kEnd)k 240 fnt1
+2992 13254(\))m 240 fnt2 120 12965(END)m 240 fnt1 619 12966(;)m
+240 fnt3 120 12680(B)m 336 fnt1 261 12670(.)m 240 fnt3
+334 12680(Select)m 240 fnt1 908 12678(\()m 240 fnt3 981 12680(b)m
+240 fnt1 1095 12678(\);)m 240 fnt3 120 12392(b)m 336 fnt1
+234 12382(.)m 240 fnt3 307 12392(PrintInitialize)m 240 fnt1 1639 12390(\()m
+240 fnt3 1712 12392(C)m 336 fnt1 1877 12382(.)m 240 fnt3
+1950 12392(out)m 240 fnt1 2260 12390(,)m 240 fnt3 2367 12392(C)m
+336 fnt1 2532 12382(.)m 240 fnt3 2605 12392(encapsulated)m 240 fnt1
+3874 12390(\))m 240 fnt2 0 12101(END)m 240 fnt3 559 12104(SelectBac)m 4(kEnd)k
+240 fnt1 1995 12102(;)m 0 11526(\(*)m 243(One)s 698(run:)s
+1123(what)s 1648(the)s 1996(C')s 13(s)k 2366(run)s
+2742(does)s 3232(*\))s 240 fnt2 0 11237(PR)m 7(OCEDURE)k
+240 fnt3 1564 11240(Run)m 240 fnt1 1944 11238(\()m 240 fnt3
+2017 11240(runNum)m 240 fnt1 2799 11238(:)m 240 fnt3 2905 11240(INTEGER)m
+240 fnt1 3883 11238(\);)m 240 fnt2 120 10949(V)m 32(AR)k
+240 fnt3 666 10952(t)m 240 fnt1 736 10950(,)m 240 fnt3
+843 10952(r)m 8(es)k 240 fnt1 1122 10950(:)m 240 fnt3
+1228 10952(N)m 336 fnt1 1402 10942(.)m 240 fnt3 1475 10952(Node)m
+240 fnt1 1974 10950(;)m 240 fnt2 0 10661(BEGIN)m 240 fnt3
+120 10376(LoutDia)m 2(g)k 336 fnt1 1030 10366(.)m 240 fnt3
+1103 10376(Init)m 240 fnt1 1438 10374(;)m 240 fnt3 120 10088(S)m
+336 fnt1 241 10078(.)m 240 fnt3 314 10088(Init)m 240 fnt1
+649 10086(;)m 240 fnt3 120 9800(Le)m 4(x)k 336 fnt1
+461 9790(.)m 240 fnt3 534 9800(Init)m 240 fnt1 869 9798(;)m
+240 fnt3 120 9512(F)m 336 fnt1 274 9502(.)m 240 fnt3
+347 9512(Init)m 240 fnt1 682 9510(;)m 240 fnt3 120 9224(C)m
+336 fnt1 285 9214(.)m 240 fnt3 358 9224(P)m 19(ar)k 2(se)k
+240 fnt1 888 9222(\()m 240 fnt3 961 9224(runNum)m 240 fnt1
+1743 9222(\);)m 240 fnt3 120 8936(SelectBac)m 4(kEnd)k 240 fnt1
+1556 8934(\()m 240 fnt3 1629 8936(runNum)m 240 fnt1 2411 8934(\);)m
+240 fnt3 120 8648(Col)m 336 fnt1 466 8638(.)m 240 fnt3
+539 8648(Init)m 240 fnt1 874 8646(\()m 240 fnt3 947 8648(C)m
+336 fnt1 1112 8638(.)m 240 fnt3 1185 8648(useT)m 22(e)k 4(xtur)k 8(e)k
+240 fnt1 2193 8646(\);)m 240 fnt3 120 8360(Pr)m 8(edef)k
+336 fnt1 784 8350(.)m 240 fnt3 857 8360(Init)m 240 fnt1
+1192 8358(;)m 240 fnt3 120 8072(Lang)m 336 fnt1 607 8062(.)m
+240 fnt3 680 8072(Init)m 240 fnt1 1015 8070(;)m 240 fnt3
+120 7784(Maps)m 336 fnt1 647 7774(.)m 240 fnt3 720 7784(Init)m
+240 fnt1 1055 7782(;)m 240 fnt3 120 7496(F)m 25(onts)k
+336 fnt1 635 7486(.)m 240 fnt3 708 7496(Init)m 240 fnt1
+1043 7494(;)m 240 fnt3 120 7208(F)m 10(ilter)k 336 fnt1
+658 7198(.)m 240 fnt3 731 7208(Init)m 240 fnt1 1066 7206(;)m
+240 fnt3 120 6920(T)m 13(ime)k 336 fnt1 578 6910(.)m
+240 fnt3 651 6920(Init)m 240 fnt1 986 6918(;)m 240 fnt3
+120 6632(Hyph)m 336 fnt1 634 6622(.)m 240 fnt3 707 6632(Init)m
+240 fnt1 1042 6630(;)m 240 fnt3 120 6344(Db)m 336 fnt1
+407 6334(.)m 240 fnt3 480 6344(Init)m 240 fnt1 815 6342(;)m
+240 fnt3 120 6056(Cr)m 10(oss)k 336 fnt1 664 6046(.)m
+240 fnt3 737 6056(Init)m 240 fnt1 1072 6054(;)m 240 fnt3
+120 5768(E)m 336 fnt1 271 5758(.)m 240 fnt3 344 5768(Init)m
+240 fnt1 679 5766(;)m 240 fnt3 120 5480(OIO)m 336 fnt1
+540 5470(.)m 240 fnt3 613 5480(Init)m 240 fnt1 948 5478(;)m
+240 fnt3 120 5192(Gall)m 336 fnt1 545 5182(.)m 240 fnt3
+618 5192(Pr)m 10(omoteInit)k 240 fnt1 1767 5190(;)m 240 fnt3
+120 4904(S)m 336 fnt1 241 4894(.)m 240 fnt3 314 4904(PushScope)m
+240 fnt1 1358 4902(\()m 240 fnt3 1431 4904(S)m 336 fnt1
+1552 4894(.)m 240 fnt3 1625 4904(startSym)m 240 fnt1 2458 4902(,)m
+240 fnt3 2565 4904(F)m 27(ALSE)k 240 fnt1 3234 4902(,)m
+240 fnt3 3341 4904(F)m 27(ALSE)k 240 fnt1 4010 4902(\);)m
+240 fnt3 120 4616(Le)m 4(x)k 336 fnt1 461 4606(.)m
+240 fnt3 534 4616(Push)m 240 fnt1 1008 4614(\()m 240 fnt3
+1081 4616(F)m 336 fnt1 1235 4606(.)m 240 fnt3 1308 4616(F)m 10(ir)k 2(stF)k 10(ile)k
+240 fnt1 2127 4614(\()m 240 fnt3 2200 4616(F)m 336 fnt1
+2354 4606(.)m 240 fnt3 2427 4616(sour)m 8(ceF)k 10(ile)k
+240 fnt1 3424 4614(\),)m 3610(0,)s 240 fnt3 3837 4616(F)m
+336 fnt1 3991 4606(.)m 240 fnt3 4064 4616(sour)m 8(ceF)k 10(ile)k
+240 fnt1 5061 4614(,)m 5168(1,)s 240 fnt3 5395 4616(F)m 27(ALSE)k
+240 fnt1 6064 4614(\);)m 240 fnt3 120 4328(P)m 336 fnt1
+265 4318(.)m 240 fnt3 338 4328(InitP)m 19(ar)k 2(ser)k
+240 fnt1 1304 4326(\()m 240 fnt3 1377 4328(C)m 336 fnt1
+1542 4318(.)m 240 fnt3 1615 4328(cr)m 10(ossDbName)k 240 fnt1
+2955 4326(^\);)m 240 fnt3 120 4040(t)m 240 fnt1 250 4038(:=)m
+240 fnt3 504 4040(T)m 336 fnt1 655 4030(.)m 240 fnt3
+728 4040(Ne)m 3(wT)k 22(ok)k 2(en)k 240 fnt1
+1706 4038(\()m 240 fnt3 1779 4040(N)m 336 fnt1 1953 4030(.)m
+240 fnt3 2026 4040(be)m 9(gin)k 240 fnt1 2543 4038(,)m
+240 fnt3 2650 4040(LoutDia)m 2(g)k 336 fnt1 3560 4030(.)m
+240 fnt3 3633 4040(none)m 240 fnt1 4092 4038(,)m 4199(0,)s
+4426(0,)s 240 fnt3 4653 4040(N)m 336 fnt1 4827 4030(.)m
+240 fnt3 4900 4040(be)m 9(ginPr)k 8(ec)k 240 fnt1
+5862 4038(,)m 240 fnt3 5969 4040(S)m 336 fnt1 6090 4030(.)m
+240 fnt3 6163 4040(startSym)m 240 fnt1 6996 4038(\);)m 240 fnt3
+120 3752(r)m 8(es)k 240 fnt1 459 3750(:=)m 240 fnt3
+713 3752(H)m 336 fnt1 896 3742(.)m 240 fnt3 969 3752(par)m 2(se)k
+240 fnt1 1492 3750(\()m 240 fnt3 1565 3752(t)m 240 fnt1
+1635 3750(,)m 240 fnt3 1742 3752(S)m 336 fnt1 1863 3742(.)m
+240 fnt3 1936 3752(startSym)m 240 fnt1 2769 3750(,)m 240 fnt3
+2876 3752(TR)m 9(UE)k 240 fnt1 3470 3750(,)m 240 fnt3
+3577 3752(TR)m 9(UE)k 240 fnt1 4171 3750(\);)m 240 fnt3
+120 3464(H)m 336 fnt1 303 3454(.)m 240 fnt3 376 3464(T)m 13(r)k 3(ansferEnd)k
+240 fnt1 1576 3462(\()m 240 fnt3 1649 3464(r)m 8(es)k
+240 fnt1 1928 3462(\);)m 240 fnt3 120 3176(Gall)m 336 fnt1
+545 3166(.)m 240 fnt3 618 3176(T)m 13(r)k 3(ansferClose)k
+240 fnt1 1964 3174(;)m 240 fnt3 120 2600(B)m 336 fnt1
+261 2590(.)m 240 fnt3 334 2600(curr)m 8(ent)k 336 fnt1
+1034 2590(.)m 240 fnt3 1107 2600(PrintAfterLastP)m 19(a)k 2(g)k 2(e)k
+240 fnt1 2949 2598(;)m 240 fnt3 120 2312(B)m 336 fnt1
+261 2302(.)m 240 fnt3 334 2312(curr)m 8(ent)k 336 fnt1
+1034 2302(.)m 240 fnt3 1107 2312(LinkChec)m 4(k)k 240 fnt1
+2130 2310(;)m 240 fnt3 120 2024(Cr)m 10(oss)k 336 fnt1
+664 2014(.)m 240 fnt3 737 2024(Cr)m 10(ossClose)k 240 fnt1
+1824 2022(;)m 240 fnt3 120 1736(OIO)m 336 fnt1 540 1726(.)m
+240 fnt3 613 1736(CloseF)m 10(iles)k 240 fnt1 1620 1734(;)m
+240 fnt3 120 1448(H)m 336 fnt1 303 1438(.)m 240 fnt3
+376 1448(F)m 10(ilterScaveng)k 2(e)k 240 fnt1 1804 1446(\()m
+240 fnt3 1877 1448(TR)m 9(UE)k 240 fnt1 2471 1446(\);)m
+240 fnt2 120 1157(IF)m 240 fnt3 413 1160(C)m 336 fnt1
+578 1150(.)m 240 fnt3 651 1160(wor)m 8(dCount)k 240 fnt1
+1786 1158(&)m 2026(\()s 240 fnt3 2099 1160(runNum)m 240 fnt1
+2941 1158(=)m 240 fnt3 3129 1160(C)m 336 fnt1 3294 1150(.)m
+240 fnt3 3367 1160(runs)m 240 fnt1 3788 1158(\))m 240 fnt2
+3916 1157(THEN)m 240 fnt3 240 872(LoutDia)m 2(g)k 336 fnt1
+1150 862(.)m 240 fnt3 1223 872(Be)m 9(gin)k 240 fnt1
+1766 870(\(1,)m 2072(29,)s 240 fnt3 2419 872("total)m 3017(of)s
+3298(all)s 3610(wor)s 8(ds)k 4243(printed:)s 5056(%d")s
+240 fnt1 5477 870(,)m 240 fnt3 5584 872(LoutDia)m 2(g)k
+336 fnt1 6494 862(.)m 240 fnt3 6567 872(warn)m 240 fnt1
+7054 870(,)m 240 fnt3 360 584(LoutDia)m 2(g)k 336 fnt1
+1270 574(.)m 240 fnt3 1343 584(none)m 240 fnt1 1802 582(\);)m
+240 fnt3 240 296(LoutDia)m 2(g)k 336 fnt1 1150 286(.)m
+240 fnt3 1223 296(I)m 240 fnt1 1314 294(\()m 240 fnt3
+1387 296(B)m 336 fnt1 1528 286(.)m 240 fnt3 1601 296(totalW)m 22(or)k 8(dCount)k
+240 fnt1 3131 294(\);)m 240 fnt3 3322 296(LoutDia)m 2(g)k
+336 fnt1 4232 286(.)m 240 fnt3 4305 296(End)m 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+0 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Page: 3 3
+%%BeginPageSetup
+%%PageResources: font Times-Roman
+%%+ font Times-Bold
+%%+ font Times-Italic
+/pgsave save def
+%%IncludeResource: font Times-Roman
+/Times-Romanfnt1 vec2 /Times-Roman LoutRecode
+/fnt1 { /Times-Romanfnt1 LoutFont } def
+%%IncludeResource: font Times-Bold
+/Times-Boldfnt2 vec2 /Times-Bold LoutRecode
+/fnt2 { /Times-Boldfnt2 LoutFont } def
+%%IncludeResource: font Times-Italic
+/Times-Italicfnt3 vec2 /Times-Italic LoutRecode
+/fnt3 { /Times-Italicfnt3 LoutFont } def
+0.0500 dup scale 10 setlinewidth
+%%EndPageSetup
+gsave
+0 0 translate
+240 fnt1 0.0 0.0 0.0 LoutSetRGBColor LoutTextureSolid 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutPageSet
+grestore
+gsave
+0 0 translate
+1.0 1.0 1.0 LoutSetRGBColor 11900 16840 0 16840 240 288 60 LoutGraphic
+gsave
+LoutBox gsave 1.0 1.0 1.0 LoutSetRGBColor  fill grestore 0 cm setlinewidth stroke
+grestore
+gsave
+0 16840 translate
+0.0000 rotate
+0.0 0.0 0.0 LoutSetRGBColor
+5770 -1579(-)m 5898(3)s 6062(-)s 9066 13416 0 13309 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+240 fnt2 120 13254(END)m
+240 fnt1 619 13255(;)m 240 fnt3 120 12969(LoutDia)m 2(g)k
+336 fnt1 1030 12959(.)m 240 fnt3 1103 12969(Chec)m 4(kErr)k 10(orBloc)k 4(ks)k
+240 fnt2 0 12678(END)m 240 fnt3 559 12681(Run)m 240 fnt1
+939 12679(;)m 240 fnt2 0 12102(PR)m 7(OCEDURE)k 240 fnt3
+1564 12105(Main)m 240 fnt1 2063 12103(;)m 240 fnt2 120 11814(V)m 32(AR)k
+240 fnt3 666 11817(runNum)m 240 fnt1 1448 11815(:)m 240 fnt3
+1554 11817(INTEGER)m 240 fnt1 2532 11815(;)m 240 fnt2 0 11526(BEGIN)m
+240 fnt1 120 11239(\(*)m 363(the)s 711(C')s 13(s)k
+1081(catalogue)s 2053(of)s 2324(translated)s 3310(messages)s 4264(\(catopen\))s
+5215(is)s 5425(not)s 5791(used:)s 300 10951(lout.lib')m 13(s)k
+1194(locale)s 1820(directory)s 2736(is)s 2946(empty)s 3598(*\))s
+240 fnt2 120 10662(IF)m 240 fnt1 413 10663(~)m 240 fnt3
+533 10665(LoutLibc)m 336 fnt1 1393 10655(.)m 240 fnt3 1466 10665(SetMessa)m 2(g)k 2(es)k
+240 fnt1 2679 10663(\(\))m 240 fnt2 2886 10662(THEN)m 240 fnt3
+240 10377(LoutDia)m 2(g)k 336 fnt1 1150 10367(.)m 240 fnt3
+1223 10377(Err)m 10(or)k 240 fnt1 1763 10375(\(1,)m 2069(6,)s
+240 fnt3 2296 10377("unable)m 3101(to)s 3340(initialize)s 4228(locale")s
+240 fnt1 4914 10375(,)m 240 fnt3 5021 10377(LoutDia)m 2(g)k
+336 fnt1 5931 10367(.)m 240 fnt3 6004 10377(warn)m 240 fnt1
+6491 10375(,)m 240 fnt3 360 10089(LoutDia)m 2(g)k 336 fnt1
+1270 10079(.)m 240 fnt3 1343 10089(none)m 240 fnt1 1802 10087(\))m
+240 fnt2 120 9798(END)m 240 fnt1 619 9799(;)m 240 fnt3
+120 9513(runNum)m 240 fnt1 962 9511(:=)m 1216(1;)s 240 fnt2
+120 9222(REPEA)m 22(T)k 240 8934(IF)m 240 fnt3 533 8937(runNum)m
+240 fnt1 1375 8935(>)m 1564(1)s 240 fnt2 1719 8934(THEN)m
+240 fnt3 360 8649(LoutDia)m 2(g)k 336 fnt1 1270 8639(.)m
+240 fnt3 1343 8649(Be)m 9(gin)k 240 fnt1 1886 8647(\(1,)m
+2192(34,)s 240 fnt3 2539 8649("polout)m 3315(-r)s 3552(be)s 9(ginning)k
+4555(run)s 4942(%d:")s 240 fnt1 5442 8647(,)m 240 fnt3
+5549 8649(LoutDia)m 2(g)k 336 fnt1 6459 8639(.)m 240 fnt3
+6532 8649(warn)m 240 fnt1 7019 8647(,)m 240 fnt3 480 8361(LoutDia)m 2(g)k
+336 fnt1 1390 8351(.)m 240 fnt3 1463 8361(none)m 240 fnt1
+1922 8359(\);)m 240 fnt3 360 8073(LoutDia)m 2(g)k 336 fnt1
+1270 8063(.)m 240 fnt3 1343 8073(I)m 240 fnt1 1434 8071(\()m
+240 fnt3 1507 8073(runNum)m 240 fnt1 2289 8071(\);)m 240 fnt3
+2480 8073(LoutDia)m 2(g)k 336 fnt1 3390 8063(.)m 240 fnt3
+3463 8073(End)m 240 fnt2 240 7782(END)m 240 fnt1 739 7783(;)m
+240 fnt3 240 7497(Run)m 240 fnt1 620 7495(\()m 240 fnt3
+693 7497(runNum)m 240 fnt1 1475 7495(\);)m 240 fnt3 240 7209(INC)m
+240 fnt1 644 7207(\()m 240 fnt3 717 7209(runNum)m 240 fnt1
+1499 7207(\))m 240 fnt2 120 6918(UNTIL)m 240 fnt3 933 6921(runNum)m
+240 fnt1 1775 6919(>)m 240 fnt3 1964 6921(C)m 336 fnt1
+2129 6911(.)m 240 fnt3 2202 6921(runs)m 240 fnt1 2623 6919(;)m
+120 6631(\(*)m 363(what)s 888(is)s 1098(still)s 1510(open:)s
+2082(the)s 2430(-e)s 2671(\207le,)s 3083(which)s 3725(lasts)s
+4200(all)s 4493(the)s 4841(runs,)s 5360(and)s 5764(the)s
+300 6343(inde)m 3(x)k 3(es)k 1076(read)s 1545(from)s
+2069(their)s 2566(\207les)s 3015(\(-M\),)s 3572(which)s 4214(last)s
+4605(a)s 4771(run;)s 5202(the)s 5550(C)s 5762(lea)s 4(v)k 3(es)k
+300 6055(them)m 838(to)s 1077(e)s 3(xit)k 1492(*\))s
+240 fnt3 120 5769(LoutIO)m 336 fnt1 806 5759(.)m 240 fnt3
+879 5769(CloseAll)m 240 fnt2 0 5478(END)m 240 fnt3 559 5481(Main)m
+240 fnt1 1058 5479(;)m 240 fnt2 0 4902(BEGIN)m 240 fnt3
+120 4617(Main)m 240 fnt2 0 4326(END)m 240 fnt3 559 4329(polout)m
+336 fnt1 1175 4319(.)m 
+grestore
+0 0 0 0 240 288 60 1417 -15423 LoutGr2
+1 LoutMargSet
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+grestore
+
+pgsave restore
+showpage
+
+%%Trailer
+%%DocumentNeededResources: font Times-Roman
+%%+ font Times-Bold
+%%+ font Times-Italic
+%%DocumentSuppliedResources: procset LoutStartUp
+%%+  procset LoutBasicSetup
+%%+ encoding vec2
+%%Pages: 3
+%%EOF

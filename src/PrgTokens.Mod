@@ -46,6 +46,18 @@ TYPE
     legal*, escape*, escapeLegal*, innerEscape*, endInnerEscape*,
     bracketDelimiter*, endDelimiter*: String;
     endStartLineOnly*, wantTwoEnds*: BOOLEAN;
+    (* polout's own, none of which prg2lout.c has, so that each is
+       FALSE or NIL in PrgTables' tokens and they do as the C does
+       (decision 41). nests: the text that started the token opens a
+       level within it, and its end delimiter closes one, so that it
+       ends only at the end matching its start (Oberon-2's and
+       Haskell's comments). doubledEnd: the end delimiter twice is
+       one of the token's characters, not its end (Ada's "" in a
+       string). stopBefore: the token ends before this, even where its
+       characters are legal (a number before Ada's and Oberon-2's ..).
+       tickAfter: a tick may follow the token (Language.tick) *)
+    nests*, doubledEnd*, tickAfter*: BOOLEAN;
+    stopBefore*: String;
     (* set up by poprg2lout: for each character, legal, escape or inner
        escape, or 0; and whether it is legal after the escape *)
     chtype*, escapeChtype*: ARRAY 256 OF SHORTINT
@@ -59,7 +71,17 @@ TYPE
     setupFile*, langSym*: String;
     noMatch*: INTEGER;
     tokens*: Tokens;
-    keywords*: Strings
+    keywords*: Strings;
+    (* polout's own, as TokenDesc's are. caseless: the keywords are
+       found whatever the case of their letters (Ada). tick: where
+       not NIL, a ' after a token whose tickAfter is set (if it is a
+       keyword, one of tickWords) is this token, an attribute's tick,
+       and not a token that starts with ' (Ada's character literal);
+       and the word after the tick is not a keyword, since it names an
+       attribute (Ada's X'Range) *)
+    caseless*: BOOLEAN;
+    tick*: Token;
+    tickWords*: Strings
   END;
 
 (* lit, a C string as PrgTables writes it: a backslash and three octal

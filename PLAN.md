@@ -4057,7 +4057,7 @@ the reference's); 224 cases in all. `make test` and `make valgrind`
 pass on atla, and `gmake test` on the six BSD hosts, with poc 0.17.0,
 2026-12-05.
 
-### Phase 14.6: Oberon-2 and Ada 2022 in poprg2lout [not begun]
+### Phase 14.6: Oberon-2 and Ada 2022 in poprg2lout [in progress]
 
 Decision 41. Two languages that prg2lout lacks, each with a package
 pair in `data/include`, and nested comments in Oberon-2 and Haskell.
@@ -4140,3 +4140,59 @@ by polout (`make polcase`, `differs`) and checked by hand.
    for both languages, README and NEWS.md's `## Unreleased`.
 6. `make test` and `make valgrind` on atla, `gmake test` on the six
    BSD hosts.
+
+**Done so far** (2026-12-05, poc 0.17.0, on atla):
+
+1. **The scanner.** `PrgTokens.TokenDesc` has four new fields, each
+   FALSE or NIL by default, so the 13 languages but Haskell write what
+   they wrote: `nests` (the token's start string inside it opens a
+   level, its end closes one), `doubledEnd` (the end delimiter
+   doubled stands for itself, Ada's `""`), `tickAfter` (a tick after
+   this token is an attribute's) and `stopBefore` (a token with no
+   end delimiter ends before this string, so that `1..10` is a
+   number, `..` and a number). `LanguageDesc` has `caseless` (keywords
+   are hashed and looked up in lower case, but printed as written),
+   `tick` (the token a tick becomes after a `tickAfter` token) and
+   `tickWords` (keywords a tick may follow, Ada's `all`). A word after
+   an attribute's tick is never a keyword (`X'Range`). poprg2lout
+   reads its languages from `PrgExtra.languages`. `tools/mkprgtables`
+   now exports `PrgTables`' tokens, so `PrgExtra` can use them; the
+   regenerated module differs only by those export marks.
+2. **`PrgExtra`**: Ada's and Oberon-2's languages, and
+   `HaskellCommentToken.nests`. The languages are in prg2lout's
+   alphabetical order, Ada first and Oberon after Nonpareil, so the
+   usage message lists 15.
+   - As in OP2's scanner, inside a nested comment `(*)` opens a level:
+     the opener is looked for before the end.
+   - `PrgTables.AllPrintable` holds `\` twice (before `]` and before
+     `{`), as the C's string does; Ada's character literals, one
+     start string for each printable character, are made from it
+     without the duplicate, which `SetupLanguage` refuses
+     ("starting delimiter appears twice").
+   - A start string holding a backslash must not go through `T.S`,
+     which reads `\ddd` as an octal escape; `PrgExtra.Str` copies it
+     as it is.
+   - An exponent's sign is not part of its number, in Ada and
+     Oberon-2 as in C (`1.0E-3`: number, `-`, number), and is
+     documented so.
+3. **The packages** `ada`, `adaf`, `oberon` and `oberonf`, made from
+   `eiffel` and `eiffelf` (the language's name, the setup symbol, the
+   filter's `-l` and the header, which credits Kingston's file), and
+   their lines in `include/README`. AGENTS.md's rule on `data/`
+   already named them.
+4. **Cases**, made by polout (`differs`) and checked by hand, 7 new,
+   232 in all: `prg2lout-ada` and `prg2lout-oberon` (raw: keywords'
+   case, ticks, `'''`, `Character'('x')`, `""`, based numbers, `..`,
+   `@`, `[ ]`, `<>`, `/=`, both escapes, nested comments with `(*)`),
+   `prg2lout-ada-file` and `prg2lout-oberon-file` (not raw, with `-p`;
+   `(*@` inside a comment opens a level, not an escape),
+   `prg2lout-haskell-nested` (three levels, `{-@` inside, and an
+   escape), `prg-ada-oberon` (both packages in PostScript, in each
+   style; `#` is drawn as not-equal under `symbol`, as C's `!=` is)
+   and `prg-oberon-module` (`src/polout.Mod`, three pages).
+   `prg2lout-haskell`, `prg2lout-usage` and `prg2lout-no-args` are
+   remade by polout and marked `differs`. The PostScript of the two
+   document cases was rendered with gs and looked at.
+5. **Documents**: `docs/user/programs.md`, `differences.md` (the
+   library's four files, the two languages, nested Haskell comments),
+   README.md and NEWS.md.

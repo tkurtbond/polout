@@ -22,6 +22,7 @@ where <options> can be
 
 and <language> (which is compulsory) can be any one of:
 
+    Ada
     Blue
     C
     Eiffel
@@ -29,6 +30,7 @@ and <language> (which is compulsory) can be any one of:
     Java
     JavaScript
     Nonpareil
+    Oberon
     Perl
     Pod
     Python

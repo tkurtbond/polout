@@ -28,6 +28,7 @@ Setup files (containing mainly lists of options settable by the user)
 
    Setup files for program formatting packages (choose any combination):
 
+       ada              Ada (2022) (polout's)
        blue             Blue
        cprint           C and C++
        eiffel           Eiffel
@@ -36,6 +37,7 @@ Setup files (containing mainly lists of options settable by the user)
        javascript       JavaScript
        modula           Modula-2 (quick hack, does not use prg2lout)
        np               Nonpareil
+       oberon           Oberon-2 (polout's)
        pas              Pascal (quick hack, does not use prg2lout)
        perl             Perl + Pod
        pod              Pod
@@ -68,6 +70,7 @@ Source files containing Lout and PostScript source code for the packages
        russian.fd       Russian font definitions file (placeholder file)
        tblf             Tbl table formatting package
 
+       adaf             Ada (2022)
        bluef            Blue
        cprintf          C and C++
        eiffelf          Eiffel
@@ -76,6 +79,7 @@ Source files containing Lout and PostScript source code for the packages
        javascriptf      JavaScript
        modulaf          Modula-2
        npf              Nonpareil
+       oberonf          Oberon-2
        pasf             Pascal
        perlf            Perl
        podf             Pod

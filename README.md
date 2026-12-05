@@ -48,6 +48,12 @@ and the other headings, nested, and its PostScript has them as
 pdfmarks for ps2pdf; a new symbol, `@Bookmark`, makes others.
 [docs/user/bookmarks.md](docs/user/bookmarks.md) says how.
 
+Since Phase 14.6 polout formats Ada (2022) and Oberon-2 programs,
+with the packages `ada` and `oberon` and poprg2lout's `-lAda` and
+`-lOberon`, as it formats the other languages, and Haskell's block
+comments nest. [docs/user/programs.md](docs/user/programs.md) says
+how.
+
 ## Why
 
 - A Lout with bounds-checked arrays and a garbage collector. The C

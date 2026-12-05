@@ -13,8 +13,16 @@ difference not listed here is a bug (PLAN.md, decision 2).
   `tclf`) run their filter as `"poprg2lout -r -l<Language>"` where
   upstream's run `"prg2lout -r -l<Language>"`. These 26 command
   words and dsf's heading bookmarks (below) are the only differences
-  between polout's library sources (`data/`) and upstream's. Test: the cases `prg-languages` and
-  `prg-options`.
+  between polout's library sources (`data/`) and upstream's, but for
+  the packages polout adds (below). Test: the cases `prg-languages`
+  and `prg-options`.
+
+- **Ada and Oberon-2 packages** (PLAN.md, decision 41). `include`
+  has four files upstream's lacks: the setup files `ada` and
+  `oberon` and their packages `adaf` and `oberonf`, made from
+  Eiffel's, giving `@Ada` and `@Oberon`; `include/README` lists them.
+  See "poprg2lout" below and [programs.md](programs.md). Tests:
+  `prg-ada-oberon`, `prg-oberon-module`.
 
 - **dsf gives every heading a PDF bookmark** (PLAN.md, decision 39).
   `@LargeScaleStructure` in `dsf` has `@HeadingBookmark`, and each
@@ -526,3 +534,15 @@ difference not listed here is a bug (PLAN.md, decision 2).
   it, its string and command being swapped; poprg2lout prints it as
   eq's `dbar`, which needs the eq package as RSL's `always` and `|-`
   do. Test: `prg2lout-rsl-isin`.
+- **Ada and Oberon-2** (PLAN.md, decision 41). poprg2lout takes
+  `-lAda` and `-lOberon` (or `-lOberon-2`), which prg2lout lacks, and
+  its usage message lists them. Ada's reserved words are keywords in
+  any case, a tick after a name begins an attribute, `""` stands for
+  `"` in strings, and numbers may be based; Oberon-2's comments nest.
+  [programs.md](programs.md) says what each knows. Tests:
+  `prg2lout-ada`, `prg2lout-oberon`, `prg2lout-usage`,
+  `prg2lout-no-args`.
+- **Haskell's block comments nest** (PLAN.md, decision 41), as the
+  Haskell 2010 Report has them: prg2lout ends `{- a {- b -} c -}` at
+  the first `-}`, printing `c -}` as code; poprg2lout takes it all as
+  one comment. Test: `prg2lout-haskell`.

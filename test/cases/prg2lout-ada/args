@@ -1,0 +1,1 @@
+-r -lAda -i in.adb -o out.lt

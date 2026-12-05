@@ -40,7 +40,7 @@ MODULE poprg2lout;
    GNU General Public License for more details (COPYING). *)
 
 IMPORT Platform, LoutIO, LoutLibc, LS := LoutStrings, T := PrgTokens,
-  Tables := PrgTables;
+  Tables := PrgTables, Extra := PrgExtra;
 
 CONST
   version = "poprg2lout Version 0.1.0 (prg2lout 2.5)";
@@ -96,6 +96,10 @@ VAR
   trie, startLineTrie: Trie;
   hashTable: ARRAY maxSym OF String;
   hashTableCount: INTEGER;
+
+  (* the tick rule (PrgTokens.LanguageDesc.tick): whether a tick may
+     follow the last token, and whether the last token was a tick *)
+  lastTickable, attribute: BOOLEAN;
 
   msg: LS.Buffer;              (* the message being built *)
 
@@ -289,6 +293,45 @@ BEGIN
   RETURN FALSE
 END HashRetrieve;
 
+(* Lower(s): s with A to Z made a to z, for a language whose keywords
+   are caseless *)
+PROCEDURE Lower(s: ARRAY OF CHAR): String;
+  VAR r: String; i, n: LONGINT;
+BEGIN
+  n := LS.Length(s);
+  NEW(r, n + 1);
+  FOR i := 0 TO n - 1 DO
+    IF (s[i] >= "A") & (s[i] <= "Z") THEN r[i] := CHR(ORD(s[i]) + 32)
+    ELSE r[i] := s[i]
+    END
+  END;
+  r[n] := 0X;
+  RETURN r
+END Lower;
+
+(* IsKeyword(word): whether word is one of the language's keywords *)
+PROCEDURE IsKeyword(word: ARRAY OF CHAR): BOOLEAN;
+  VAR w: String;
+BEGIN
+  IF saveLanguage.caseless THEN w := Lower(word); RETURN HashRetrieve(w^)
+  ELSE RETURN HashRetrieve(word)
+  END
+END IsKeyword;
+
+(* IsTickWord(word): whether word is one of the keywords after which
+   the language has a tick *)
+PROCEDURE IsTickWord(word: ARRAY OF CHAR): BOOLEAN;
+  VAR i: LONGINT; w: String;
+BEGIN
+  IF saveLanguage.caseless THEN w := Lower(word)
+  ELSE NEW(w, LS.Length(word) + 1); COPY(word, w^)
+  END;
+  FOR i := 0 TO T.Count(saveLanguage.tickWords) - 1 DO
+    IF saveLanguage.tickWords[i]^ = w^ THEN RETURN TRUE END
+  END;
+  RETURN FALSE
+END IsTickWord;
+
 (* The back end. A token is emitted by StartEmit, then Emit for each
    character, then EndEmit; white space between tokens goes straight to
    EmitRaw. A quoted token is saved until its end, since it may be a
@@ -411,7 +454,7 @@ END StartEmit;
    endDelim. A saved token is written now, with its keyword's command if
    it is one, and its characters quoted as Lout needs *)
 PROCEDURE EndEmit(tok: T.Token; endDelim: ARRAY OF CHAR);
-  VAR com: String; i: LONGINT; quoted: BOOLEAN; c: CHAR;
+  VAR com: String; i: LONGINT; quoted, keyword: BOOLEAN; c: CHAR;
 
   PROCEDURE AtStartLine(i: LONGINT): BOOLEAN;
   BEGIN
@@ -419,13 +462,17 @@ PROCEDURE EndEmit(tok: T.Token; endDelim: ARRAY OF CHAR);
   END AtStartLine;
 
 BEGIN
+  keyword := FALSE;
   CASE tok.printStyle OF
   | T.wholeQuoted, T.nodelimsQuoted:
     IF tok.printStyle = T.wholeQuoted THEN
       i := 0;
       WHILE endDelim[i] # 0X DO Emit(tok, endDelim[i]); INC(i) END
     END;
-    IF (tok.alternateCommand[0] # 0X) & HashRetrieve(save.s^) THEN
+    (* a word after a tick names an attribute, and is no keyword *)
+    keyword := (tok.alternateCommand[0] # 0X) & ~attribute
+      & IsKeyword(save.s^);
+    IF keyword THEN
       com := tok.alternateCommand
     ELSE com := tok.command
     END;
@@ -479,7 +526,9 @@ BEGIN
     Put("}")
   | T.commandOnly:
   END;
-  IF tok.followingCommand # NIL THEN PutS(tok.followingCommand^) END
+  IF tok.followingCommand # NIL THEN PutS(tok.followingCommand^) END;
+  lastTickable := tok.tickAfter & (~keyword OR IsTickWord(save.s^));
+  attribute := tok = saveLanguage.tick
 END EndEmit;
 
 (* Emit(tok, ch): one character of token tok *)
@@ -567,6 +616,10 @@ BEGIN
   res.endDelimiter := t.ends2[j];
   res.endStartLineOnly := t.endStartLineOnly;
   res.wantTwoEnds := t.wantTwoEnds;
+  res.nests := t.nests;
+  res.doubledEnd := t.doubledEnd;
+  res.tickAfter := t.tickAfter;
+  res.stopBefore := t.stopBefore;
   RETURN res
 END ExpandToken;
 
@@ -631,7 +684,11 @@ BEGIN
     ELSE SetupOneToken(t)
     END
   END;
-  FOR j := 0 TO T.Count(lang.keywords) - 1 DO HashInsert(lang.keywords[j]) END
+  FOR j := 0 TO T.Count(lang.keywords) - 1 DO
+    IF lang.caseless THEN HashInsert(Lower(lang.keywords[j]^))
+    ELSE HashInsert(lang.keywords[j])
+    END
+  END
 END SetupLanguage;
 
 (* Printable(ch): whether ch is one of AllPrintable *)
@@ -699,11 +756,20 @@ END CharOrOctal;
 (* Process(lang, outer, outerEnd): the tokens of the input, up to its
    end, or, within token outer, up to outerEnd outside any token *)
 PROCEDURE Process(lang: T.Language; outer: T.Token; outerEnd: String);
-  VAR tok: T.Token; len, i: LONGINT; state, depth, count, k: INTEGER;
-    currEnd, currBracket: String; c: CHAR;
+  VAR tok: T.Token; len, i: LONGINT; state, depth, count, k, nest: INTEGER;
+    currEnd, currBracket, currOpen, currDouble: String; c: CHAR;
+
+  (* EmitN(n): the next n characters of the input, as tok's *)
+  PROCEDURE EmitN(n: LONGINT);
+    VAR i: LONGINT;
+  BEGIN
+    FOR i := 1 TO n DO Emit(tok, line[linePos]); NextChar END
+  END EmitN;
+
 BEGIN
-  tok := NIL; depth := 0; count := 0;
+  tok := NIL; depth := 0; count := 0; nest := 0;
   currEnd := T.S(""); currBracket := currEnd;
+  currOpen := NIL; currDouble := NIL;
   state := start;
   WHILE (line[linePos] # 0X) & (state # stop) DO
     c := line[linePos];
@@ -715,8 +781,22 @@ BEGIN
         FOR i := 1 TO len DO NextChar END;
         state := stop
       ELSE
-        tok := TokenStartingHere(len);
+        IF (c = "'") & (lang.tick # NIL) & lastTickable THEN
+          (* an attribute's tick, not a character literal *)
+          tok := lang.tick; len := 1
+        ELSE tok := TokenStartingHere(len)
+        END;
         IF tok # NIL THEN
+          IF tok.nests THEN
+            (* the text that started it opens each level within it *)
+            NEW(currOpen, len + 1);
+            FOR i := 0 TO len - 1 DO currOpen[i] := line[linePos+i] END;
+            currOpen[len] := 0X;
+            nest := 0
+          END;
+          IF tok.doubledEnd THEN
+            currDouble := Concat(tok.endDelimiter, tok.endDelimiter)
+          END;
           StartEmit(lang, tok, len);
           FOR i := 1 TO len DO NextChar END;
           IF tok.printStyle = T.nodelimsInner THEN
@@ -730,8 +810,10 @@ BEGIN
             state := inToken
           END
         ELSIF IsWhite(c) THEN EmitRaw(c); NextChar
-        ELSIF lang.noMatch = T.noMatchPrint THEN EmitProtected(c); NextChar
+        ELSIF lang.noMatch = T.noMatchPrint THEN
+          EmitProtected(c); NextChar; lastTickable := FALSE
         ELSE
+          lastTickable := FALSE;
           Header;
           IF Printable(c) THEN
             Append(": skipping unexpected "); LS.Char(msg, c);
@@ -745,7 +827,13 @@ BEGIN
       END
 
     | inToken:  (* within tok *)
-      IF (currEnd[0] # 0X) & (~tok.endStartLineOnly OR (linePos = 1))
+      IF tok.doubledEnd & (depth = 1) & InputMatches(currDouble^) THEN
+        (* its end delimiter twice is one of its characters *)
+        EmitN(LS.Length(currDouble^))
+      ELSIF tok.nests & (nest > 0) & InputMatches(currEnd^) THEN
+        (* the end of a level within it *)
+        EmitN(LS.Length(currEnd^)); DEC(nest)
+      ELSIF (currEnd[0] # 0X) & (~tok.endStartLineOnly OR (linePos = 1))
           & InputMatches(currEnd^) THEN
         DEC(depth);
         IF depth > 0 THEN
@@ -766,6 +854,13 @@ BEGIN
             END
           END
         END
+      ELSIF tok.nests & InputMatches(currOpen^) THEN
+        (* a level within it *)
+        EmitN(LS.Length(currOpen^)); INC(nest)
+      ELSIF (tok.stopBefore # NIL) & (currEnd[0] = 0X)
+          & InputMatches(tok.stopBefore^) THEN
+        EndEmit(tok, "");
+        state := start
       ELSE
         IF (currBracket[0] # 0X) & InputMatches(currBracket^) THEN
           INC(depth)
@@ -891,8 +986,8 @@ BEGIN
   L("    -u           print this usage message and exit");
   L("");
   L("and <language> (which is compulsory) can be any one of:"); L("");
-  FOR i := 0 TO LEN(Tables.languages) - 1 DO
-    LoutIO.String(f, "    "); L(Tables.languages[i].names[0]^)
+  FOR i := 0 TO LEN(Extra.languages) - 1 DO
+    LoutIO.String(f, "    "); L(Extra.languages[i].names[0]^)
   END;
   L("");
   L("The values of all formatting options not given are");
@@ -1057,11 +1152,11 @@ BEGIN
         IF language # NIL THEN Fail("-l seen twice") END;
         GetArg(language, "usage: -l<language>", FALSE);
         i := 0;
-        WHILE (lang = NIL) & (i < LEN(Tables.languages)) DO
+        WHILE (lang = NIL) & (i < LEN(Extra.languages)) DO
           j := 0;
-          WHILE (lang = NIL) & (j < T.Count(Tables.languages[i].names)) DO
-            IF Tables.languages[i].names[j]^ = language^ THEN
-              lang := Tables.languages[i]
+          WHILE (lang = NIL) & (j < T.Count(Extra.languages[i].names)) DO
+            IF Extra.languages[i].names[j]^ = language^ THEN
+              lang := Extra.languages[i]
             END;
             INC(j)
           END;

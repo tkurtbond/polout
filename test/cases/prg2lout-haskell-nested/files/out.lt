@@ -1,0 +1,3 @@
+@PC{"" one "{-" two "{-" three "-}" two "-}" one ""} @PI{x} @PO{=} @PN{1}
+@PC{"" outer "{-@" not an escape here "-}" still outer ""} @PI{y} @PO{=} @PN{2}
+ @I { an escape }  @PI{z} @PO{=} @PN{3}

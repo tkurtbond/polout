@@ -10,6 +10,12 @@ without one. What is not yet released is under `## Unreleased`.
   sets them in PDF and `make install-manuals` installs them in
   `$(PREFIX)/share/doc/polout`. Each release has them in PDF beside
   the source.
+- **Ada and Oberon-2 programs.** New packages `ada` and `oberon`
+  (`@Ada`, `@Oberon`), and poprg2lout's `-lAda` and `-lOberon`:
+  Ada 2022's reserved words in any case, attributes, based numbers
+  and `""` in strings; Oberon-2's nested comments. Haskell's block
+  comments nest too. See
+  [docs/user/programs.md](docs/user/programs.md).
 
 ## 0.1.0 (2026-12-05)
 
