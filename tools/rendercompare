@@ -5,7 +5,8 @@
 # the reference's PostScript of the same source draws. Runs the
 # reference (REFDIR/lout ARGS, PostScript) and polout (BINDIR/polout
 # -PDF ARGS), each in its own copy of DIR ("@DOC@" at its start stands
-# for upstream's doc/, as in tools/compare), so that cross references
+# for upstream's doc/, manuals/ unless $LOUTDOC says otherwise, as in
+# tools/compare), so that cross references
 # settle as ARGS's -r says; renders both with ghostscript at RES dots
 # an inch (72 by default) in grey; and compares them page by page with
 # ImageMagick, counting the pixels that differ by more than FUZZ (25%
@@ -31,7 +32,7 @@ shift 4
 # absolute, since the runs are made in the copies
 refdir=$(cd "$refdir" && pwd) || exit 2
 bindir=$(cd "$bindir" && pwd) || exit 2
-doc=${LOUTDOC:-/usr/local/sw/src/doctools/lout-2023_06_19/doc}
+doc=${LOUTDOC:-$(cd "$(dirname "$0")/.." && pwd)/manuals}
 res=${RES:-72}
 fuzz=${FUZZ:-25%}
 limit=${LIMIT:-30}

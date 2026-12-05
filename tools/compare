@@ -15,9 +15,10 @@
 # last is compared too (runcase's run<i>/). A run whose args hold -PDF or -Z makes PDF,
 # which polout compresses (decision 8), so its reference is the one
 # built with compression, in REFZDIR. "@DOC@" at the start of <dir>
-# stands for upstream's doc/ directory ($LOUTDOC, by default the source
-# tree's), whose manuals are pristine: the installed lout.doc holds the
-# leftovers of runs (lout.li, .ld files, outfile.ps).
+# stands for upstream's doc/ directory ($LOUTDOC, by default manuals/,
+# the copy of it beside tools/ (decision 40), pristine as the source
+# tree's is: the installed lout.doc holds the leftovers of runs
+# (lout.li, .ld files, outfile.ps).
 #
 # Leaves in OUTDIR/<name> the two runs (ref/, polout/) and, if they
 # differ, <name>.diff, compared as text even where the output holds
@@ -37,7 +38,7 @@ refzdir=$2
 bindir=$3
 outdir=$4
 corpus=${5:-test/corpus.txt}
-doc=${LOUTDOC:-/usr/local/sw/src/doctools/lout-2023_06_19/doc}
+doc=${LOUTDOC:-$here/../manuals}
 [ -f "$corpus" ] || { echo "compare: no corpus $corpus" >&2; exit 2; }
 mkdir -p "$outdir" || exit 2
 

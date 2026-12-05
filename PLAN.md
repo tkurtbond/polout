@@ -477,6 +477,21 @@ record the answer here with its date.
     and their cases are made by polout (`differs`). The other
     choices: `@Graphic` pdfmarks from dsf alone (no counts of
     children, titles not flattened); PDF only.
+40. **Lout's manuals in polout** (decided 2026-12-05, the user's
+    choices). Upstream's `doc/` (the design paper, the expert's and
+    user's guides, the slides), whose `README` lets them be copied
+    and modified freely if Kingston's authorship is acknowledged, is
+    copied unchanged into `manuals/`, without its three prebuilt
+    `outfile.ps`. `make manuals` sets them in PDF with polout, in
+    copies, with the runs their READMEs ask for (the expert's guide
+    5, as in the corpus); `make install-manuals` installs the PDFs in
+    `$(PREFIX)/share/doc/polout`, apart from `make install`, which
+    stays as fast as it was (the user's choice, as recommended). A
+    release attaches the four PDFs beside the tarball, their sums in
+    the signed `SHA256SUMS` (the user's choice, over sources and a
+    target alone, and over PDFs alone without the sources). The
+    corpus and `tools/rendercompare` read `manuals/`. The other
+    choices: the manuals' PDFs built by `make install` every time.
 
 ## Design
 
@@ -690,8 +705,8 @@ and listed here and in AGENTS.md. Bad input never halts.
 - **`make compare`** runs on atla only, where the reference is. It
   runs polout and the reference side by side over a corpus too large
   to commit as expected files:
-  - the four manuals, from upstream's source tree's `doc/`, which is
-    pristine (the installed `lout.doc` holds the leftovers of runs:
+  - the four manuals, from upstream's source tree's `doc/` (since
+    decision 40 its copy, `manuals/`), which is pristine (the installed `lout.doc` holds the leftovers of runs:
     `lout.li`, `.ld` files, `outfile.ps`, PDFs);
   - each of them through PostScript, `-p` and `-PDF`; not `-EPS`,
     which is for one page;

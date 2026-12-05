@@ -29,10 +29,18 @@
 # A release (AGENTS.md, "Making a release"): `make set-version NEW=x.y.z`
 # writes the version into both programs; `make dist` writes
 # $(BUILD)/dist/polout-<version>.tar.gz, HEAD's tracked files with
-# COMMIT, and SHA256SUMS, its sum; `make distcheck` makes it, then
+# COMMIT, the four manuals in PDF (make manuals), and SHA256SUMS, their
+# sums; `make distcheck` makes it, then
 # builds, tests, installs and uninstalls it unpacked; `make dist-sign`
 # signs SHA256SUMS with gpg (GPG_KEY names a key other than the
 # default) as SHA256SUMS.asc.
+#
+# `make manuals` sets lout's four manuals, manuals/ (upstream's doc/,
+# decision 40), in PDF with build/bin's polout: $(BUILD)/manuals/
+# lout-<name>.pdf, each with the runs its README asks for, in a copy of
+# its directory, since a run writes beside its input. `make
+# install-manuals` installs them in $(DOCDIR), $(PREFIX)/share/doc/polout,
+# and `make uninstall` removes them; `make install` leaves them out.
 #
 # `make demo` makes docs/demo/demo.pdf, a demonstration of -8, OpenType
 # fonts and PDF, with build/bin's polout (docs/demo/mkdemo), when it is
@@ -70,6 +78,7 @@ PREFIX ?= $(HOME)/.local
 POCLIBDIR ?= $(HOME)/.local/lib/poc
 BINDIR ?= $(PREFIX)/bin
 LIBDIR ?= $(PREFIX)/lib/polout
+DOCDIR ?= $(PREFIX)/share/doc/polout
 BUILD := build
 REFERENCE ?= /usr/local/sw/versions/lout/3.41/bin
 REFERENCEZ ?= /usr/local/sw/versions/lout/3.41-zlib/bin
@@ -101,7 +110,7 @@ DATA := $(shell find data -type f)
 LIBPARTS := include data font maps hyph
 
 .PHONY: all lib test valgrind compare case polcase demo install uninstall clean FORCE \
-  set-version dist distcheck dist-sign
+  set-version dist distcheck dist-sign manuals install-manuals
 .NOTPARALLEL:
 .SECONDEXPANSION:
 
@@ -243,6 +252,36 @@ $(DEMO)/demo.pdf: $(BUILD)/bin/polout $(LIB_STAMP) $(DEMO)/demo.lout \
 	@mkdir -p $(BUILD)/tmp
 	TMPDIR=$(CURDIR)/$(BUILD)/tmp $(DEMO)/mkdemo $(BUILD)/bin/polout
 
+# The manuals (decision 40): each run in a copy of its directory, with
+# build/bin first on PATH for the User's Guide's poprg2lout filters, and
+# with the runs each README asks for, the expert's guide 5, as in the
+# corpus, since its 4th run still moves a cross reference. A manual whose
+# runs fail (status other than 0) is not kept; its messages are in
+# $(BUILD)/manuals/lout-<name>.err either way.
+MANUALS := slides design expert user
+MANUAL_RUNS_slides := 2
+MANUAL_RUNS_design := 3
+MANUAL_RUNS_expert := 5
+MANUAL_RUNS_user := 5
+MANUAL_PDFS := $(MANUALS:%=$(BUILD)/manuals/lout-%.pdf)
+
+manuals: $(MANUAL_PDFS)
+
+$(BUILD)/manuals/lout-%.pdf: $(PROGRAMS:%=$(BUILD)/bin/%) $(LIB_STAMP) \
+  $$(shell find manuals/$$* -type f) manuals/README
+	rm -rf $(BUILD)/manuals/$* $@
+	mkdir -p $(BUILD)/manuals
+	cp -R manuals/$* $(BUILD)/manuals/$*
+	cd $(BUILD)/manuals/$* && PATH=$(CURDIR)/$(BUILD)/bin:$$PATH \
+	  polout -PDF -r$(MANUAL_RUNS_$*) all > ../lout-$*.pdf.tmp 2> ../lout-$*.err || \
+	  { cat ../lout-$*.err; rm -f ../lout-$*.pdf.tmp; exit 1; }
+	mv $@.tmp $@
+	rm -rf $(BUILD)/manuals/$*
+
+install-manuals: $(MANUAL_PDFS)
+	install -d $(DESTDIR)$(DOCDIR)
+	install -m 644 $(MANUAL_PDFS) $(DESTDIR)$(DOCDIR)
+
 install: $(PROGRAMS:%=$(BUILD)/install/bin/%)
 	install -d $(DESTDIR)$(BINDIR)
 	for p in $(PROGRAMS); do \
@@ -258,8 +297,11 @@ uninstall:
 	for p in $(PROGRAMS); do rm -f $(DESTDIR)$(BINDIR)/$$p; done
 	cd data && for f in $(DATA:data/%=%); do rm -f $(DESTDIR)$(LIBDIR)/$$f; done
 	rm -f $(DESTDIR)$(LIBDIR)/data/*.li $(DESTDIR)$(LIBDIR)/hyph/*.lp
+	rm -f $(MANUALS:%=$(DESTDIR)$(DOCDIR)/lout-%.pdf)
 	-rmdir $(LIBPARTS:%=$(DESTDIR)$(LIBDIR)/%) $(DESTDIR)$(LIBDIR)/locale \
-	  $(DESTDIR)$(LIBDIR) $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(BINDIR) $(DESTDIR)$(PREFIX)
+	  $(DESTDIR)$(LIBDIR) $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(BINDIR) \
+	  $(DESTDIR)$(DOCDIR) $(DESTDIR)$(PREFIX)/share/doc $(DESTDIR)$(PREFIX)/share \
+	  $(DESTDIR)$(PREFIX)
 
 clean:
 	rm -rf $(BUILD)
@@ -267,8 +309,9 @@ clean:
 # A release (AGENTS.md, "Making a release"). The version is polout's,
 # in LoutCommand.Version; poprg2lout's must be the same, and make dist
 # refuses it if not. A release's tarball is made from HEAD, never the
-# working tree, so that it is what the tag names; SHA256SUMS holds its
-# sum, and make dist-sign signs that.
+# working tree, so that it is what the tag names; the manuals' PDFs are
+# made from the working tree, which dist has found the same as HEAD;
+# SHA256SUMS holds the sums of all five, and make dist-sign signs that.
 VERSION := $(shell sed -n 's/^ *Version\* *= *"polout Version \([^ ]*\) .*/\1/p' src/LoutCommand.Mod)
 PRG_VERSION := $(shell sed -n 's/^ *version *= *"poprg2lout Version \([^ ]*\) .*/\1/p' src/poprg2lout.Mod)
 DIST_NAME := polout-$(VERSION)
@@ -309,19 +352,24 @@ dist:
 	git -c tar.umask=022 archive --prefix=$(DIST_NAME)/ \
 	  --add-virtual-file=$(DIST_NAME)/COMMIT:"$$(git rev-parse HEAD)" HEAD \
 	  | gzip -9n > $(DIST_TARBALL)
-	cd $(DIST_DIR) && $(SHA256) $(DIST_NAME).tar.gz > SHA256SUMS
+	$(MAKE) --no-print-directory manuals
+	cp $(MANUAL_PDFS) $(DIST_DIR)
+	cd $(DIST_DIR) && $(SHA256) $(DIST_NAME).tar.gz $(MANUALS:%=lout-%.pdf) > SHA256SUMS
 	@cat $(DIST_DIR)/SHA256SUMS
 
 # Unpacked in $(DISTCHECK_DIR), the tarball must build and pass make
-# test, install into a staging directory where polout -V says the
-# version, and uninstall from it leaving nothing.
+# test, install, with its manuals, into a staging directory where polout
+# -V says the version, and uninstall from it leaving nothing.
 distcheck: dist
 	rm -rf $(DISTCHECK_DIR)
 	mkdir -p $(DISTCHECK_DIR)/stage
 	gzip -dc $(DIST_TARBALL) | tar -xf - -C $(DISTCHECK_DIR)
 	cd $(DISTCHECK_DIR)/$(DIST_NAME) && $(MAKE) --no-print-directory test
-	cd $(DISTCHECK_DIR)/$(DIST_NAME) && $(MAKE) --no-print-directory install \
+	cd $(DISTCHECK_DIR)/$(DIST_NAME) && $(MAKE) --no-print-directory install install-manuals \
 	  PREFIX=/usr/local DESTDIR=$(CURDIR)/$(DISTCHECK_DIR)/stage >/dev/null
+	for m in $(MANUALS); do \
+	  qpdf --check $(DISTCHECK_DIR)/stage/usr/local/share/doc/polout/lout-$$m.pdf >/dev/null || exit 1; \
+	done
 	$(DISTCHECK_DIR)/stage/usr/local/bin/polout -V 2>&1 | grep 'polout Version $(VERSION) '
 	cd $(DISTCHECK_DIR)/$(DIST_NAME) && $(MAKE) --no-print-directory uninstall \
 	  PREFIX=/usr/local DESTDIR=$(CURDIR)/$(DISTCHECK_DIR)/stage >/dev/null
@@ -329,7 +377,7 @@ distcheck: dist
 	@[ ! -e $(DISTCHECK_DIR)/stage/usr/local ] || \
 	  { echo "distcheck: uninstall left:"; find $(DISTCHECK_DIR)/stage/usr/local; exit 1; }
 	rm -rf $(DISTCHECK_DIR)
-	@echo "distcheck: $(DIST_NAME).tar.gz builds, passes its tests, installs and uninstalls"
+	@echo "distcheck: $(DIST_NAME).tar.gz builds, passes its tests, sets its manuals, installs and uninstalls"
 
 dist-sign:
 	@[ -f $(DIST_DIR)/SHA256SUMS ] || { echo "dist-sign: no $(DIST_DIR)/SHA256SUMS; make dist first"; exit 1; }

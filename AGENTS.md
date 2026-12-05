@@ -244,7 +244,7 @@ they already settled:
 | Upstream source (the C being ported) | `/usr/local/sw/src/doctools/lout-2023_06_19` (tarball, no version control; built in place, so it holds `.o` files and `Log.make*`) |
 | The reference build (atla) | `/usr/local/sw/versions/lout/3.41`: `bin/lout`, `bin/prg2lout`, data in `lout.lib/` (`include`, `data`, `font`, `maps`, `hyph`, `locale`), `lout.man/`, `lout.doc/`. Not on `PATH`; `/usr/bin/lout` is Fedora's, a different build |
 | The compressing reference (atla) | `/usr/local/sw/versions/lout/3.41-zlib/bin`: `lout` and `prg2lout` built with `PDF_COMPRESSION = 1` and linked with the system's `libz.so.1` (zlib-ng-compat), using 3.41's `lout.lib` (PLAN.md, decision 8) |
-| Lout's manuals | `lout.doc/` above: `design/lout-design.pdf` (the design paper), `expert/lout-expert.pdf` (the language), `user/lout-user.pdf` (the packages), `slides/lout-slides.pdf`, each with its Lout source and `outfile.ps`. The installed sources hold the leftovers of runs (`lout.li`, `.ld` files); the corpus uses the upstream tree's pristine `doc/` instead |
+| Lout's manuals | `lout.doc/` above: `design/lout-design.pdf` (the design paper), `expert/lout-expert.pdf` (the language), `user/lout-user.pdf` (the packages), `slides/lout-slides.pdf`, each with its Lout source and `outfile.ps`. The installed sources hold the leftovers of runs (`lout.li`, `.ld` files); the corpus uses `manuals/`, a copy of the upstream tree's pristine `doc/`, instead |
 | poc | `/usr/bin/poc` (0.17.0 on atla, 2026-12-04); `~/Repos/Oberon/Peaseblossom/doc/users-guide.md`, `reference-guide.md` |
 | Oberon-2 report | `~/Reference/Computer/Languages/Oberon/Oberon2.pdf` |
 
@@ -271,6 +271,9 @@ into `build/bin`, with poc finding the other modules from their
 imports. Also `make test`, `make lib` (the build tree's library, for
 the cases), `make clean`, `make install`, `make uninstall`,
 `make polcase NAME=...` (a case's expected files made by polout),
+`make manuals` and `make install-manuals` (lout's four manuals in PDF,
+in `build/manuals`, installed in `$(PREFIX)/share/doc/polout`;
+decision 40),
 needing the reference (`REFERENCE`, `REFERENCEZ`), `make compare` and
 `make case NAME=...`, and `make valgrind` (the unit tests and the
 cases under memcheck, with leaks and open descriptors checked;
@@ -297,6 +300,13 @@ BSDs their base system's.
 26 `"poprg2lout -r -l..."` command words of decision 12 and
 `include/dsf`'s `@HeadingBookmark` of decision 39: never edit it
 otherwise, and never write generated files (`.li`, `.lp`) into it.
+
+`manuals/` is upstream's `doc/` without its three `outfile.ps`
+(decision 40), and must stay so: never edit it, and never run lout or
+polout in it, since a run leaves `lout.li` and `.ld` files beside its
+input. `make manuals` and the corpus run them in copies. Its
+`README` holds Kingston's permission to copy and modify the manuals
+if his authorship is acknowledged.
 
 ## Test
 
@@ -333,8 +343,10 @@ its test.
 
 A release is a signed tag, `vx.y.z`, and a GitHub release with the
 source tarball, `polout-x.y.z.tar.gz` (HEAD's tracked files and
-`COMMIT`), `SHA256SUMS` (its SHA-256 sum) and `SHA256SUMS.asc` (that
-file signed with gpg). The version is in `src/LoutCommand.Mod` and
+`COMMIT`), lout's four manuals set by polout (`lout-slides.pdf`,
+`lout-design.pdf`, `lout-expert.pdf`, `lout-user.pdf`; decision 40),
+`SHA256SUMS` (their SHA-256 sums) and `SHA256SUMS.asc` (that file
+signed with gpg). The version is in `src/LoutCommand.Mod` and
 `src/poprg2lout.Mod`; `NEWS.md` has a section for each release,
 `## x.y.z (yyyy-mm-dd)`, newest first. On the model of ArgParser's and
 Peaseblossom's. To release:
@@ -348,11 +360,13 @@ Peaseblossom's. To release:
    working tree that differs from HEAD, versions that differ between
    the two programs, a `NEWS.md` without the version's section, and a
    tag `vx.y.z` on another commit. Each run writes a new tarball, so
-   sign and publish the one `distcheck` checked.
+   sign and publish the one `distcheck` checked. `make dist` makes the
+   manuals' PDFs too (`make manuals`), and distcheck sets them again
+   from the tarball and checks them with `qpdf`.
 5. Tag, signed, and push the tag: `git tag -s vx.y.z -m "polout
    x.y.z"`, `git tag -v vx.y.z`, `git push origin vx.y.z`.
 6. Publish: `gh release create vx.y.z
-   build/dist/{polout-x.y.z.tar.gz,SHA256SUMS,SHA256SUMS.asc} --title
+   build/dist/{polout-x.y.z.tar.gz,lout-*.pdf,SHA256SUMS,SHA256SUMS.asc} --title
    "polout x.y.z" --notes-file <notes>`, the notes being `NEWS.md`'s
    section and how to build and verify (README.md).
 

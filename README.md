@@ -84,6 +84,8 @@ pounix, Ropes, podatetime and polibz installed for `-OC` in
     make test             # unit and case tests; needs no lout
     make install          # into ~/.local (PREFIX), or
     make install PREFIX=/usr/local DESTDIR=...
+    make manuals          # lout's four manuals in PDF, in build/manuals
+    make install-manuals  # them, into $(PREFIX)/share/doc/polout
     make uninstall
 
 `make install` installs the programs in `$(PREFIX)/bin` and lout's
@@ -97,10 +99,23 @@ check PostScript and PDF output, and `tools/rendercompare` renders
 polout's PDF beside lout's PostScript. A few cases need the version
 of gs named in their `gs` file, and are skipped elsewhere.
 
+## Lout's manuals
+
+`manuals/` holds lout 3.41's four manuals, by Jeffrey H. Kingston,
+unchanged: the design paper (`design`), the Expert's Guide (`expert`,
+the language), the User's Guide (`user`, the packages) and the
+introductory slides (`slides`). Their author owns their copyright and
+lets them be copied and modified freely if his authorship is
+acknowledged ([manuals/README](manuals/README)). `make manuals` sets
+them in PDF with polout; they describe lout, so where they say `lout`
+and `prg2lout`, read `polout` and `poprg2lout`, and polout's own
+additions are in [docs/user](docs/user).
+
 ## Releases
 
-Each release on GitHub has the source, `polout-x.y.z.tar.gz`, its
-SHA-256 sum in `SHA256SUMS`, and `SHA256SUMS.asc`, that file signed
+Each release on GitHub has the source, `polout-x.y.z.tar.gz`, lout's
+four manuals set by polout (`lout-*.pdf`), their SHA-256 sums in
+`SHA256SUMS`, and `SHA256SUMS.asc`, that file signed
 with gpg by T. Kurt Bond's key,
 `2A83 B710 14EF CA1C 8F30  FB40 E4C8 24CF 66BC 045C`. To check a
 download:

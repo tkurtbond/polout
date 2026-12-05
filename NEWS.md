@@ -2,7 +2,14 @@
 
 What changed in each release of polout and poprg2lout, newest first.
 Each section is `## x.y.z (yyyy-mm-dd)`; `make dist` refuses a version
-without one.
+without one. What is not yet released is under `## Unreleased`.
+
+## Unreleased
+
+- **Lout's manuals** are in `manuals/`, unchanged; `make manuals`
+  sets them in PDF and `make install-manuals` installs them in
+  `$(PREFIX)/share/doc/polout`. Each release has them in PDF beside
+  the source.
 
 ## 0.1.0 (2026-12-05)
 

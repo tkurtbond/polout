@@ -2,7 +2,7 @@
 #
 #   <name> <dir> <runs> <args...>
 #
-# @DOC@ is upstream's pristine doc/ directory. The manuals are run as
+# @DOC@ is upstream's pristine doc/ directory, manuals/ (decision 40). The manuals are run as
 # their READMEs say, with lout's own -r, so <runs> is 1. Each back end
 # was checked on 2026-11-23 to give the same output with one run more
 # (the reference, 3.41), but for expert, whose README's -r4 leaves a
