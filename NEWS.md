@@ -1,0 +1,35 @@
+# NEWS
+
+What changed in each release of polout and poprg2lout, newest first.
+Each section is `## x.y.z (yyyy-mm-dd)`; `make dist` refuses a version
+without one.
+
+## 0.1.0 (unreleased)
+
+The first release.
+
+- **The port.** polout and poprg2lout are Basser Lout 3.41 and
+  prg2lout ported to Oberon-2, built with poc. They read lout's
+  packages, fonts, character maps, hyphenation patterns and databases
+  unchanged, and write PostScript, PDF and plain text the same as
+  lout 3.41's, but for the bugs in lout that polout fixes, which
+  [docs/user/differences.md](docs/user/differences.md) lists, each
+  with its test. Lout's four manuals come out the same as lout's in
+  each form, after every run.
+- **PDF does what PostScript does.** Mirrors, links, font widths and
+  descriptors, JPEG and PNG images, textures, and `@Graphic` and EPS
+  drawn by a PostScript interpreter in the PDF back end, so the
+  diagram, graph, figure, pie and table packages and equations draw in
+  PDF. EPS the interpreter can't run goes through `gs` when it is on
+  `PATH`.
+- **OpenType and TrueType fonts** (`.otf`, `.ttf` named by `@Metrics`),
+  with kerning and ligatures, embedded as subsets in PDF and
+  PostScript ([docs/user/fonts.md](docs/user/fonts.md)).
+- **UTF-8 input** with `-8`, and any glyph a font has, through pages
+  polout makes ([docs/user/utf8.md](docs/user/utf8.md)).
+- **PDF bookmarks**: `level @Bookmark title`, and one for every
+  heading of the doc packages, as `/Outlines` in PDF and pdfmarks in
+  PostScript ([docs/user/bookmarks.md](docs/user/bookmarks.md)).
+- `-z` writes PDF uncompressed.
+- `make install` installs into `~/.local` by default (`PREFIX`), with
+  lout's library in `$(PREFIX)/lib/polout`.
