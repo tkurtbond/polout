@@ -322,6 +322,37 @@ A difference from the reference is a bug until the user agrees it is
 deliberate, and then it is listed in `docs/user/differences.md` with
 its test.
 
+## Making a release
+
+A release is a signed tag, `vx.y.z`, and a GitHub release with the
+source tarball, `polout-x.y.z.tar.gz` (HEAD's tracked files and
+`COMMIT`), `SHA256SUMS` (its SHA-256 sum) and `SHA256SUMS.asc` (that
+file signed with gpg). The version is in `src/LoutCommand.Mod` and
+`src/poprg2lout.Mod`; `NEWS.md` has a section for each release,
+`## x.y.z (yyyy-mm-dd)`, newest first. On the model of ArgParser's and
+Peaseblossom's. To release:
+
+1. `make set-version NEW=x.y.z`, and write its section in `NEWS.md`
+   (`git log v<last>..`), with the date it is released.
+2. `make test`, `make valgrind` and `make compare` on atla, and the
+   BSD hosts (below).
+3. Commit ("polout x.y.z") and push.
+4. `make distcheck`, then `make dist-sign`. `make dist` refuses a
+   working tree that differs from HEAD, versions that differ between
+   the two programs, a `NEWS.md` without the version's section, and a
+   tag `vx.y.z` on another commit. Each run writes a new tarball, so
+   sign and publish the one `distcheck` checked.
+5. Tag, signed, and push the tag: `git tag -s vx.y.z -m "polout
+   x.y.z"`, `git tag -v vx.y.z`, `git push origin vx.y.z`.
+6. Publish: `gh release create vx.y.z
+   build/dist/{polout-x.y.z.tar.gz,SHA256SUMS,SHA256SUMS.asc} --title
+   "polout x.y.z" --notes-file <notes>`, the notes being `NEWS.md`'s
+   section and how to build and verify (README.md).
+
+gpg asks for the key's passphrase for the tag and the signature; in a
+terminal, with `GPG_TTY=$(tty)`. `GPG_KEY` names a key other than the
+default for `make dist-sign`.
+
 ## The machines
 
 **atla** (this machine, Fedora 44, x86-64) is the main development and

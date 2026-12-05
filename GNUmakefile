@@ -26,6 +26,14 @@
 # under $(DESTDIR)$(PREFIX) for a package; `make uninstall` removes them.
 # `make clean` removes build/.
 #
+# A release (AGENTS.md, "Making a release"): `make set-version NEW=x.y.z`
+# writes the version into both programs; `make dist` writes
+# $(BUILD)/dist/polout-<version>.tar.gz, HEAD's tracked files with
+# COMMIT, and SHA256SUMS, its sum; `make distcheck` makes it, then
+# builds, tests, installs and uninstalls it unpacked; `make dist-sign`
+# signs SHA256SUMS with gpg (GPG_KEY names a key other than the
+# default) as SHA256SUMS.asc.
+#
 # `make demo` makes docs/demo/demo.pdf, a demonstration of -8, OpenType
 # fonts and PDF, with build/bin's polout (docs/demo/mkdemo), when it is
 # older than polout, the library or the demonstration's sources. It
@@ -92,7 +100,8 @@ CASES := $(wildcard test/cases/*/args)
 DATA := $(shell find data -type f)
 LIBPARTS := include data font maps hyph
 
-.PHONY: all lib test valgrind compare case polcase demo install uninstall clean FORCE
+.PHONY: all lib test valgrind compare case polcase demo install uninstall clean FORCE \
+  set-version dist distcheck dist-sign
 .NOTPARALLEL:
 .SECONDEXPANSION:
 
@@ -254,3 +263,78 @@ uninstall:
 
 clean:
 	rm -rf $(BUILD)
+
+# A release (AGENTS.md, "Making a release"). The version is polout's,
+# in LoutCommand.Version; poprg2lout's must be the same, and make dist
+# refuses it if not. A release's tarball is made from HEAD, never the
+# working tree, so that it is what the tag names; SHA256SUMS holds its
+# sum, and make dist-sign signs that.
+VERSION := $(shell sed -n 's/^ *Version\* *= *"polout Version \([^ ]*\) .*/\1/p' src/LoutCommand.Mod)
+PRG_VERSION := $(shell sed -n 's/^ *version *= *"poprg2lout Version \([^ ]*\) .*/\1/p' src/poprg2lout.Mod)
+DIST_NAME := polout-$(VERSION)
+DIST_DIR := $(BUILD)/dist
+DIST_TARBALL := $(DIST_DIR)/$(DIST_NAME).tar.gz
+DISTCHECK_DIR := $(BUILD)/distcheck
+# GNU coreutils' format, which FreeBSD's sha256sum and NetBSD's cksum -a sha256
+# also check; a release is made on a machine that has sha256sum (atla)
+SHA256 ?= sha256sum
+
+# make set-version NEW=x.y.z: the version both programs say, and the
+# version in the first line of the cases' database indexes written by
+# polout, which a polout of another version would take as not its own
+# and write again (db-index-no-newline, db-index-unknown-symbol)
+set-version:
+	@case '$(NEW)' in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "set-version: give NEW=x.y.z"; exit 1 ;; esac
+	sed -i.bak 's/"polout Version [^ ]* /"polout Version $(NEW) /' src/LoutCommand.Mod
+	sed -i.bak 's/"poprg2lout Version [^ ]* /"poprg2lout Version $(NEW) /' src/poprg2lout.Mod
+	for f in $$(grep -l '^00 polout Version ' test/cases/*/*.li); do \
+	  sed -i.bak '1s/^00 polout Version [^ ]* /00 polout Version $(NEW) /' $$f && rm -f $$f.bak || exit 1; \
+	done
+	rm -f src/LoutCommand.Mod.bak src/poprg2lout.Mod.bak
+	@grep -n 'Version $(NEW) ' src/LoutCommand.Mod src/poprg2lout.Mod test/cases/*/*.li
+
+dist:
+	@git diff --quiet HEAD -- || { echo "dist: the tracked files differ from HEAD; commit first"; exit 1; }
+	@[ -n '$(VERSION)' ] && [ '$(VERSION)' = '$(PRG_VERSION)' ] || \
+	  { echo "dist: polout's version ($(VERSION)) and poprg2lout's ($(PRG_VERSION)) differ"; exit 1; }
+	@git show HEAD:NEWS.md 2>/dev/null | grep -Eq '^## $(subst .,\.,$(VERSION)) \([0-9]{4}-[0-9]{2}-[0-9]{2}\)' || \
+	  { echo "dist: HEAD's NEWS.md has no section \"## $(VERSION) (yyyy-mm-dd)\""; exit 1; }
+	@if t=$$(git rev-parse -q --verify 'refs/tags/v$(VERSION)^{commit}'); then \
+	  [ "$$t" = "$$(git rev-parse HEAD)" ] || { echo "dist: v$(VERSION) is tagged on another commit"; exit 1; }; \
+	fi
+	rm -rf $(DIST_DIR)
+	mkdir -p $(DIST_DIR)
+	@# straight from git, with git's modes and the commit's time, so that
+	@# the same commit gives the same tarball (git 2.40's virtual files)
+	git -c tar.umask=022 archive --prefix=$(DIST_NAME)/ \
+	  --add-virtual-file=$(DIST_NAME)/COMMIT:"$$(git rev-parse HEAD)" HEAD \
+	  | gzip -9n > $(DIST_TARBALL)
+	cd $(DIST_DIR) && $(SHA256) $(DIST_NAME).tar.gz > SHA256SUMS
+	@cat $(DIST_DIR)/SHA256SUMS
+
+# Unpacked in $(DISTCHECK_DIR), the tarball must build and pass make
+# test, install into a staging directory where polout -V says the
+# version, and uninstall from it leaving nothing.
+distcheck: dist
+	rm -rf $(DISTCHECK_DIR)
+	mkdir -p $(DISTCHECK_DIR)/stage
+	gzip -dc $(DIST_TARBALL) | tar -xf - -C $(DISTCHECK_DIR)
+	cd $(DISTCHECK_DIR)/$(DIST_NAME) && $(MAKE) --no-print-directory test
+	cd $(DISTCHECK_DIR)/$(DIST_NAME) && $(MAKE) --no-print-directory install \
+	  PREFIX=/usr/local DESTDIR=$(CURDIR)/$(DISTCHECK_DIR)/stage >/dev/null
+	$(DISTCHECK_DIR)/stage/usr/local/bin/polout -V 2>&1 | grep 'polout Version $(VERSION) '
+	cd $(DISTCHECK_DIR)/$(DIST_NAME) && $(MAKE) --no-print-directory uninstall \
+	  PREFIX=/usr/local DESTDIR=$(CURDIR)/$(DISTCHECK_DIR)/stage >/dev/null
+	@# uninstall removes what it made up to $(PREFIX), not the directories above it
+	@[ ! -e $(DISTCHECK_DIR)/stage/usr/local ] || \
+	  { echo "distcheck: uninstall left:"; find $(DISTCHECK_DIR)/stage/usr/local; exit 1; }
+	rm -rf $(DISTCHECK_DIR)
+	@echo "distcheck: $(DIST_NAME).tar.gz builds, passes its tests, installs and uninstalls"
+
+dist-sign:
+	@[ -f $(DIST_DIR)/SHA256SUMS ] || { echo "dist-sign: no $(DIST_DIR)/SHA256SUMS; make dist first"; exit 1; }
+	cd $(DIST_DIR) && $(SHA256) -c SHA256SUMS
+	rm -f $(DIST_DIR)/SHA256SUMS.asc
+	gpg --armor --detach-sign $(if $(GPG_KEY),--local-user $(GPG_KEY)) \
+	  --output $(DIST_DIR)/SHA256SUMS.asc $(DIST_DIR)/SHA256SUMS
+	gpg --verify $(DIST_DIR)/SHA256SUMS.asc $(DIST_DIR)/SHA256SUMS

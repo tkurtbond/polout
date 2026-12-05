@@ -92,6 +92,23 @@ check PostScript and PDF output, and `tools/rendercompare` renders
 polout's PDF beside lout's PostScript. A few cases need the version
 of gs named in their `gs` file, and are skipped elsewhere.
 
+## Releases
+
+Each release on GitHub has the source, `polout-x.y.z.tar.gz`, its
+SHA-256 sum in `SHA256SUMS`, and `SHA256SUMS.asc`, that file signed
+with gpg by T. Kurt Bond's key,
+`2A83 B710 14EF CA1C 8F30  FB40 E4C8 24CF 66BC 045C`. To check a
+download:
+
+    gpg --verify SHA256SUMS.asc SHA256SUMS
+    sha256sum -c SHA256SUMS      # Linux, FreeBSD
+    cksum -a sha256 -c SHA256SUMS                  # NetBSD (silent if it matches)
+    sha256 -C SHA256SUMS polout-x.y.z.tar.gz       # OpenBSD
+
+The release's tag, `vx.y.z`, is signed with the same key
+(`git tag -v vx.y.z`). [NEWS.md](NEWS.md) says what each release
+changed.
+
 ## Licence
 
 Lout is under the GNU General Public License, version 3 or (at your
