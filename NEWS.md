@@ -4,7 +4,7 @@ What changed in each release of polout and poprg2lout, newest first.
 Each section is `## x.y.z (yyyy-mm-dd)`; `make dist` refuses a version
 without one.
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-05)
 
 The first release.
 
