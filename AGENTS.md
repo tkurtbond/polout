@@ -187,7 +187,7 @@ PDF bookmarks (decision 39, 2026-12-04, the user's choices): a new
 primitive, `level @Bookmark title`, and one edit to dsf, so that
 every heading has a nested bookmark, in PDF as `/Outlines`, in
 PostScript as pdfmarks; 12 cases with headings remade by polout
-(`differs`) and 6 new, 224 in all, upstream bug 83 fixed, passing `make test` on atla;
+(`differs`) and 6 new, 224 in all, upstream bug 83 fixed, passing `make test` on atla and the six BSD hosts (2026-12-05);
 `docs/user/bookmarks.md` is the user's guide.
 Decisions 1–39 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
