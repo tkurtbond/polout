@@ -76,7 +76,7 @@ it. polout keeps the files those runs write in lout's formats.
 
 ## Building
 
-It needs `poc` (0.16.0), GNU make, zlib, and the poc libraries
+It needs `poc` (0.17.0), GNU make, zlib, and the poc libraries
 pounix, Ropes, podatetime and polibz installed for `-OC` in
 `~/.local/lib/poc` (`POCLIBDIR`). Then:
 
