@@ -77,7 +77,7 @@ pounix, Ropes, podatetime and polibz installed for `-OC` in
 
     make                  # build/bin/polout, build/bin/poprg2lout
     make test             # unit and case tests; needs no lout
-    make install          # into ~/.local/polout (PREFIX), or
+    make install          # into ~/.local (PREFIX), or
     make install PREFIX=/usr/local DESTDIR=...
     make uninstall
 

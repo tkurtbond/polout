@@ -22,7 +22,7 @@
 # wrote, and the differences, in $(BUILD)/compare (tools/compare).
 #
 # `make install` puts the programs in $(BINDIR) and the library in
-# $(LIBDIR), under $(PREFIX), ~/.local/polout by default (decision 4), or
+# $(LIBDIR), under $(PREFIX), ~/.local by default (decision 4), or
 # under $(DESTDIR)$(PREFIX) for a package; `make uninstall` removes them.
 # `make clean` removes build/.
 #
@@ -58,7 +58,7 @@
 # install them. It does not follow PREFIX.
 
 POC ?= poc
-PREFIX ?= $(HOME)/.local/polout
+PREFIX ?= $(HOME)/.local
 POCLIBDIR ?= $(HOME)/.local/lib/poc
 BINDIR ?= $(PREFIX)/bin
 LIBDIR ?= $(PREFIX)/lib/polout

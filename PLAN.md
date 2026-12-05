@@ -65,7 +65,9 @@ record the answer here with its date.
    not close it off (the research, "Beyond the port"; "Design" below).
 4. **Names and install** (decided 2026-11-23):
    - The commands are **`polout`** and **`poprg2lout`**, installed in
-     `$(PREFIX)/bin`, with `PREFIX` defaulting to `~/.local/polout`.
+     `$(PREFIX)/bin`, with `PREFIX` defaulting to `~/.local` (until
+     2026-12-04 `~/.local/polout`; changed then at the user's request,
+     so that the programs are in `~/.local/bin`, already on `PATH`).
    - The library is installed in `$(PREFIX)/lib/polout`, laid out as
      upstream's `lout.lib` (`include`, `data`, `font`, `maps`, `hyph`),
      copied into the repository's `data/` and finished by polout's own
