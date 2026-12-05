@@ -85,8 +85,8 @@ text does, their messages differing only by upstream bugs 56 and 57,
 which are fixed; passing on atla and the six BSD hosts.
 Phase 11, PDF, is done (2026-12-03): the PDF back end (z48, z50) and
 compression (`LoutDeflate`, through polibz), with `-z`, polout's own,
-turning compression off for the committed cases (its name may
-change); 10 new cases, 112 in all; the slides, design and expert
+turning compression off for the committed cases (its name settled
+2026-12-04, `-zq` being usage message 1.36); 10 new cases, 112 in all; the slides, design and expert
 manuals in compressed PDF match the compressing reference's after
 each run, and pass `qpdf --check`; upstream bugs 2 and 58 to 66 are
 fixed. `pdf-compressed`, whose bytes are zlib-ng's, is skipped where
@@ -178,6 +178,11 @@ for one page split across pages (the user's choice), new warning
 37.81 where one cannot be.
 216 cases; `make valgrind` clean; passing on atla and the six BSD
 hosts.
+After Phase 14.5 (2026-12-04, the user's choices): `-z` keeps its
+name, and characters after it are usage message 1.36 (the case
+`option-z-extra`; 217 cases, passing `make test` on atla); message
+catalogues are not to be done; modules shared with poroff wait until
+another program needs them.
 Decisions 1–38 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with

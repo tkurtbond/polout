@@ -342,8 +342,9 @@ difference not listed here is a bug (PLAN.md, decision 2).
   polout's. The cases of PDF use it, so their expected results can be
   read and are made with the reference built without compression
   (`tools/runcase` leaves `-z` out for the reference); `pdf-compressed`
-  is compared with the compressing build. The option's name may
-  change. Test: `usage`, and the `pdf-` cases.
+  is compared with the compressing build. Characters after it
+  (`-zq`) are usage message 1.36. Test: `usage`, `option-z-extra`,
+  and the `pdf-` cases.
 - **PDF can be written to a pipe** (PLAN.md, upstream bug 2). lout
   takes the offsets of its objects, the `startxref` number and each
   page stream's length from `ftell`, which fails on a pipe, so

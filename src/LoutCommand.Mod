@@ -468,7 +468,10 @@ BEGIN
           IF a[2] # 0X THEN PlainSizes(a^) END
         END
       | "x": initializeAll := TRUE; allowCrossDb := FALSE
-      | "z": compress := FALSE  (* PLAN.md, Phase 11: readable PDF for tests *)
+      | "z":
+        (* polout's own: readable PDF, for tests (PLAN.md, decision 8) *)
+        IF a[2] # 0X THEN Usage(36, "usage: -z") END;
+        compress := FALSE
       | "8":
         (* polout's own: the input is UTF-8 (PLAN.md, decision 29) *)
         IF a[2] # 0X THEN Usage(35, "usage: -8") END;

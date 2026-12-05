@@ -142,8 +142,10 @@ record the answer here with its date.
      tree as `zlib/`; the reference no longer uses it.)
    - **Committed PDF cases**, which run on every host, need
      uncompressed output. polout gets an option to turn compression
-     off (`-z`, named in Phase 11, 2026-12-03, and not settled; the C
-     turns it off only in debug mode),
+     off (`-z`, named in Phase 11, 2026-12-03, and settled by the
+     user 2026-12-04, characters after it being usage message 1.36,
+     as `-8`'s are 1.35; the C turns compression off only in debug
+     mode),
      and those cases use it, compared with the uncompressed reference.
      The option is a deliberate difference, listed in
      `docs/user/differences.md`.
@@ -2377,7 +2379,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
   they are given to zlib, so the compressed bytes are the
   compressing reference's. `LoutTime.PDFDate` is the creation date.
 - **`-z`**, polout's own, turns compression off (decision 8's
-  option, its name not yet settled): it is in the usage message,
+  option, its name settled 2026-12-04): it is in the usage message,
   listed in `docs/user/differences.md`, and `tools/runcase` drops
   it from the reference's arguments. The committed PDF cases use it
   and are compared with the uncompressed reference, but for
@@ -2548,7 +2550,11 @@ the analysis; in order of dependence:
   pounicode, fonts looked up by Unicode, hyphenation patterns
   converted, plain text written as UTF-8. Latin-1 stays the default
   unless the user decides otherwise.
-- Message catalogues, and modules shared with poroff.
+- Message catalogues, and modules shared with poroff. Neither is to
+  be done for now (the user, 2026-12-04): catalogues not at all, as
+  upstream's translations are of 3.05 and messages stay English
+  (decision 10); the font modules (`OpenType*`) become a shared
+  library only when another program needs them.
 
 ### Phase 14.1: PDF parity, the native part [done 2026-12-04]
 
@@ -3719,7 +3725,7 @@ Findings (2026-12-04, poc 0.17.0):
   hosts, 203 of 203 cases with 6 skipped, as before. Checked
   2026-12-04 with poc 0.17.0.
 
-### Phase 14.5: Any glyph the font has, under `-8`
+### Phase 14.5: Any glyph the font has, under `-8` [done 2026-12-04]
 
 Chosen by the user 2026-12-04, with decisions 35 to 38: decision
 30's second step. Under `-8` a character that its font's `@Mapping`
