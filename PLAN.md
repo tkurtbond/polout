@@ -4057,7 +4057,7 @@ the reference's); 224 cases in all. `make test` and `make valgrind`
 pass on atla, and `gmake test` on the six BSD hosts, with poc 0.17.0,
 2026-12-05.
 
-### Phase 14.6: Oberon-2 and Ada 2022 in poprg2lout [in progress]
+### Phase 14.6: Oberon-2 and Ada 2022 in poprg2lout [done]
 
 Decision 41. Two languages that prg2lout lacks, each with a package
 pair in `data/include`, and nested comments in Oberon-2 and Haskell.
@@ -4141,7 +4141,7 @@ by polout (`make polcase`, `differs`) and checked by hand.
 6. `make test` and `make valgrind` on atla, `gmake test` on the six
    BSD hosts.
 
-**Done so far** (2026-12-05, poc 0.17.0, on atla):
+**Done** (2026-12-05, poc 0.17.0):
 
 1. **The scanner.** `PrgTokens.TokenDesc` has four new fields, each
    FALSE or NIL by default, so the 13 languages but Haskell write what
@@ -4196,3 +4196,8 @@ by polout (`make polcase`, `differs`) and checked by hand.
 5. **Documents**: `docs/user/programs.md`, `differences.md` (the
    library's four files, the two languages, nested Haskell comments),
    README.md and NEWS.md.
+6. **Tests**: `make test` (232 of 232) and `make valgrind` (301
+   logs, none failed) on atla, and `gmake test` on the six BSD hosts
+   (226 of 226, 6 skipped), 2026-12-05, poc 0.17.0.
+
+The phase is done (2026-12-05).

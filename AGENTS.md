@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-12-04: Phases 1 to 13 and 14.1 to 14.5 are done. The research,
+As of 2026-12-05: Phases 1 to 13 and 14.1 to 14.6 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -192,8 +192,12 @@ PostScript as pdfmarks; 12 cases with headings remade by polout
 Lout's manuals (decision 40, 2026-12-05, the user's choices): upstream's
 `doc/` in `manuals/`, set in PDF by `make manuals`, installed by
 `make install-manuals`, and attached to each release.
-Oberon-2 and Ada 2022 in poprg2lout (decision 41, 2026-12-05, the
-user's choices): Phase 14.6, planned in PLAN.md, not begun.
+Phase 14.6, Oberon-2 and Ada 2022 in poprg2lout, is done
+(2026-12-05; decision 41): `-lAda` and `-lOberon` (`PrgExtra`, with
+new scanner fields in `PrgTokens`), the packages `ada` and `oberon`
+(`@Ada`, `@Oberon`), and nested Haskell comments;
+`docs/user/programs.md` is the user's guide. 232 cases; `make
+valgrind` clean; passing on atla and the six BSD hosts.
 Polout bug 3 (2026-12-05): `RotateSize` rounds each operation to
 a double, so that `@Rotate` sizes on i386 are those of hosts with
 SSE; with it, lout's manuals set on cymoril are the same as atla's
