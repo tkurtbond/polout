@@ -610,8 +610,17 @@ PROCEDURE RotateSize*(VAR xcb, xcf, xrb, xrf: INTEGER; y: Node;
                       theta: INTEGER);
   VAR cx, cy: ARRAY 4 OF LONGREAL; x0, y0, maxx, maxy, minx, miny, ang,
     angle, radius: LONGREAL; i: INTEGER;
+
+  (* Each operation, and each of libm's results, rounded to a double, as
+     the C's are on hosts with SSE: on 32-bit x86 the x87 keeps them
+     with more precision, and a corner that is 34 in double came out
+     33.99... there, truncated to 33 (POLOUT-BUGS.md, bug 3) *)
+  PROCEDURE Db(x: LONGREAL): LONGREAL;
+  BEGIN RETURN LoutLibc.Double(x)
+  END Db;
+
 BEGIN
-  ang := theta * 2.0D0 * pi / (N.dg * 360.0D0);
+  ang := Db(Db(Db(theta * 2.0D0) * pi) / Db(N.dg * 360.0D0));
 
   (* y's four corners *)
   cx[0] := N.Fwd(y, N.colm); cy[0] := N.Back(y, N.rowm);
@@ -627,12 +636,12 @@ BEGIN
       (* the C does not ask atan2 for the origin's angle *)
       radius := 0; angle := 0
     ELSE
-      angle := MathL.arctan2(cy[i], cx[i]);
-      radius := MathL.sqrt(cx[i] * cx[i] + cy[i] * cy[i])
+      angle := Db(MathL.arctan2(cy[i], cx[i]));
+      radius := Db(MathL.sqrt(Db(Db(cx[i] * cx[i]) + Db(cy[i] * cy[i]))))
     END;
-    angle := angle + ang;
-    x0 := radius * MathL.cos(angle);
-    y0 := radius * MathL.sin(angle);
+    angle := Db(angle + ang);
+    x0 := Db(radius * Db(MathL.cos(angle)));
+    y0 := Db(radius * Db(MathL.sin(angle)));
     IF x0 > maxx THEN maxx := x0 END; IF x0 < minx THEN minx := x0 END;
     IF y0 > maxy THEN maxy := y0 END; IF y0 < miny THEN miny := y0 END
   END;

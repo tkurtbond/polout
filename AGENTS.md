@@ -194,6 +194,10 @@ Lout's manuals (decision 40, 2026-12-05, the user's choices): upstream's
 `make install-manuals`, and attached to each release.
 Oberon-2 and Ada 2022 in poprg2lout (decision 41, 2026-12-05, the
 user's choices): Phase 14.6, planned in PLAN.md, not begun.
+Polout bug 3 (2026-12-05): `RotateSize` rounds each operation to
+a double, so that `@Rotate` sizes on i386 are those of hosts with
+SSE; with it, lout's manuals set on cymoril are the same as atla's
+(case `rotate-arrows`, 225 cases).
 Decisions 1–41 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with

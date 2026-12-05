@@ -2143,7 +2143,11 @@ State, 2026-11-24 (poc 0.15.0, atla):
   and the centimetres of `PrintLength`. The products with `double`
   constants (`0.1D0 * w`, `0.9D0 * w`) cannot truncate differently,
   since those constants are above their true values. New `REAL`
-  arithmetic must do the same. `make test` passes on atla and the six
+  arithmetic must do the same, and `LONGREAL` arithmetic that is
+  truncated or printed must round each operation to a double
+  (`LoutLibc.Double`): `RotateSize` did not, and gave `@Rotate`
+  sizes a unit apart on i386 (POLOUT-BUGS.md, bug 3, fixed
+  2026-12-05). `make test` passes on atla and the six
   BSD hosts (poc 0.15.0, 2026-11-24).
 - `make test` passes: the unit tests and the 63 cases.
 

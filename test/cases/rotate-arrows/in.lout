@@ -1,0 +1,25 @@
+@SysInclude { doc }
+def @HLine {
+  @BackEnd @Case {
+    PostScript @Yield { { 0 0 moveto xsize 0 lineto stroke } @Graphic {} }
+    PDF @Yield { { 0 0 m __xsize 0 l S } @Graphic {} }
+  }
+}
+def @Arrow right length
+{ @OneCol @OneRow {
+    30d @Rotate {0.12c @Wide @HLine}
+    //
+    length @Wide @HLine
+    //
+    "-30d" @Rotate {0.12c @Wide @HLine}
+} }
+def @DoubleArrow right length
+{ @OneCol @OneRow { & 180d @Rotate @Arrow length |0io @Arrow length } }
+@Doc @Text @Begin
+@LP
+@DoubleArrow 1.8c
+@LP
+@DoubleArrow 3.3c
+@LP
+@Arrow 1.8c
+@End @Text

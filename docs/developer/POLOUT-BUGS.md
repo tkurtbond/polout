@@ -58,3 +58,36 @@ it. Numbers are never reused.
   poppler at 600 dpi.
 - **Case:** `utf8-page-overflow`, `utf8-page-overflow-pdf`,
   `utf8-page-joined`.
+
+## 3. `@Rotate` sizes differ on 32-bit x86 [fixed 2026-12-05]
+
+- **Found:** 2026-12-05, setting lout's manuals with `gmake manuals`
+  on cymoril (OpenBSD 7.9 i386): the design and expert manuals'
+  PDF differed from atla's (and jherek's), a few `@Rotate`d objects
+  a unit apart (design page 38's arrows, expert pages 19 and 46),
+  and the interpreter's coordinates off by a thousandth after them.
+- **What:** an object rotated by `@Rotate` could be a unit smaller
+  on i386 than on hosts with SSE, so that what followed it moved: a
+  30° arrowhead 0.12c wide was given a size of -1 where the
+  C, and polout elsewhere, give -2 (`68 -1 0 -1 ... LoutGr2` for
+  `68 -2 0 -1 ... LoutGr2`), in PostScript and PDF alike.
+- **Cause:** `RotateSize` (`src/LoutConstraints.Mod`, from z34.c's)
+  computes the rotated corners in `LONGREAL`, with libm's `atan2`,
+  `sqrt`, `cos` and `sin`, and truncates them to units. The C does
+  this in `double`. On i386 poc's arithmetic is the x87's, whose
+  registers keep 64 bits of mantissa between operations and in local
+  variables, so a corner that is 34.0 in double was 33.99... there,
+  and truncated to 33. Phase 5 rounded the `REAL` results that are
+  truncated or printed to a float (`LoutLibc.Float`), and Phase 14.2
+  the interpreter's arithmetic; `RotateSize`'s doubles were missed.
+- **Fix:** each operation of `RotateSize`, and each of libm's
+  results, is rounded to a double (`LoutLibc.Double`), as SSE's
+  arithmetic and the C's are. No expected output changed on atla;
+  lout's four manuals set on cymoril are now the same as atla's but
+  for the time the User's Guide prints, and atla's are unchanged.
+  The other `LONGREAL` arithmetic was looked at: `LoutGaps.Degrees`
+  is exact; `OpenType.ThousandthsReal` divides font units by units
+  per em before rounding, which double rounding could change only
+  for a quotient within an ulp of a half or whole, and is left.
+- **Case:** `rotate-arrows` (the design manual's `@DoubleArrow`,
+  made with the reference), which fails on cymoril without the fix.
