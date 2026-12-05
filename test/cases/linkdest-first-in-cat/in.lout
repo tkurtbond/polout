@@ -1,0 +1,11 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP
+{ aa @LinkDest @Null |0i { 1. |2s Beta } }
+@PP
+{ bb @LinkDest @Null & { 2. |2s Delta } }
+@PP
+{ cc @LinkDest @Null |0i Gamma |0i ee @LinkDest @Null }
+@PP
+{ dd @LinkDest @Null / Epsilon / ff @LinkDest @Null }
+@End @Text

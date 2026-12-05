@@ -42,7 +42,7 @@ MODULE LoutPDFWriter;
 IMPORT LoutIO, LoutLibc, LS := LoutStrings, LoutDiag, C := LoutCommand,
   Time := LoutTime, LoutDeflate, Img := LoutPDFImage, Form := LoutPDFForm,
   OT := OpenType, Cff := OpenTypeCff, Subset := OpenTypeSubset,
-  Ch := LoutChars, Utf8;
+  Ch := LoutChars, Utf8, Outline := LoutOutline;
 
 CONST
   Broken = 105;      (* halt: a structure not as an operation needs *)
@@ -227,6 +227,7 @@ VAR
   targets: Target;
   sources: Source;
   hasExported: BOOLEAN;
+  bookmarks: Outline.Outline;  (* @Bookmark's, decision 39 *)
 
   (* the page *)
   pageObj, contents, lengthObj, start: LONGINT;
@@ -1081,6 +1082,58 @@ BEGIN
   targets.named := TRUE
 END LinkDest;
 
+(* @Bookmark, polout's own (decision 39): a bookmark whose
+   destination is the top left of the box, its level and title as
+   LoutOutline takes them; the outline is written at the end *)
+PROCEDURE Bookmark*(level, title: ARRAY OF CHAR; llx, lly, urx, ury: INTEGER);
+  VAR it: Outline.Item;
+BEGIN
+  UserRect(llx, lly, urx, ury);
+  Begin;  (* as LinkDest: the page has its stream *)
+  it := Outline.Add(bookmarks, level, title);
+  it.page := pageObj; it.x := llx; it.y := ury
+END Bookmark;
+
+(* The document's outline, if it has bookmarks: its object, or 0 *)
+PROCEDURE WriteOutline(): LONGINT;
+  VAR root: LONGINT; it: Outline.Item; b: LS.Buffer;
+
+  PROCEDURE Key(key: ARRAY OF CHAR; i: Outline.Item);
+  BEGIN
+    IF i # NIL THEN Lit(key); Ref(i.obj); Lit("|") END
+  END Key;
+
+BEGIN
+  IF bookmarks.root.first = NIL THEN RETURN 0 END;
+  root := New();
+  it := bookmarks.root.first;
+  WHILE it # NIL DO it.obj := New(); it := Outline.Next(it) END;
+  it := bookmarks.root.first;
+  WHILE it # NIL DO
+    WriteObj(it.obj);
+    LS.Clear(b); L(b, "<<|/Title ");
+    Outline.TextString(b, it.title^); L(b, "|/Parent "); Put(b);
+    IF it.parent = bookmarks.root THEN Ref(root) ELSE Ref(it.parent.obj) END;
+    Lit("|");
+    Key("/Prev ", it.prev); Key("/Next ", it.next);
+    Key("/First ", it.first); Key("/Last ", it.last);
+    LS.Clear(b);
+    IF it.children > 0 THEN  (* closed: minus its children *)
+      LS.Append(b, "/Count -"); U(b, it.children); L(b, "|")
+    END;
+    LS.Append(b, "/Dest ["); Put(b); Ref(it.page);
+    LS.Clear(b); LS.Append(b, " /XYZ "); LS.Int(b, it.x); LS.Char(b, " ");
+    LS.Int(b, it.y); L(b, " null ]|>>|endobj|"); Put(b);
+    it := Outline.Next(it)
+  END;
+  WriteObj(root);
+  Lit("<<|/Type /Outlines|");
+  Key("/First ", bookmarks.root.first); Key("/Last ", bookmarks.root.last);
+  LS.Clear(b); LS.Append(b, "/Count "); U(b, bookmarks.root.children);
+  L(b, "|>>|endobj|"); Put(b);
+  RETURN root
+END WriteOutline;
+
 (* url as it is: written as a PDF string, escaped *)
 PROCEDURE LinkURL*(url: ARRAY OF CHAR; llx, lly, urx, ury: INTEGER);
   VAR s: Source; b: LS.Buffer; i: LONGINT;
@@ -1859,6 +1912,7 @@ BEGIN
   hBound := h; vBound := v;
   FOR i := 0 TO 3 DO docInfo[i] := NIL END;
   targets := NIL; sources := NIL; hasExported := FALSE;
+  Outline.Init(bookmarks);
   units[in] := inch; units[cm] := centimetre; units[pt] := point;
   units[em] := ems;
   (* lengths' d, of degrees, is __mul(__loutd, x) in PDF, as it is
@@ -2118,7 +2172,7 @@ END WriteEmbeds;
 (* PDFFile_Cleanup: the links left, the pages, the catalogue, the
    document's information, the cross references and the trailer *)
 PROCEDURE FileCleanup*;
-  VAR s: Source; t: Target; dests, catalog, info, xref: LONGINT;
+  VAR s: Source; t: Target; dests, catalog, info, xref, outline: LONGINT;
     b: LS.Buffer;
 BEGIN
   s := sources;
@@ -2154,9 +2208,14 @@ BEGIN
     Lit(">>|endobj|")
   END;
 
+  outline := WriteOutline();
+
   catalog := WriteNewObj();
   Lit("<<|/Type /Catalog|/Pages "); Ref(pagesRoot); Lit("|");
   IF hasExported THEN Lit("/Dests "); Ref(dests); Lit("|") END;
+  IF outline # 0 THEN
+    Lit("/Outlines "); Ref(outline); Lit("|/PageMode /UseOutlines|")
+  END;
   IF version > 2 THEN
     (* an image needs a later PDF than the header's, written first *)
     LS.Clear(b); LS.Append(b, "/Version /1."); U(b, version); L(b, "|"); Put(b)

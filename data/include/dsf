@@ -5355,11 +5355,23 @@ def @DocumentSetup
 	    }
 	}
 
+	# polout's own (decision 39): this heading's PDF bookmark
+	def @HeadingBookmark
+	{
+	    { type @Case { VeryMajor @Yield -1 else @Yield contentsindent } }
+	    @Bookmark { initiallanguage @Language { type @Case {
+		VeryMajor @Yield { bypassnumber @ColonSep title }
+		else @Yield { @LongNum title }
+	    } } }
+	}
+
 	def @MinorTitle right x
 	{
 	  newpage @Case {
-	    { No no } @Yield @Protect {@LongNum headingformat title}
-	    { Yes yes } @Yield { @Null @NP @LongNum headingformat title }
+	    { No no } @Yield @Protect
+		{@HeadingBookmark |0i @LongNum headingformat title}
+	    { Yes yes } @Yield { @Null @NP
+		{@HeadingBookmark |0i @LongNum headingformat title} }
 	  }
 	}
 
@@ -5380,7 +5392,7 @@ def @DocumentSetup
 		    sendheader {
 		    //aboveheadinggap
 		    headingfont @Font
-		    headingbreak @Break { @LongNum headingformat title }
+		    headingbreak @Break { @HeadingBookmark |0i @LongNum headingformat title }
 		    // @Run @StartIfMajor
 		    // @PageMark tag
 		    @DP headingtext
@@ -5390,7 +5402,7 @@ def @DocumentSetup
 		{ VeryMajor } @Yield { sendheader {
 		    //aboveheadinggap
 		    headingfont @Font
-		    headingbreak @Break { bypassnumber headingformat title }
+		    headingbreak @Break { @HeadingBookmark |0i bypassnumber headingformat title }
 		    // @Run @StartIfMajor
 		    // @PageMark tag
 		    @DP headingtext

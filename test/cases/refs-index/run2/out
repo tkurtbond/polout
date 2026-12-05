@@ -540,7 +540,9 @@ gsave
 1 LoutMargSet
 grestore
 240 fnt2 3341 12401(Indexes)m 4179(and)s 4620(Refer)s 4(ences)k
-240 fnt3 4162 11947(Nobody)m 240 fnt2 0 11019(1.)m 291(Galleys)s
+240 fnt3 4162 11947(Nobody)m 240 fnt2 0 11019(1.)m 
+[ /Dest /LOUT_bookmark_1 /View [ /XYZ 0 11184 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+291(Galleys)s
 
 [ /Dest /LOUT10_694_in_lout_1 /DEST pdfmark
 240 fnt1 480 10542(breaking)m 1415(database)s 2340(mer)s 4(ge)k
@@ -778,7 +780,9 @@ grestore
 2302(mer)s 4(ge)k 2951(entry)s 3496(g)s 1(alle)k 3(y)k
 4130(tar)s 4(get)k 4729(tar)s 4(get)k 5328(sort)s
 5746(inde)s 3(x)k 6330(\207lling)s 6954(entry)s 7499(reference.)s
-240 fnt2 0 10386(2.)m 291(Section)s 1090(2)s 
+240 fnt2 0 10386(2.)m 
+[ /Dest /LOUT_bookmark_2 /View [ /XYZ 0 10551 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+291(Section)s 1090(2)s 
 [ /Dest /LOUT10_694_in_lout_2 /DEST pdfmark
 240 fnt1
 480 9954(sort)m 888(symbol)s 1638(sort)s 2045(symbol)s 2795(tar)s 4(get)k
@@ -1017,7 +1021,9 @@ grestore
 1756(reference)s 2699(component)s 3823(a)s 3989(the)s 4337(tar)s 4(get)k
 4936(of)s 5207(reference)s 6150(k)s 2(e)k 3(y)k
 6545(breaking)s 7435(a)s 7601(a)s 7767(page)s 8275(inde)s 3(x.)k
-240 fnt2 0 10358(3.)m 291(Section)s 1090(3)s 
+240 fnt2 0 10358(3.)m 
+[ /Dest /LOUT_bookmark_3 /View [ /XYZ 0 10523 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+291(Section)s 1090(3)s 
 [ /Dest /LOUT10_694_in_lout_3 /DEST pdfmark
 240 fnt1
 480 9926(of)m 751(sort)s 1169(g)s 1(alle)k 3(y)k
@@ -1256,6 +1262,8 @@ grestore
 3203(of)s 3474(cross)s 4016(entry)s 4561(k)s 2(e)k 3(y)k
 4956(breaking)s 5846(reference)s 6789(k)s 2(e)k 3(y)k 15(.)k
 240 fnt2 0 10073(Refer)m 4(ences)k 
+[ /Dest /LOUT_bookmark_4 /View [ /XYZ 0 10238 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+
 [ /Dest /LOUT10_385_in_lout_1 /DEST pdfmark
 
 [ /Dest /LOUTbrooks75 /DEST pdfmark
@@ -1333,6 +1341,8 @@ gsave
 grestore
 240 fnt2 0 13251(Index)m
 
+[ /Dest /LOUT_bookmark_5 /View [ /XYZ 0 13413 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+
 [ /Dest /LOUT10_448_in_lout_1 /DEST pdfmark
 240 fnt1 0 12660(aardv)m 6(ark)k 838(,)s 
 [ /Rect [945 12660 1059 12822] /Border [0 0 0] /View [ /XYZ null null null ] /Subtype /Link /Dest /LOUT9_4637_in_lout_8 /ANN pdfmark
@@ -1399,6 +1409,13 @@ grestore
 
 pgsave restore
 showpage
+
+[ /Title (1 Galleys) /Dest /LOUT_bookmark_1 /OUT pdfmark
+[ /Title (2 Section 2) /Dest /LOUT_bookmark_2 /OUT pdfmark
+[ /Title (3 Section 3) /Dest /LOUT_bookmark_3 /OUT pdfmark
+[ /Title (References) /Dest /LOUT_bookmark_4 /OUT pdfmark
+[ /Title (Index) /Dest /LOUT_bookmark_5 /OUT pdfmark
+[ /PageMode /UseOutlines /DOCVIEW pdfmark
 
 %%Trailer
 %%DocumentNeededResources: font Times-Roman

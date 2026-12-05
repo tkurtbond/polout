@@ -17,7 +17,7 @@ MODULE LoutText;
    or later (COPYING). *)
 
 IMPORT D := LoutDiag, LS := LoutStrings, N := LoutNodes, Ch := LoutChars,
-  Maps := LoutMaps, U := Utf8;
+  Maps := LoutMaps, L := LoutList, U := Utf8;
 
 (* Whether s has a byte of 80X or over *)
 PROCEDURE High(VAR s: ARRAY OF CHAR): BOOLEAN;
@@ -133,5 +133,78 @@ BEGIN
   END;
   D.S(b.s^)
 END SayCode;
+
+(* Bookmark(x, b): manifested object x as one line of plain text, for
+   a bookmark's title (decision 39), into b, cleared first: its words
+   in order, with one space wherever there was white space or a gap
+   of some width between them, and none at either end. A word is under -8 its characters,
+   as Utf8 gives them, a raw word's high codes taken as Latin-1 (the
+   library's words are Latin-1, decision 32); without -8 its bytes,
+   in its font's encoding, as the PDF's document information takes
+   them. Of an operator only its body, its last child, is text, and of
+   a split (the threads of | and /) one child. The
+   text stops before N.maxWord bytes, at a character's start *)
+PROCEDURE Bookmark*(x: N.Node; VAR b: LS.Buffer);
+  VAR t: LS.Buffer; space: BOOLEAN; n: LONGINT;
+
+  PROCEDURE Add(VAR s: ARRAY OF CHAR);
+    VAR i: LONGINT;
+  BEGIN
+    IF s[0] # 0X THEN
+      IF space & (b.len > 0) THEN LS.Char(b, " ") END;
+      space := FALSE;
+      i := 0; WHILE s[i] # 0X DO LS.Char(b, s[i]); INC(i) END
+    END
+  END Add;
+
+  PROCEDURE Walk(x: N.Node);
+    VAR link: N.Node; w: N.Word; g: N.GapObj; i, k, n: LONGINT;
+      u: ARRAY 8 OF CHAR;
+  BEGIN
+    IF N.IsWord(x.kind) THEN
+      w := x(N.Word);
+      IF Ch.utf8 & (w.textMap = N.rawText) & High(w.text^) THEN
+        LS.Clear(t); i := 0;
+        WHILE w.text[i] # 0X DO
+          IF w.text[i] < 80X THEN LS.Char(t, w.text[i])
+          ELSE
+            n := 0;
+            IF U.Encode(ORD(w.text[i]), u, n) THEN
+              FOR k := 0 TO n - 1 DO LS.Char(t, u[k]) END
+            END
+          END;
+          INC(i)
+        END
+      ELSE Utf8(w, t)
+      END;
+      Add(t.s^)
+    ELSIF x.kind = N.gapObj THEN
+      g := x(N.GapObj);
+      IF (L.Down(x) # x) OR (g.hspace + g.vspace > 0) OR (g.gap.width > 0) THEN
+        space := TRUE
+      END
+    ELSIF (x.kind = N.acat) OR (x.kind = N.hcat) OR (x.kind = N.vcat)
+       OR (x.kind = N.colThr) OR (x.kind = N.rowThr) THEN
+      link := L.Down(x);
+      WHILE link # x DO Walk(L.Child(link)); link := L.NextDown(link) END
+    ELSIF x.kind = N.split THEN
+      (* its two children, threads or not, lead to the same object *)
+      Walk(L.Child(L.Down(x)))
+    ELSIF N.IsDefinite(x.kind) & (L.LastDown(x) # x) THEN
+      Walk(L.Child(L.LastDown(x)))
+    END
+  END Walk;
+
+BEGIN
+  LS.Clear(b); space := FALSE;
+  Walk(x);
+  IF b.len >= N.maxWord THEN
+    n := N.maxWord - 1;
+    IF Ch.utf8 THEN
+      WHILE (n > 0) & (b.s[n] >= 80X) & (b.s[n] < 0C0X) DO DEC(n) END
+    END;
+    LS.Truncate(b, n)
+  END
+END Bookmark;
 
 END LoutText.

@@ -545,10 +545,14 @@ gsave
 grestore
 240 fnt2 2989 12401(Sear)m 4(ching)k 4064(the)s 4438(Library)s
 5305(on)s 5614(Disk)s 240 fnt3 4162 11901(Nobody)m 240 fnt2
-0 10973(??.)m 411(One)s 
+0 10973(??.)m 
+[ /Dest /LOUT_bookmark_1 /View [ /XYZ 0 11138 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+411(One)s 
 [ /Dest /LOUT10_694_in_lout_1 /DEST pdfmark
 240 fnt1 480 10541(T)m 16(e)k 3(xt.)k
-240 fnt2 0 9798(A)m 6(ppendix)k 1048(??.)s 1459(Mor)s 4(e)k
+240 fnt2 0 9798(A)m 6(ppendix)k 1048(??.)s 
+[ /Dest /LOUT_bookmark_2 /View [ /XYZ 0 9963 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+1459(Mor)s 4(e)k
 
 [ /Dest /LOUT10_861_in_lout_1 /DEST pdfmark
 240 fnt1 480 9321(T)m 16(e)k 3(xt.)k 
@@ -571,6 +575,10 @@ grestore
 
 pgsave restore
 showpage
+
+[ /Title (?? One) /Dest /LOUT_bookmark_1 /OUT pdfmark
+[ /Title (Appendix ?? More) /Dest /LOUT_bookmark_2 /OUT pdfmark
+[ /PageMode /UseOutlines /DOCVIEW pdfmark
 
 %%Trailer
 %%DocumentNeededResources: font Times-Roman

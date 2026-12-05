@@ -540,12 +540,16 @@ gsave
 1 LoutMargSet
 grestore
 240 fnt2 4041 12356(\334ber)m 4617(caf\351)s 240 fnt3 4002 11909(Zo\353)m
-4422(Br)s 10(ont\353)k 240 fnt2 0 10972(1.)m 291(\311l\351ments)s
+4422(Br)s 10(ont\353)k 240 fnt2 0 10972(1.)m 
+[ /Dest /LOUT_bookmark_1 /View [ /XYZ 0 11193 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+291(\311l\351ments)s
 1287(d\351j\340)s 1783(vus)s 
 [ /Dest /LOUT_lan /DEST pdfmark
 240 fnt1 480 10496(V)m 30(oil\340,)k
 1088(see)s 1449(Section)s 2223(1)s 2378(on)s 2675(page)s
 3183(1.)s 153 fnt1 3347 10585(1)m 240 fnt2 0 9703(2.)m
+
+[ /Dest /LOUT_bookmark_2 /View [ /XYZ 0 9868 transform matrix defaultmatrix itransform null ] /DEST pdfmark
 291(Second)s 1077(\253section\273)s 
 [ /Dest /LOUT10_694_in_lout_1 /DEST pdfmark
 240 fnt1 480 9271(Back)m 1033(to)s
@@ -575,6 +579,10 @@ grestore
 
 pgsave restore
 showpage
+
+[ /Title (1 \311l\351ments d\351j\340 vus) /Dest /LOUT_bookmark_1 /OUT pdfmark
+[ /Title (2 Second \253section\273) /Dest /LOUT_bookmark_2 /OUT pdfmark
+[ /PageMode /UseOutlines /DOCVIEW pdfmark
 
 %%Trailer
 %%DocumentNeededResources: font Times-Roman

@@ -1,0 +1,16 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+-1 @Bookmark { Top }
+@PP
+Under the top.
+@LP
+2f @Bookmark { Two { @B bold } "(" ")" }
+@LP
+1f @Bookmark { One, a sibling of Two }
+@LP
+3f @Bookmark { Three, a child of One }
+@LP
+x @Bookmark { Level x is 0 }
+@LP
+-2 @Bookmark {}
+@End @Text

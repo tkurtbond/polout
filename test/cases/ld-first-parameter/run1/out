@@ -540,7 +540,9 @@ gsave
 1 LoutMargSet
 grestore
 240 fnt2 3671 12401(P)m 2(arameters)k 4904(First)s 240 fnt3
-4162 11947(Nobody)m 240 fnt2 0 11019(??.)m 411(P)s 4(eople)k
+4162 11947(Nobody)m 240 fnt2 0 11019(??.)m 
+[ /Dest /LOUT_bookmark_1 /View [ /XYZ 0 11184 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+411(P)s 4(eople)k
 
 [ /Dest /LOUT10_694_in_lout_1 /DEST pdfmark
 240 fnt1 480 10542(Here)m 1000(is)s 1210(author)s 
@@ -600,6 +602,8 @@ gsave
 grestore
 240 fnt2 0 13257(Index)m
 
+[ /Dest /LOUT_bookmark_2 /View [ /XYZ 0 13419 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+
 [ /Dest /LOUT10_448_in_lout_1 /DEST pdfmark
 
 grestore
@@ -617,6 +621,10 @@ grestore
 
 pgsave restore
 showpage
+
+[ /Title (?? People) /Dest /LOUT_bookmark_1 /OUT pdfmark
+[ /Title (Index) /Dest /LOUT_bookmark_2 /OUT pdfmark
+[ /PageMode /UseOutlines /DOCVIEW pdfmark
 
 %%Trailer
 %%DocumentNeededResources: font Times-Roman

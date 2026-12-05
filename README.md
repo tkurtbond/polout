@@ -43,6 +43,11 @@ has no code for is set from the font's own glyph, if it has one, so
 any glyph of an AFM or OpenType font can be used.
 [docs/user/utf8.md](docs/user/utf8.md) says how.
 
+Since 2026-12-04 polout's PDF has bookmarks for chapters, sections
+and the other headings, nested, and its PostScript has them as
+pdfmarks for ps2pdf; a new symbol, `@Bookmark`, makes others.
+[docs/user/bookmarks.md](docs/user/bookmarks.md) says how.
+
 ## Why
 
 - A Lout with bounds-checked arrays and a garbage collector. The C

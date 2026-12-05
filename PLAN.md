@@ -462,6 +462,21 @@ record the answer here with its date.
     with it, when the font has it, so small capitals and `@Case`
     reach the pages' characters. The other choice: characters on
     pages have no case.
+39. **PDF bookmarks** (decided 2026-12-04, the user's choices, as
+    recommended). A new primitive, `level @Bookmark title`, polout's
+    own, marks where it is printed as a bookmark (an outline item)
+    whose text is `title` flattened to plain text, nested under the
+    nearest earlier bookmark of a smaller level. dsf's `@Heading`
+    gets one line that gives every chapter, section, subsection and
+    appendix, numbered or not, a bookmark, whether or not there is a
+    table of contents: the second change to `data/` after decision
+    12's. The PDF back end writes `/Outlines`; the PostScript back
+    end writes `/OUT` pdfmarks, which ghostscript and Distiller turn
+    into bookmarks and printers ignore; plain text ignores it. So
+    PDF and PostScript with headings differ from the reference's,
+    and their cases are made by polout (`differs`). The other
+    choices: `@Graphic` pdfmarks from dsf alone (no counts of
+    children, titles not flattened); PDF only.
 
 ## Design
 
@@ -1455,6 +1470,21 @@ is raised with the user before it goes here.
     writes every scale, and scale and rotation factors as `%.4f`.
     Test: `pdf-scale` (differs, made with polout; rendered, the same
     as the reference's PostScript).
+83. **A `@LinkDest @Null` first in `|` or `/` is lost** (found
+    2026-12-04, with dsf's heading bookmarks). Manifest puts a split
+    above each child of a `|` or `/` concatenation that has threads
+    (`ReplaceWithSplit`, z05.c), and the printer looks for
+    `LINK_DEST_NULL` only as itself: along the concatenation,
+    `FirstDefiniteLDN` and `NextDefiniteWithGapLDN` (z23.c) pass a
+    split whose child is one; across it, `FixAndPrintObject`'s
+    `COL_THR`/`ROW_THR` loop prints each child through its thread
+    but begins at the first definite child, so splits before it are
+    never printed. `{ aa @LinkDest @Null |0i Beta }` and
+    `{ dd @LinkDest @Null / Gamma }` write no `/DEST` for `aa` and
+    `dd` (the reference, checked). polout's `LDN` (LoutPrint) takes a
+    split's child in the printing direction, and the across loop
+    begins at the first child. Test: `linkdest-first-in-cat` (differs,
+    made with polout).
 
 ## Phase 1: The repository, the harness and the spikes [done]
 
@@ -3915,3 +3945,78 @@ its AFM file (`tools/mkafm`). The reference was not used as an
 oracle for widths with a written mapping, as item 3 planned: the
 unit test checks the glyphs' metrics against fontforge's, and the
 renders show the lines set as the glyphs' widths give.
+
+### PDF bookmarks, `@Bookmark` (decision 39) [done 2026-12-04]
+
+- **`level @Bookmark title`** (`N.bookmark`, `K.bookmark`) is made by
+  manifest (`LoutManifest`) into a `@LinkDest @Null` of three
+  children: its level and its title as words, and an empty body. So
+  it is placed as `@LinkDest @Null` is, and changes no layout: the
+  PostScript of a book and a report, without the pdfmark lines,
+  renders the same, pixel for pixel, as polout's before it; and
+  `LoutPrint`, finding three children, gives it to the back end's
+  `Bookmark` where a destination goes. The title is manifested
+  where the bookmark is, with its messages held and dropped
+  (`LoutDiag`'s error blocks) and its cross references disposed of,
+  since the heading's own copy of the title gives both: under `-s` an
+  unresolved number in a heading would otherwise be told twice.
+- **The title** is flattened by `LoutText.Bookmark`: its words in
+  order, a space wherever there was white space or a gap of some
+  width (`x: |2s y`, from `@ColonSep`), only the body of an
+  operator (`@I`, `@Font`), one child of a split (the threads of `|`
+  and `/`, whose two children lead to the same object), cut before
+  `maxWord` bytes. `LoutOutline.TextString` writes it as a PDF
+  string: `( ) \` escaped, control and high bytes as `\ddd`; under
+  `-8`, Latin-1 where it can be, else UTF-16BE with a byte order mark.
+- **The tree** (`LoutOutline`): the level is the number the left
+  parameter begins with (`-1`, `0f`, `3f`; `x` is 0); a bookmark is
+  the child of the nearest earlier one of a smaller level. Items
+  are closed (`/Count` minus the children). dsf gives a part -1 and
+  every other heading its `contentsindent`, so a chapter, appendix,
+  preface or index after a part is under that part, as LaTeX's
+  hyperref puts them.
+- **dsf**: `@HeadingBookmark` in `@LargeScaleStructure`, put before
+  the heading's text in `@MinorTitle` (whose right parameter is not
+  used) and in the major and very major headings: `@LongNum title`,
+  or for a part `bypassnumber @ColonSep title`. Database files
+  (`.ld`) holding a heading's text hold it too. It is joined to the text by
+  `|0i`, not `&`: with `&` the text, which bsf's `@DotSep` makes a
+  `|` of number and title, became one word of a paragraph, which
+  could neither break nor be centred, so a long heading was deleted
+  as too wide (in plain text, the expert and user manuals) and a
+  part's title was set at the left. With `|0i` the bookmark leads a
+  `|`, where upstream bug 83 lost it; fixed. Found by `make compare`
+  against polout without bookmarks (2026-12-04): after the fix the
+  four manuals' plain text is as before, and their PostScript the
+  same without the pdfmark lines.
+- **PDF**: the outline items and root are written before the
+  catalogue, which gets `/Outlines` and `/PageMode /UseOutlines`;
+  each item goes to `/XYZ` at the left and top of the heading's box.
+- **PostScript**: a `/DEST` pdfmark named `LOUT_bookmark_N` where
+  each bookmark is, and after the last page an `/OUT` pdfmark for
+  each, in the tree's order, with `/Count`, and a `/DOCVIEW` for the
+  page mode. `/View`'s point is turned from the current user space
+  into the default (`transform matrix defaultmatrix itransform`),
+  since gs, unlike for `/Rect`, takes it as it is. Through
+  `gs -sDEVICE=pdfwrite` (with `-sPAPERSIZE=a4`, which the
+  PostScript does not set) the book case gives the same tree, pages
+  and points as polout's own PDF, each point the top of its heading
+  (`pdftotext -bbox`).
+- **Plain text** ignores it.
+
+Tests: 4 new cases made by `make polcase` (`differs`), checked by
+hand, by `qpdf --check` and `qpdf --json` on fresh runs and by gs:
+`bookmark-book-pdf` and `bookmark-book-ps` (a part, chapters,
+sections, a subsection, an appendix, a title with `( ) \`),
+`bookmark-direct` (levels, a title with `@B`, an empty title) and
+`bookmark-utf8` (`-8`, Greek and Latin-1 titles); and 12 cases with
+headings remade by polout and marked `differs`, after checking that
+only the bookmarks and dsf's text in `.ld` files differ, their
+PostScript the same without the pdfmark lines and their PDF pages
+rendering the same: `book-floats`, `collate-utf8`,
+`db-library-locale`, `ld-first-parameter`, `optimize-book`,
+`optimize-pages`, `pdf-compressed`, `pdf-doc`, `plain-galley-reject`,
+`refs-index`, `report-footnotes`, `utf8-cross`; and 2 more:
+`linkdest-first-in-cat` (upstream bug 83) and `long-heading-plain`
+(a heading too wide for a line, whose plain text and messages are
+the reference's); 224 cases in all.

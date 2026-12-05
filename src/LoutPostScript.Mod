@@ -38,7 +38,7 @@ IMPORT LoutDiag, LoutIO, LoutLibc, K := LoutKeywords, N := LoutNodes,
   LS := LoutStrings, L := LoutList, H := LoutHooks, C := LoutCommand,
   F := LoutFiles, B := LoutBackEnd, Fonts := LoutFonts, Maps := LoutMaps,
   Col := LoutColour, Time := LoutTime, PSF := LoutPSFonts,
-  Ch := LoutChars, Text := LoutText;
+  Ch := LoutChars, Text := LoutText, Outline := LoutOutline;
 
 CONST
   broken = 105;          (* halt: as LoutList's *)
@@ -102,6 +102,7 @@ VAR
 
   linkDests: ARRAY linkBuckets OF Dest;
   linkDestNames: Node;  (* parent of each name in linkDests *)
+  bookmarks: Outline.Outline;  (* @Bookmark's, decision 39 *)
   linkSources: Node;
 
 (* The word that link links to: poc cannot guard a call's result *)
@@ -697,7 +698,8 @@ BEGIN
   incgFiles := NIL;
   FOR i := 0 TO linkBuckets - 1 DO linkDests[i] := NIL END;
   linkDestNames := L.New(N.acat);
-  linkSources := L.New(N.acat)
+  linkSources := L.New(N.acat);
+  Outline.Init(bookmarks)
 END PrintInitialize;
 
 PROCEDURE (b: BackEnd) PrintLength*(VAR buf: LS.Buffer; length, dim: INTEGER);
@@ -1191,6 +1193,29 @@ BEGIN
   prologueDone := TRUE
 END PrintBeforeFirstPage;
 
+(* The bookmarks (decision 39) as /OUT pdfmarks, in the order of the
+   tree, each with its number of children, which must follow it, and
+   going to the /DEST its @Bookmark made; closed, as in PDF *)
+PROCEDURE Outlines;
+  VAR it: Outline.Item; b: LS.Buffer;
+BEGIN
+  IF bookmarks.root.first # NIL THEN
+    Ln;
+    it := bookmarks.root.first;
+    WHILE it # NIL DO
+      LS.Clear(b); LS.Append(b, "[ /Title ");
+      Outline.TextString(b, it.title^);
+      IF it.children > 0 THEN
+        LS.Append(b, " /Count -"); LS.Int(b, it.children)
+      END;
+      LS.Append(b, " /Dest /LOUT_bookmark_"); LS.Int(b, it.num);
+      LS.Append(b, " /OUT pdfmark"); P(b.s^);
+      it := Outline.Next(it)
+    END;
+    P("[ /PageMode /UseOutlines /DOCVIEW pdfmark")
+  END
+END Outlines;
+
 PROCEDURE (b: BackEnd) PrintAfterLastPage*;
   VAR link: Node; x: N.Word; firstNeed: BOOLEAN;
 BEGIN
@@ -1198,6 +1223,7 @@ BEGIN
     Ln;
     P("pgsave restore");
     P("showpage");
+    Outlines;
     IF encapsulated THEN P("end % EPSF defs in own dict") END;
     Ln;
     P("%%Trailer");
@@ -1529,6 +1555,22 @@ BEGIN
   (* to check at the end that it has a destination *)
   L.Link(linkSources, name)
 END LinkSource;
+
+(* @Bookmark (decision 39): a named destination at the box's top left,
+   for the /OUT pdfmark that Outlines writes at the end. /View's
+   coordinates are taken as default user space (gs does not transform
+   them, as it does /Rect), so the PostScript turns the current user
+   space's into those *)
+PROCEDURE (b: BackEnd) Bookmark*(level, title: Node; llx, lly, urx, ury: INTEGER);
+  VAR lv, t: N.Word; it: Outline.Item;
+BEGIN
+  lv := level(N.Word); t := title(N.Word);
+  it := Outline.Add(bookmarks, lv.text^, t.text^);
+  Ln;
+  S("[ /Dest /LOUT_bookmark_"); I(it.num); S(" /View [ /XYZ "); I(llx);
+  S(" "); I(ury);
+  P(" transform matrix defaultmatrix itransform null ] /DEST pdfmark")
+END Bookmark;
 
 (* A destination, unless one of its name is already printed *)
 PROCEDURE (b: BackEnd) LinkDest*(name: Node; llx, lly, urx, ury: INTEGER);

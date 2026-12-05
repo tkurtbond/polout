@@ -1,0 +1,21 @@
+@SysInclude { report }
+@Report
+    @Title { A Report }
+    @Author { Someone }
+//
+@Section
+    @Title { Ελληνικά and café }
+@Begin
+@PP
+Text.
+@BeginSubSections
+@SubSection @Title { Sub ünïcode } @Begin @PP More. @End @SubSection
+@EndSubSections
+@End @Section
+
+@Section
+    @Title { Plain }
+@Begin
+@PP
+Text.
+@End @Section

@@ -1,1 +1,2 @@
 -8, polout's own (PLAN.md, Phase 14.4, step 3): cross references and an index with accented tags and keys over three runs; the database and index files are in UTF-8, and but for their offsets the reference's on the same document in Latin-1
+headings' bookmarks as /DEST and /OUT pdfmarks, and dsf's @HeadingBookmark in .ld files (decision 39)

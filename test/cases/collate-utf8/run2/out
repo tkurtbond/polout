@@ -540,7 +540,9 @@ gsave
 1 LoutMargSet
 grestore
 240 fnt2 4063 12401(Collation)m 240 fnt3 4162 11946(Nobody)m 240 fnt2
-0 11018(1.)m 291(K)s 6(eys)k 844(in)s 1099(T)s 17(w)k 2(o)k
+0 11018(1.)m 
+[ /Dest /LOUT_bookmark_1 /View [ /XYZ 0 11183 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+291(K)s 6(eys)k 844(in)s 1099(T)s 17(w)k 2(o)k
 1588(Cases)s 
 [ /Dest /LOUT10_694_in_lout_1 /DEST pdfmark
 240 fnt1 480 10541(Zebra)m 
@@ -579,6 +581,8 @@ grestore
 [ /Rect [0 10252 205 10415] /Border [0 0 0] /View [ /XYZ null null null ] /Subtype /Link /Dest /LOUTbeta2 /ANN pdfmark
 0 10253(??)m 205(].)s 240 fnt2
 0 9475(Refer)m 4(ences)k 
+[ /Dest /LOUT_bookmark_2 /View [ /XYZ 0 9640 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+
 [ /Dest /LOUT10_385_in_lout_1 /DEST pdfmark
 
 [ /Dest /LOUTalpha /DEST pdfmark
@@ -650,6 +654,8 @@ gsave
 grestore
 240 fnt2 0 13257(Index)m
 
+[ /Dest /LOUT_bookmark_3 /View [ /XYZ 0 13419 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+
 [ /Dest /LOUT10_448_in_lout_1 /DEST pdfmark
 240 fnt1 0 12666(aardv)m 6(ark)k 838(,)s 
 [ /Rect [945 12666 1040 12828] /Border [0 0 0] /View [ /XYZ null null null ] /Subtype /Link /Dest /LOUT9_4637_in_lout_2 /ANN pdfmark
@@ -696,6 +702,11 @@ grestore
 
 pgsave restore
 showpage
+
+[ /Title (1 Keys in Two Cases) /Dest /LOUT_bookmark_1 /OUT pdfmark
+[ /Title (References) /Dest /LOUT_bookmark_2 /OUT pdfmark
+[ /Title (Index) /Dest /LOUT_bookmark_3 /OUT pdfmark
+[ /PageMode /UseOutlines /DOCVIEW pdfmark
 
 %%Trailer
 %%DocumentNeededResources: font Times-Roman

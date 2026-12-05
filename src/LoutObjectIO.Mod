@@ -278,6 +278,7 @@ BEGIN
   | N.linkSource: Put(K.linkSource)
   | N.linkDest, N.linkDestNull: Put(K.linkDest)
   | N.linkUrl: Put(K.linkUrl)
+  | N.bookmark: Put(K.bookmark)
   ELSE ok := FALSE
   END;
   RETURN ok

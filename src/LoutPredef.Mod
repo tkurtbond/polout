@@ -184,6 +184,7 @@ BEGIN
   s := Load(K.linkSource, N.linkSource, TRUE, TRUE, FALSE, N.defaultPrec);
   s := Load(K.linkDest, N.linkDest, TRUE, TRUE, FALSE, N.defaultPrec);
   s := Load(K.linkUrl, N.linkUrl, TRUE, TRUE, FALSE, N.defaultPrec);
+  s := Load(K.bookmark, N.bookmark, TRUE, TRUE, FALSE, N.defaultPrec);
   s := Load(K.cross, N.cross, TRUE, TRUE, FALSE, N.crossopPrec);
   s := Load(K.forceCross, N.forceCross, TRUE, TRUE, FALSE, N.crossopPrec);
   s := Load(K.null, N.nullClos, FALSE, FALSE, TRUE, N.noPrec);

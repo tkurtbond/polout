@@ -101,6 +101,7 @@ CONST
   graphic* = "@Graphic";
   linkSource* = "@LinkSource";
   linkDest* = "@LinkDest";
+  bookmark* = "@Bookmark";  (* polout's own, decision 39 *)
   linkUrl* = "@URLLink";
   plaingraphic* = "@PlainGraphic";
   verbatim* = "@Verbatim";

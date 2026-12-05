@@ -12,9 +12,17 @@ difference not listed here is a bug (PLAN.md, decision 2).
   `javascriptf`, `npf`, `perlf`, `podf`, `pythonf`, `rslf`, `rubyf`,
   `tclf`) run their filter as `"poprg2lout -r -l<Language>"` where
   upstream's run `"prg2lout -r -l<Language>"`. These 26 command
-  words are the only difference between polout's library sources
-  (`data/`) and upstream's. Test: the cases `prg-languages` and
+  words and dsf's heading bookmarks (below) are the only differences
+  between polout's library sources (`data/`) and upstream's. Test: the cases `prg-languages` and
   `prg-options`.
+
+- **dsf gives every heading a PDF bookmark** (PLAN.md, decision 39).
+  `@LargeScaleStructure` in `dsf` has `@HeadingBookmark`, and each
+  heading begins with it: the second difference between polout's
+  library sources and upstream's. A database file (`.ld`) that holds
+  a heading's text holds it too. See "PDF" and "PostScript and EPS"
+  below, and [bookmarks.md](bookmarks.md). Tests: the cases with
+  headings (`book-floats`, `refs-index` and others, marked `differs`).
 
 ## Messages
 
@@ -324,6 +332,13 @@ difference not listed here is a bug (PLAN.md, decision 2).
   crashes, at 46 nested `@Graphic`s; polout reports the error. Test:
   `graphic-too-deep`.
 
+- **Headings' bookmarks as pdfmarks** (PLAN.md, decision 39). Where
+  each heading, or `@Bookmark`, is printed, polout writes a `/DEST`
+  pdfmark, and after the last page an `/OUT` pdfmark for each and a
+  `/DOCVIEW`, which gs and Distiller turn into PDF bookmarks and
+  printers ignore. lout writes none. Tests: `bookmark-book-ps`, and
+  the cases with headings.
+
 ## Plain text
 
 - **What ends in the page's last column is printed** (PLAN.md,
@@ -335,6 +350,14 @@ difference not listed here is a bug (PLAN.md, decision 2).
 
 ## PDF
 
+- **Bookmarks** (PLAN.md, decision 39). polout's PDF has an outline:
+  a bookmark for every heading (chapter, section, subsection,
+  appendix, part and the rest), nested, closed, each going to the top
+  of its heading, and it opens with them shown
+  (`/PageMode /UseOutlines`). A new symbol, `level @Bookmark title`,
+  makes others. lout's PDF has none. [bookmarks.md](bookmarks.md)
+  says how. Tests: `bookmark-book-pdf`, `bookmark-direct`,
+  `bookmark-utf8`, `pdf-doc`, `pdf-compressed`.
 - **`-z` turns PDF compression off** (PLAN.md, Phase 11). polout is
   built with compression, as the reference's compressing build is,
   and `-z` gives what lout built without it gives: page streams
@@ -393,6 +416,11 @@ difference not listed here is a bug (PLAN.md, decision 2).
   larger or smaller than the room Lout gave it. polout writes every
   scale, and both kinds of factor with four decimals, as PostScript
   does. Test: `pdf-scale`.
+- **A `@LinkDest` first in `|` or `/` is kept** (PLAN.md, upstream
+  bug 83). lout writes no destination for a `@LinkDest @Null` that
+  begins a `|` or `/` concatenation, as in
+  `{ aa @LinkDest @Null |0i Beta }`; polout writes it, in PostScript
+  and PDF. Test: `linkdest-first-in-cat`.
 - **PDF does what lout's PDF leaves out** (PLAN.md, decision 19 and
   Phase 14.1), always, with no option to turn it off:
   - `@HMirror` and `@VMirror` mirror in PDF, where lout prints the

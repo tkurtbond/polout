@@ -1,2 +1,3 @@
 PDF: link annotations and /Dests (14.1.2), fonts' /Widths and /FontDescriptor (14.1.3)
 PDF: @Graphic's PostScript drawn by polout's interpreter, the page background among it (PLAN.md, Phase 14.2)
+PDF: headings' bookmarks, an /Outlines tree (decision 39)

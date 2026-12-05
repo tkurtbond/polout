@@ -159,6 +159,11 @@ END LinkDest;
 PROCEDURE (b: BackEnd) LinkURL*(url: Node; llx, lly, urx, ury: INTEGER);
 END LinkURL;
 
+(* @Bookmark, polout's own (decision 39): words level and title, at
+   the box; nothing in plain text *)
+PROCEDURE (b: BackEnd) Bookmark*(level, title: Node; llx, lly, urx, ury: INTEGER);
+END Bookmark;
+
 PROCEDURE (b: BackEnd) LinkCheck*;
 END LinkCheck;
 

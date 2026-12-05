@@ -906,14 +906,40 @@ endobj
 /LOUTfirst [ 3 0 R /XYZ 71 734 null ]
 >>
 endobj
+23 0 obj
+<<
+/Title (?? First)
+/Parent 22 0 R
+/Next 24 0 R
+/Dest [3 0 R /XYZ 71 742 null ]
+>>
+endobj
+24 0 obj
+<<
+/Title (?? Second)
+/Parent 22 0 R
+/Prev 23 0 R
+/Dest [3 0 R /XYZ 71 215 null ]
+>>
+endobj
 22 0 obj
+<<
+/Type /Outlines
+/First 23 0 R
+/Last 24 0 R
+/Count 2
+>>
+endobj
+25 0 obj
 <<
 /Type /Catalog
 /Pages 1 0 R
 /Dests 21 0 R
+/Outlines 22 0 R
+/PageMode /UseOutlines
 >>
 endobj
-23 0 obj
+26 0 obj
 <<
 /Creator (@VERSION@)
 /Producer (@VERSION@)
@@ -922,8 +948,11 @@ endobj
 >>
 endobj
 xref
-0 24
+0 27
 @OFFSET@ 65535 f 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
 @OFFSET@ 00000 n 
 @OFFSET@ 00000 n 
 @OFFSET@ 00000 n 
@@ -949,9 +978,9 @@ xref
 @OFFSET@ 00000 n 
 trailer
 <<
-/Size 24
-/Root 22 0 R
-/Info 23 0 R >>
+/Size 27
+/Root 25 0 R
+/Info 26 0 R >>
 startxref
 @OFFSET@
 %%EOF

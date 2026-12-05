@@ -308,7 +308,7 @@ BEGIN
       p1 := L.New(N.nullClos); Pos(op, p); p1(N.Item).pos := p; PushObj(p1);
       L.Dispose(op)
   | N.nullClos, N.pageLabel, N.beginHeader .. N.background, N.yield,
-    N.backend, N.xchar .. N.minus, N.tagged .. N.linkUrl, N.open,
+    N.backend, N.xchar .. N.minus, N.tagged .. N.linkUrl, N.bookmark, N.open,
     N.rawVerbatim, N.verbatim:
       sym := Sym(T.Actual(op));
       IF sym.hasRpar THEN s2 := PopObj(); L.Link(op, s2) END;
@@ -794,7 +794,7 @@ BEGIN
         END
     | N.cross, N.forceCross, N.nullClos, N.pageLabel,
       N.beginHeader .. N.background, N.case, N.yield, N.backend,
-      N.xchar .. N.next, N.tagged .. N.linkUrl:
+      N.xchar .. N.next, N.tagged .. N.linkUrl, N.bookmark:
         (* these are all right associative *)
         sym := Sym(T.Actual(t));
         IF Shift(t, Prec(t), rightAssoc, sym.hasLpar, sym.hasRpar) THEN

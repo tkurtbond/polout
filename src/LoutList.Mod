@@ -586,7 +586,7 @@ BEGIN
     N.currFace, N.currYunit, N.currZunit, N.common, N.rump, N.meld,
     N.insert, N.oneOf, N.next, N.plus, N.minus, N.open, N.tagged,
     N.incgraphic, N.sincgraphic, N.plainGraphic, N.graphic, N.linkSource,
-    N.linkDest, N.linkDestNull, N.linkUrl, N.vcat, N.hcat, N.acat,
+    N.linkDest, N.linkDestNull, N.linkUrl, N.bookmark, N.vcat, N.hcat, N.acat,
     N.envObj:
     res := New(x.kind);
     link := Down(x);

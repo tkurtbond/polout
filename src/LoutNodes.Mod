@@ -234,7 +234,10 @@ CONST
   gapAbs* = 167;
   gapInc* = 168;
   gapDec* = 169;
-  kinds* = 170;  (* kinds are 0 .. kinds-1 *)
+  (* polout's own, decision 39: @Bookmark, made a linkDestNull by
+     Manifest *)
+  bookmark* = 170;
+  kinds* = 171;  (* kinds are 0 .. kinds-1 *)
 
   (* Directions: an index into pred and succ, and a dimension *)
   child* = 0; parent* = 1;
@@ -746,6 +749,7 @@ BEGIN
   Name(linkDest, K.linkDest);
   Name(linkDestNull, K.linkDest);
   Name(linkUrl, K.linkUrl);
+  Name(bookmark, K.bookmark);
   Name(acat, "acat");
   Name(hcat, "hcat");
   Name(vcat, "vcat");

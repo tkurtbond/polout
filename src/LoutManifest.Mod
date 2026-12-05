@@ -44,7 +44,8 @@ MODULE LoutManifest;
 IMPORT D := LoutDiag, LS := LoutStrings, K := LoutKeywords, N := LoutNodes,
   L := LoutList, S := LoutSymbols, T := LoutTokens, C := LoutCommand,
   H := LoutHooks, E := LoutEnv, Tidy := LoutTidy, Gaps := LoutGaps,
-  St := LoutStyle, Col := LoutColour, Libc := LoutLibc, Ch := LoutChars;
+  St := LoutStyle, Col := LoutColour, Libc := LoutLibc, Ch := LoutChars,
+  LoutText;
 
 CONST
   broken = 105;     (* halt: the object graph is not as Manifest needs *)
@@ -1685,6 +1686,36 @@ BEGIN
       x.kind := N.linkDestNull
     END;
     y := Left(Tidy.wordTidy);
+    ReplaceWithSplit(x, bthr, fthr)
+
+  | N.bookmark:
+    (* polout's own (decision 39): x made a LINK_DEST_NULL of three
+       children, its level, its title as one word of plain text, and
+       an empty body, so that it is placed as @LinkDest @Null is,
+       changing no layout, and LoutPrint, finding three children,
+       prints it as a bookmark. The title is manifested only to be
+       read: what it would send or cross reference is the heading's
+       own copy's to do, so its cross references are dropped, and so
+       are its messages, which that copy gives too (an unresolved cross
+       reference in a heading's number, under -s, would be told twice) *)
+    o := x(N.Object); o.saveStyle := style;
+    y := L.Child(L.LastDown(x));
+    z := NIL;
+    D.EnterErrorBlock(FALSE);
+    y := Manifest(y, env, style, nbt, nft, ntarget, z, FALSE, FALSE,
+      nenclose, fcr);
+    D.LeaveErrorBlock(FALSE);
+    IF z # NIL THEN L.DisposeObject(z) END;
+    LoutText.Bookmark(y, b);
+    L.DisposeChild(L.LastDown(x));
+    y := Left(Tidy.wordTidy);
+    IF ~N.IsWord(y.kind) THEN y := ReplaceBy(EmptyWord(y), y) END;
+    Pos(x, p);
+    L.Link(x, L.MakeWord(N.word, b.s^, p));
+    z := L.New(N.nullClos); z(N.Item).pos := p;
+    z(N.Object).saveStyle := style;
+    L.Link(x, z);
+    x.kind := N.linkDestNull;
     ReplaceWithSplit(x, bthr, fthr)
 
   | N.incgraphic, N.sincgraphic:

@@ -257,7 +257,7 @@ BEGIN
         NextToken
     | N.qword, N.acat .. N.vcat, N.cross, N.forceCross, N.linkDestNull,
       N.nullClos, N.pageLabel, N.beginHeader .. N.backend,
-      N.xchar .. N.minus, N.tagged .. N.linkUrl, N.notRevealed:
+      N.xchar .. N.minus, N.tagged .. N.linkUrl, N.bookmark, N.notRevealed:
         NextToken
     | N.luse, N.lvis, N.env, N.use, N.database, N.sysDatabase, N.prepend,
       N.sysPrepend, N.incgRepeated, N.sincgRepeated, N.open:

@@ -94,6 +94,22 @@ PROCEDURE Len(len: INTEGER);
 BEGIN LS.Clear(b); G.EchoLength(b, len); D.S(b.s^)
 END Len;
 
+(* y's LINK_DEST_NULL in direction dim, if it is one or a split
+   whose child in dim is one, else NIL: the C looks for LINK_DEST_NULL
+   only as itself, but Manifest puts a split above each child of a |
+   or / with threads, and in its own direction the split's child is
+   the object itself (upstream bug 83, with FixCatAcross) *)
+PROCEDURE LDN(y: Node; dim: INTEGER): Node;
+  VAR z: Node;
+BEGIN
+  IF y.kind = N.linkDestNull THEN RETURN y
+  ELSIF y.kind = N.split THEN
+    z := L.Child(L.DownDim(y, dim));
+    IF z.kind = N.linkDestNull THEN RETURN z END
+  END;
+  RETURN NIL
+END LDN;
+
 (* FirstDefiniteLDN and NextDefiniteWithGapLDN: FirstDefinite and
    NextDefiniteWithGap, but each LINK_DEST_NULL passed on the way is
    fixed at ymk *)
@@ -106,8 +122,8 @@ BEGIN
     y := L.Child(link);
     IF y.kind = N.gapObj THEN jn := jn & y(N.GapObj).gap.join
     ELSIF Definite(y) THEN RETURN
-    ELSIF y.kind = N.linkDestNull THEN
-      FixAndPrintObject(y, ymk, 0, 0, dim, sp, pg, 0, ab, af)
+    ELSIF LDN(y, dim) # NIL THEN
+      FixAndPrintObject(LDN(y, dim), ymk, 0, 0, dim, sp, pg, 0, ab, af)
     END;
     link := L.NextDown(link)
   END
@@ -122,8 +138,8 @@ BEGIN
     y := L.Child(link);
     IF y.kind = N.gapObj THEN g := y; jn := jn & y(N.GapObj).gap.join
     ELSIF Definite(y) THEN ASSERT(g # NIL, broken); RETURN
-    ELSIF y.kind = N.linkDestNull THEN
-      FixAndPrintObject(y, ymk, 0, 0, dim, sp, pg, 0, ab, af)
+    ELSIF LDN(y, dim) # NIL THEN
+      FixAndPrintObject(LDN(y, dim), ymk, 0, 0, dim, sp, pg, 0, ab, af)
     END;
     link := L.NextDown(link)
   END
@@ -499,9 +515,13 @@ BEGIN
   startGroup := NIL; dbleFound := FALSE; dlen := 0;
   FirstDefiniteLDN(x, link, y, jn, xmk, dim, noSuppress, pg);
   IF link # x THEN
-    (* the first group *)
+    (* the first group, from the first child: a split before the first
+       definite one, of a LINK_DEST_NULL, is printed through its thread
+       as those after it are; the C began the group at the first
+       definite child, so that @LinkDest @Null first in a | or / was
+       never printed in this direction (upstream bug 83) *)
     b := Back(y, dim); f := Fwd(y, dim); m := y;
-    startGroup := link;
+    startGroup := L.Down(x);
     dbleFound := ~jn;
     NextDefiniteWithGapLDN(x, link, y, g, jn, xmk, dim, noSuppress, pg);
     WHILE link # x DO
@@ -879,8 +899,15 @@ BEGIN
         be.LinkSource(z, o.saveMark - o.back[colm], (pg - xmk) - xf,
           o.saveMark + o.fwd[colm], (pg - xmk) + xb)
       | N.linkDest, N.linkDestNull:
-        be.LinkDest(z, o.saveMark - o.back[colm], (pg - xmk) - xf,
-          o.saveMark + o.fwd[colm], (pg - xmk) + xb)
+        IF L.NextDown(L.Down(x)) # L.LastDown(x) THEN
+          (* three children: a @Bookmark (LoutManifest, decision 39) *)
+          be.Bookmark(z, L.Child(L.NextDown(L.Down(x))),
+            o.saveMark - o.back[colm], (pg - xmk) - xf,
+            o.saveMark + o.fwd[colm], (pg - xmk) + xb)
+        ELSE
+          be.LinkDest(z, o.saveMark - o.back[colm], (pg - xmk) - xf,
+            o.saveMark + o.fwd[colm], (pg - xmk) + xb)
+        END
       | N.linkUrl:
         be.LinkURL(z, o.saveMark - o.back[colm], (pg - xmk) - xf,
           o.saveMark + o.fwd[colm], (pg - xmk) + xb)

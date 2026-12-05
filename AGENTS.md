@@ -183,7 +183,13 @@ name, and characters after it are usage message 1.36 (the case
 `option-z-extra`; 217 cases, passing `make test` on atla); message
 catalogues are not to be done; modules shared with poroff wait until
 another program needs them.
-Decisions 1–38 are answered.
+PDF bookmarks (decision 39, 2026-12-04, the user's choices): a new
+primitive, `level @Bookmark title`, and one edit to dsf, so that
+every heading has a nested bookmark, in PDF as `/Outlines`, in
+PostScript as pdfmarks; 12 cases with headings remade by polout
+(`differs`) and 6 new, 224 in all, upstream bug 83 fixed, passing `make test` on atla;
+`docs/user/bookmarks.md` is the user's guide.
+Decisions 1–39 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all
@@ -288,8 +294,9 @@ atla zlib-ng's compatible library (`zlib-ng-compat-devel`), on the
 BSDs their base system's.
 
 `data/` is upstream's library sources and must stay so, but for the
-26 `"poprg2lout -r -l..."` command words of decision 12: never edit
-it otherwise, and never write generated files (`.li`, `.lp`) into it.
+26 `"poprg2lout -r -l..."` command words of decision 12 and
+`include/dsf`'s `@HeadingBookmark` of decision 39: never edit it
+otherwise, and never write generated files (`.li`, `.lp`) into it.
 
 ## Test
 

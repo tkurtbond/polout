@@ -530,7 +530,9 @@ gsave
 gsave
 1 LoutMargSet
 grestore
-240 fnt2 3798 12401(Optimal)m 4702(pages)s 0 11475(1.)m 291(P)s 2(art)k
+240 fnt2 3798 12401(Optimal)m 4702(pages)s 0 11475(1.)m 
+[ /Dest /LOUT_bookmark_1 /View [ /XYZ 0 11639 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+291(P)s 2(art)k
 800(1)s 
 [ /Dest /LOUT10_694_in_lout_1 /DEST pdfmark
 240 fnt1 480 11044(\210o)m 6(ws)k 1043(lines)s
@@ -799,6 +801,8 @@ grestore
 0 6000(te)m 3(xt)k 415(so)s 681(some)s 1242(and)s
 1646(optimizer)s 2621(optimizer)s 3596(lines)s 4098(the)s 4446(into)s
 4871(the)s 5219(optimizer)s 6194(end)s 240 fnt2 0 5208(2.)m
+
+[ /Dest /LOUT_bookmark_2 /View [ /XYZ 0 5372 transform matrix defaultmatrix itransform null ] /DEST pdfmark
 291(P)s 2(art)k 800(2)s 
 [ /Dest /LOUT10_694_in_lout_2 /DEST pdfmark
 240 fnt1 480 4777(lines)m
@@ -1088,7 +1092,9 @@ grestore
 2066(each)s 2561(page)s 3069(chooses)s 3878(and)s 4282(tak)s 2(es)k
 4822(some)s 5383(g)s 1(alle)k 3(y)k 6017(pages)s
 6613(into)s 7038(lines)s 7540(into)s 7965(should)s 240 fnt2
-0 10362(3.)m 291(P)s 2(art)k 800(3)s 
+0 10362(3.)m 
+[ /Dest /LOUT_bookmark_3 /View [ /XYZ 0 10526 transform matrix defaultmatrix itransform null ] /DEST pdfmark
+291(P)s 2(art)k 800(3)s 
 [ /Dest /LOUT10_694_in_lout_3 /DEST pdfmark
 240 fnt1
 480 9931(end)m 880(tak)s 2(es)k 1416(lines)s 1913(into)s
@@ -1362,6 +1368,11 @@ grestore
 
 pgsave restore
 showpage
+
+[ /Title (1 Part 1) /Dest /LOUT_bookmark_1 /OUT pdfmark
+[ /Title (2 Part 2) /Dest /LOUT_bookmark_2 /OUT pdfmark
+[ /Title (3 Part 3) /Dest /LOUT_bookmark_3 /OUT pdfmark
+[ /PageMode /UseOutlines /DOCVIEW pdfmark
 
 %%Trailer
 %%DocumentNeededResources: font Times-Roman

@@ -868,6 +868,13 @@ BEGIN
   l := NewLink(name(N.Word)); l.next := linkSources; linkSources := l
 END LinkSource;
 
+PROCEDURE (b: BackEnd) Bookmark*(level, title: Node; llx, lly, urx, ury: INTEGER);
+  VAR lv, t: N.Word;
+BEGIN
+  lv := level(N.Word); t := title(N.Word);
+  W.Bookmark(lv.text^, t.text^, llx, lly, urx, ury)
+END Bookmark;
+
 (* A destination, unless one of its name is already printed: 50.6 is
    PostScript's 49.13 *)
 PROCEDURE (b: BackEnd) LinkDest*(name: Node; llx, lly, urx, ury: INTEGER);

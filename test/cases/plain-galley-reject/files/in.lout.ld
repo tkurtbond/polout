@@ -324,7 +324,8 @@ life in the early nineteenth century.}}}} }} } }
 @@D "3260 260"
 }
 {@@V sendheader {
-//{@@V aboveheadinggap} @@V headingfont @Font {@@V headingbreak @Break {@@V @LongNum @@V headingformat @@V title}}
+//{@@V aboveheadinggap} @@V headingfont @Font {@@V headingbreak @Break {@@V @HeadingBookmark
+|{0i} @@V @LongNum @@V headingformat @@V title}}
 // @@V @Run @@V @StartIfMajor
 // @PageMark @@V tag
 //{@DisplayGap} @@V headingtext}} } }
@@ -381,7 +382,7 @@ life in the early nineteenth century.}}}} }} } }
  }
 {@@E {
 { @@A { @@E {
-@@D "5617 376"
+@@D "5644 377"
 }
 {?? @@V @Do ??} } }
 }
@@ -395,7 +396,7 @@ life in the early nineteenth century.}}}} }} } }
 
 {@@E {
 { @@A { @@E {
-@@D "5609 376"
+@@D "5636 377"
 }
 {@@V @BeginDefinitionCounter @@V prefix} } }
 }
@@ -405,7 +406,7 @@ life in the early nineteenth century.}}}} }} } }
 
 {@@E {
 { @@A { @@E {
-@@D "5609 376"
+@@D "5636 377"
 }
 {@@V @BeginClaimCounter @@V prefix} } }
 }
@@ -415,7 +416,7 @@ life in the early nineteenth century.}}}} }} } }
 
 {@@E {
 { @@A { @@E {
-@@D "5609 376"
+@@D "5636 377"
 }
 {@@V @BeginPropositionCounter @@V prefix} } }
 }
@@ -425,7 +426,7 @@ life in the early nineteenth century.}}}} }} } }
 
 {@@E {
 { @@A { @@E {
-@@D "5609 376"
+@@D "5636 377"
 }
 {@@V @BeginLemmaCounter @@V prefix} } }
 }
@@ -435,7 +436,7 @@ life in the early nineteenth century.}}}} }} } }
 
 {@@E {
 { @@A { @@E {
-@@D "5609 376"
+@@D "5636 377"
 }
 {@@V @BeginCorollaryCounter @@V prefix} } }
 }
@@ -445,7 +446,7 @@ life in the early nineteenth century.}}}} }} } }
 
 {@@E {
 { @@A { @@E {
-@@D "5609 376"
+@@D "5636 377"
 }
 {@@V @BeginExampleCounter @@V prefix} } }
 }
@@ -461,7 +462,7 @@ life in the early nineteenth century.}}}} }} } }
  }
 {@@E {
 { @@A { @@E {
-@@D "6891 456"
+@@D "6918 457"
 }
 {?? @@V @Do ??} } }
 }
@@ -479,7 +480,7 @@ life in the early nineteenth century.}}}} }} } }
  }
 {@@E {
 { @@A { @@E {
-@@D "7138 474"
+@@D "7165 475"
 }
 {?? @@V @Do ??} } }
 }
@@ -504,7 +505,7 @@ life in the early nineteenth century.}}}} }} } }
  }
 {@@E {
 { @@A { @@E {
-@@D "7460 499"
+@@D "7487 500"
 }
 {?? @@V @Do ??} } }
 }
@@ -529,7 +530,7 @@ life in the early nineteenth century.}}}} }} } }
  }
 {@@E {
 { @@A { @@E {
-@@D "7779 524"
+@@D "7806 525"
 }
 {?? @@V @Do ??} } }
 }
@@ -554,7 +555,7 @@ life in the early nineteenth century.}}}} }} } }
  }
 {@@E {
 { @@A { @@E {
-@@D "8104 549"
+@@D "8131 550"
 }
 {?? @@V @Do ??} } }
 }
@@ -610,7 +611,7 @@ June 2023}
 { @@B { { @@A { @@E {
 { @@A { @@E {
 { @@A { @@E {
-@@D "8423 572"
+@@D "8450 573"
 }
 {@@V @IndexPart
   \a{"10.604.in.lout.1"}} } }
@@ -638,10 +639,11 @@ June 2023}
  }
 {@@E {
 { @@A { @@E {
-@@D "8896 609"
+@@D "8923 610"
 }
 {@@V sendheader {
-//{@@V aboveheadinggap} @@V headingfont @Font {@@V headingbreak @Break {@@V @LongNum @@V headingformat @@V title}}
+//{@@V aboveheadinggap} @@V headingfont @Font {@@V headingbreak @Break {@@V @HeadingBookmark
+|{0i} @@V @LongNum @@V headingformat @@V title}}
 // @@V @Run @@V @StartIfMajor
 // @PageMark @@V tag
 //{@DisplayGap} @@V headingtext}} } }
@@ -652,7 +654,7 @@ June 2023}
  }
 {@@E {
 { @@A { @@E {
-@@D "8874 608"
+@@D "8901 609"
 }
 {?? @@V @Do ??} } }
 }
@@ -668,7 +670,7 @@ June 2023}
   \f{{} @Join @@V @ShortNum}}}
 
 {@@E {
-@@D "8910 610"
+@@D "8937 611"
 }
 {@TitleMarker
   \a{"10.604.in.lout.1"}
@@ -676,13 +678,13 @@ June 2023}
 
 {@@E {
 { @@B { { @@A { @@E {
-@@D "8910 610"
+@@D "8937 611"
 }
 {@@V @Run NonStart} } }
  }
 {@@E {
 { @@A { @@E {
-@@D "10128 677"
+@@D "10182 679"
 }
 {?? @@V @Do ??} } }
 }
@@ -699,7 +701,7 @@ June 2023}
 
 {@@E {
 { @@A { @@E {
-@@D "8924 611"
+@@D "8951 612"
 }
 {@@V @Run} } }
 }
