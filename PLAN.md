@@ -4019,4 +4019,6 @@ rendering the same: `book-floats`, `collate-utf8`,
 `refs-index`, `report-footnotes`, `utf8-cross`; and 2 more:
 `linkdest-first-in-cat` (upstream bug 83) and `long-heading-plain`
 (a heading too wide for a line, whose plain text and messages are
-the reference's); 224 cases in all.
+the reference's); 224 cases in all. `make test` and `make valgrind`
+pass on atla, and `gmake test` on the six BSD hosts, with poc 0.17.0,
+2026-12-05.
