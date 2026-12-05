@@ -189,7 +189,12 @@ every heading has a nested bookmark, in PDF as `/Outlines`, in
 PostScript as pdfmarks; 12 cases with headings remade by polout
 (`differs`) and 6 new, 224 in all, upstream bug 83 fixed, passing `make test` on atla and the six BSD hosts (2026-12-05);
 `docs/user/bookmarks.md` is the user's guide.
-Decisions 1–39 are answered.
+Lout's manuals (decision 40, 2026-12-05, the user's choices): upstream's
+`doc/` in `manuals/`, set in PDF by `make manuals`, installed by
+`make install-manuals`, and attached to each release.
+Oberon-2 and Ada 2022 in poprg2lout (decision 41, 2026-12-05, the
+user's choices): Phase 14.6, planned in PLAN.md, not begun.
+Decisions 1–41 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all
@@ -298,7 +303,9 @@ BSDs their base system's.
 
 `data/` is upstream's library sources and must stay so, but for the
 26 `"poprg2lout -r -l..."` command words of decision 12 and
-`include/dsf`'s `@HeadingBookmark` of decision 39: never edit it
+`include/dsf`'s `@HeadingBookmark` of decision 39, and the Oberon-2
+and Ada packages of decision 41 (`oberon`, `oberonf`, `ada`, `adaf`,
+and their lines in `include/README`): never edit it
 otherwise, and never write generated files (`.li`, `.lp`) into it.
 
 `manuals/` is upstream's `doc/` without its three `outfile.ps`

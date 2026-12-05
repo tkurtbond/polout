@@ -492,6 +492,20 @@ record the answer here with its date.
     target alone, and over PDFs alone without the sources). The
     corpus and `tools/rendercompare` read `manuals/`. The other
     choices: the manuals' PDFs built by `make install` every time.
+41. **Oberon-2 and Ada 2022 in poprg2lout** (decided 2026-12-05, the
+    user's choices; Phase 14.6). Two new languages, beyond
+    prg2lout's 13. Their packages, `oberon` and `oberonf`, `ada` and
+    `adaf`, go in `data/include`, beside the others, so that
+    `@SysInclude { oberon }` works as `@SysInclude { eiffel }` does:
+    the third change to `data/` after decisions 12 and 39 (the other
+    choice: a directory of polout's own, installed beside the
+    library). Comments nest in Oberon-2, and in Haskell too: a
+    Haskell comment `{- a {- b -} c -}` ends at its second `-}`, where
+    prg2lout ends it at the first, so poprg2lout's Haskell differs
+    from prg2lout's (the other choice: no nesting, as prg2lout).
+    Oberon-2's predeclared names (`INTEGER`, `NEW`, `ABS`, ...) are
+    ordinary identifiers; only its reserved words are keywords. `-l`
+    takes `Oberon`, `Oberon-2` and `oberon`, and `Ada` and `ada`.
 
 ## Design
 
@@ -2602,6 +2616,7 @@ the analysis; in order of dependence:
   upstream's translations are of 3.05 and messages stay English
   (decision 10); the font modules (`OpenType*`) become a shared
   library only when another program needs them.
+- **Oberon-2 and Ada 2022 in poprg2lout** (decision 41): Phase 14.6.
 
 ### Phase 14.1: PDF parity, the native part [done 2026-12-04]
 
@@ -4037,3 +4052,87 @@ rendering the same: `book-floats`, `collate-utf8`,
 the reference's); 224 cases in all. `make test` and `make valgrind`
 pass on atla, and `gmake test` on the six BSD hosts, with poc 0.17.0,
 2026-12-05.
+
+### Phase 14.6: Oberon-2 and Ada 2022 in poprg2lout [not begun]
+
+Decision 41. Two languages that prg2lout lacks, each with a package
+pair in `data/include`, and nested comments in Oberon-2 and Haskell.
+There is no reference for either language, so their cases are made
+by polout (`make polcase`, `differs`) and checked by hand.
+
+**What the languages need** (2026-12-05, from `PrgTokens`,
+`PrgTables` and poprg2lout's scanner):
+
+- **Oberon-2** fits the tables as they are, but for its comments.
+  Keywords: the report's 34 reserved words (`ARRAY` to `WITH`, all
+  capitals, case-sensitive, so the keywords' hash serves);
+  predeclared names are identifiers (decision 41). Strings: `"..."`
+  and `'...'`, with no escapes. Numbers: digits, `A` to `F`, `H`,
+  `X`, `.`, `E` and `D` (`0FFH`, `41X`, `1.0D2`); a sign in an
+  exponent is printed as an operator, as C's `1e-3` already is.
+  Operators and delimiters: the report's table (`:=`, `#`, `..`,
+  `^`, `~`, `&`, `|`, ...), most of which are tokens already.
+  Comments: `(* ... *)`, which nest.
+- **Ada 2022** needs more of the scanner:
+  The Ada 2022 Reference Manual is in
+  `~/Reference/Computer/Languages/Ada/ARM/2022` (PDF, HTML and text);
+  the section numbers below are its.
+  - keywords are case-insensitive (2.9: "some or all of the letters
+    of a reserved word may be in upper case"): its 74 reserved words,
+    `abort` to `xor`, Ada 2012's 73 and `parallel` (counted from
+    `Text/RM-02.TXT`, 2026-12-05);
+  - `'` is an attribute tick after an identifier, `)` or `all`
+    (`X'First`, `T'(...)`, `A'Length`), and a character literal
+    (`'x'`) elsewhere, which a context-free token can't say. A
+    reserved word after a tick is an attribute's name, an
+    identifier, not a keyword (2.9's note: `X'Access`, `T'Range`,
+    `T'Digits`, `T'Delta`, `T'Mod`);
+  - strings `"..."`, in which `""` is a quote (2.6): the existing
+    escape may serve (escape `"`, legal after it `"`), to be tried,
+    else a flag on the token;
+  - comments `--` to the end of the line, as Haskell's; numbers with
+    `_` and based literals (2.4.2: `16#FF_FF#`, `2#1010#E3`); Ada
+    2022's `@` (the target name, 5.2.1) and `[ ]` (aggregates) as
+    tokens.
+- **Comment escapes** as the other languages have them, `(*@ ... *)`
+  for Oberon-2 and `--@` for Ada, so a comment can hold Lout.
+- The package pairs, on `eiffel` and `eiffelf`'s model, defining
+  `@Oberon` and `@Ada` and their options, calling
+  `poprg2lout -r -lOberon` and `-lAda`. Upstream's `modula` and `pas`
+  are quick hacks in Lout alone, not models.
+
+**Steps:**
+
+1. **The scanner** (`poprg2lout.Mod`, `PrgTokens`): a token flag for
+   nesting, so that its start string inside it opens a level and its
+   end delimiter closes one; a language flag for case-insensitive
+   keywords (hashed and looked up in one case); the tick rule, as a
+   language flag that turns `'` after an identifier, `)` or a
+   keyword named in the language into an operator, and the word
+   after such a tick into an identifier, keyword or not. Each new field
+   defaults to what prg2lout does, so the 13 languages but Haskell
+   write what they wrote.
+2. **`PrgExtra`**, a module written by hand (`PrgTables` is
+   generated from prg2lout.c by `tools/mkprgtables` and must stay
+   so): the Oberon-2 and Ada languages and their tokens, and the
+   nesting flag set on Haskell's comment tokens. The languages are
+   listed in alphabetical order with the others, so the usage
+   message (`-u`) and the language list in messages name all 15.
+3. **The packages**: `oberon`, `oberonf`, `ada` and `adaf` in
+   `data/include`, and their lines in `data/include/README`; AGENTS.md's
+   rule on `data/` names decision 41.
+4. **Cases**, made by `make polcase` and checked by hand: poprg2lout
+   alone on each language in raw and non-raw mode, and through
+   `@Filter` with each package's options; one case for each hard
+   point: nested comments (Oberon-2 and Haskell, with `(*@`, `{-@`
+   inside), each case of Ada keywords, ticks against character
+   literals (`X'First`, `Character'('a')`, `'''`), `""` in strings,
+   based numbers, `@` and `[ ]`. `prg2lout-haskell`, whose input
+   holds a nested comment, and the cases whose output holds the
+   usage message, are remade by polout and marked `differs`. A
+   module of polout's own source set with `@Oberon`.
+5. **Documents**: `docs/user/differences.md` (the two languages,
+   nested Haskell comments, the usage message), a user's guide page
+   for both languages, README and NEWS.md's `## Unreleased`.
+6. `make test` and `make valgrind` on atla, `gmake test` on the six
+   BSD hosts.
