@@ -1,5 +1,7 @@
 # polout
 
+This software is developed with the aid of AI.
+
 A port of Basser Lout 3.41 (June 2023), Jeffrey H. Kingston's
 document formatting system, to idiomatic Oberon-2, built with the
 Peaseblossom Oberon Compiler (`poc`). It reads what lout 3.41 reads
