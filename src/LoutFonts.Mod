@@ -2547,6 +2547,72 @@ BEGIN
   END
 END WordSize;
 
+(* How much further than its size word x, sized, reaches when it is
+   drawn: its characters' widths at its size are each truncated (lout's
+   FontChange), but PostScript and PDF draw its glyphs at their full
+   widths, and PDF its kerns at theirs too, from the original face, as
+   PrintWord does. Between words a space hides the difference; the
+   pieces of a word MapPages splits have no space between them, and
+   this, as the gap after each, keeps the next from being drawn over
+   its end (docs/developer/POLOUT-BUGS.md, 2). In units of x's size,
+   rounded; less x's last character's overhang, which WordSize adds. *)
+PROCEDURE Shortfall*(x: Node): INTEGER;
+  VAR w: N.Word; s: LS.String; buff: POINTER TO ARRAY OF CHAR;
+    f, bf: Font; m, size, base, ks, i: INTEGER; p, q, next: LONGINT;
+    a: LONGINT; c, code: CHAR; mt: Metrics;
+
+  (* c's width in the original face, as WordSize gives it at its size *)
+  PROCEDURE Width(c: CHAR): LONGINT;
+    VAR ua: CHAR;
+  BEGIN
+    IF ~bf.Known(c) THEN
+      ua := Maps.Map(m, Maps.unaccented, c);
+      IF (ua # c) & bf.Known(ua) THEN c := ua ELSE c := " " END
+    END;
+    bf.GetMetrics(c, mt); RETURN mt.right
+  END Width;
+
+BEGIN
+  w := x(N.Word); s := w.text;
+  IF (s[0] = 0X) OR (C.backEnd = C.plain) OR (w.wordFont < 1)
+     OR (w.wordFont > count) THEN
+    RETURN 0
+  END;
+  f := fonts[w.wordFont]; bf := fonts[f.face.fontNum];
+  m := f.table.fontMapping;
+  size := f.table.fontSize; base := bf.table.fontSize;
+
+  (* its characters, ligatures made, as PrintWord makes them *)
+  NEW(buff, LS.Length(s^) + 1);
+  p := 0; q := 0;
+  REPEAT
+    c := s[p]; INC(p); buff[q] := c;
+    IF w.wordLigatures & f.Ligature(s^, p - 1, next, code) THEN
+      buff[q] := code; p := next
+    END;
+    INC(q)
+  UNTIL s[p] = 0X;
+  buff[q] := 0X;
+
+  (* its widths, and PDF's kerns, in the original face's units; and
+     PostScript's kerns, at x's size *)
+  a := 0; ks := 0;
+  FOR i := 0 TO SHORT(q) - 1 DO a := a + Width(buff[i]) END;
+  FOR i := 0 TO SHORT(q) - 2 DO
+    IF C.backEnd = C.pdf THEN
+      a := a + KernLength(bf, m, buff[i], buff[i + 1])
+    ELSE ks := ks + KernLength(f, m, buff[i], buff[i + 1])
+    END
+  END;
+
+  (* at x's size, rounded to the nearest unit *)
+  a := a * size;
+  IF a >= 0 THEN a := (2 * a + base) DIV (2 * base)
+  ELSE a := -((-2 * a + base) DIV (2 * base))
+  END;
+  RETURN SHORT(a) + ks - w.fwd[N.colm]
+END Shortfall;
+
 (* FontSize(fnum, x): the size of font fnum; x is where a message that
    there is no font goes, and may be NIL if fnum is surely a font *)
 PROCEDURE Size*(fnum: INTEGER; x: Node): INTEGER;
@@ -2842,11 +2908,13 @@ BEGIN
   RETURN res
 END DoVShift;
 
-(* DoAddGap(new_acat): a gap of 0i added to acat *)
-PROCEDURE DoAddGap(acat: N.Object);
+(* DoAddGap(new_acat): a gap of 0i added to acat; join for one between
+   pieces of a word split by MapPages, which takes its width from the
+   piece before it (Shortfall) *)
+PROCEDURE DoAddGap(acat: N.Object; join: BOOLEAN);
   VAR g: N.GapObj;
 BEGIN
-  g := L.NewGapObj();
+  g := L.NewGapObj(); g.pageJoin := join;
   g.pos := acat.pos;
   g.hspace := 0; g.vspace := 0;
   N.SetGap(g.gap, TRUE, FALSE, TRUE, N.fixedUnit, N.edgeMode, 0);
@@ -2854,14 +2922,16 @@ BEGIN
   L.Link(acat, g)
 END DoAddGap;
 
-(* A new ONE_COL holding an ACAT, first, a gap, for MapSmallCaps *)
-PROCEDURE Skeleton(x: N.Word; first: Node; VAR newX, newAcat: N.Object);
+(* A new ONE_COL holding an ACAT, first, a gap, for MapSmallCaps and
+   MapPages (join, as DoAddGap's) *)
+PROCEDURE Skeleton(x: N.Word; first: Node; join: BOOLEAN;
+                   VAR newX, newAcat: N.Object);
 BEGIN
   newX := L.NewObject(N.oneCol); newX.pos := x.pos;
   newAcat := L.NewObject(N.acat); newAcat.pos := x.pos;
   L.Link(newX, newAcat);
   L.Link(newAcat, first);
-  DoAddGap(newAcat)
+  DoAddGap(newAcat, join)
 END Skeleton;
 
 (* MapSmallCaps(x, style): word x in small capitals: its characters that
@@ -2924,7 +2994,7 @@ BEGIN
     | allNon:  (* none so far transformable *)
       IF uc # 0X THEN
         newY := DoWord(buff, w, w.wordFont);
-        Skeleton(w, newY, newX, newAcat);
+        Skeleton(w, newY, FALSE, newX, newAcat);
         LS.Clear(buff); LS.Char(buff, uc); state := mixedTrans
       ELSE LS.Char(buff, c)
       END
@@ -2932,12 +3002,12 @@ BEGIN
       IF uc # 0X THEN LS.Char(buff, uc)
       ELSE
         newY := DoVShift(w, vshift, DoWord(buff, w, small));
-        Skeleton(w, newY, newX, newAcat);
+        Skeleton(w, newY, FALSE, newX, newAcat);
         LS.Clear(buff); LS.Char(buff, c); state := mixedNon
       END
     | mixedNon:  (* the last not transformable, some before it were *)
       IF uc # 0X THEN
-        L.Link(newAcat, DoWord(buff, w, w.wordFont)); DoAddGap(newAcat);
+        L.Link(newAcat, DoWord(buff, w, w.wordFont)); DoAddGap(newAcat, FALSE);
         LS.Clear(buff); LS.Char(buff, uc); state := mixedTrans
       ELSE LS.Char(buff, c)
       END
@@ -2945,7 +3015,7 @@ BEGIN
       IF uc # 0X THEN LS.Char(buff, uc)
       ELSE
         L.Link(newAcat, DoVShift(w, vshift, DoWord(buff, w, small)));
-        DoAddGap(newAcat);
+        DoAddGap(newAcat, FALSE);
         LS.Clear(buff); LS.Char(buff, c); state := mixedNon
       END
     END;
@@ -2998,9 +3068,9 @@ PROCEDURE MapPages*(x: Node; VAR style: N.Style): Node;
     LS.Clear(buff);
     FOR j := starts[i] TO starts[k] - 1 DO LS.Char(buff, w.text[j]) END;
     p := DoWord(buff, w, w.wordFont);
-    IF first THEN Skeleton(w, p, newX, newAcat); first := FALSE
+    IF first THEN Skeleton(w, p, TRUE, newX, newAcat); first := FALSE
     ELSE
-      IF k < n THEN L.Link(newAcat, p); DoAddGap(newAcat)
+      IF k < n THEN L.Link(newAcat, p); DoAddGap(newAcat, TRUE)
       ELSE L.Link(newAcat, p)
       END
     END

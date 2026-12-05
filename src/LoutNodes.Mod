@@ -420,7 +420,10 @@ TYPE
     gap*: Gap;
     (* the optimal paragraph breaker's *)
     saveBadness*, saveSpace*, saveActualGap*: INTEGER;
-    savePrev*, saveCwid*: Node
+    savePrev*, saveCwid*: Node;
+    (* polout's: a gap between pieces of a word split by LoutFonts.
+       MapPages, whose width is set when the piece before it is sized *)
+    pageJoin*: BOOLEAN
   END;
 
   (* os6 and os26: symbol table entries *)

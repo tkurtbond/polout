@@ -649,6 +649,11 @@ BEGIN
         ELSE
           ASSERT(g # NIL, broken);
           gp := Gap(g);
+          (* between pieces of a split word, what the piece before
+             reaches beyond its size when drawn (LoutFonts.Shortfall) *)
+          IF gp.pageJoin & (dim = colm) & N.IsWord(prev.kind) THEN
+            gp.gap.width := F.Shortfall(prev)
+          END;
           tmp := G.MinGap(N.Fwd(prev, dim), N.Back(y, dim), N.Fwd(y, dim),
             gp.gap);
           ASSERT(gp.gap.mode # N.noMode, broken);

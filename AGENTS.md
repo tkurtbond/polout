@@ -372,6 +372,10 @@ expected outputs.
   Behaviour that is only odd, where it is not clear upstream is
   wrong, is raised with the user one case at a time; what the user
   chooses to keep is documented in [HUH.md](HUH.md).
+- **Bugs in polout's own code** found after the phase that wrote it
+  are recorded in
+  [docs/developer/POLOUT-BUGS.md](docs/developer/POLOUT-BUGS.md),
+  numbered, with cause, fix and case.
 - **Comments explain why.**
 - **Record decisions and findings in PLAN.md as they happen**,
   including the upstream bugs found and whether polout reproduces each.

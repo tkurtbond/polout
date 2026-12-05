@@ -825,7 +825,7 @@ PROCEDURE ManifestAcat(x, env: Node; VAR style: N.Style; bthr, fthr: Threads;
                        fcr: BOOLEAN): Node;
   VAR link, gaplink, y, z, prev: Node; o: N.Object; g: N.GapObj;
     newStyle: N.Style; resInc, kind: INTEGER; p: D.Pos; s1, s2: LS.String;
-    py, pp: N.Item;
+    py, pp: N.Item; joined: BOOLEAN; u: INTEGER;
 
   (* the next object y, manifested *)
   PROCEDURE Child(y: Node): Node;
@@ -857,6 +857,7 @@ BEGIN
   ASSERT(y.kind # N.gapObj, broken);
 
   (* the first child, and any cross references *)
+  joined := FALSE;
   y := Child(y);
   IF ok & (crs # NIL) THEN Insinuate(crs, link) END;
   prev := y;
@@ -930,13 +931,30 @@ BEGIN
       L.MoveLink(link, y, N.child);
       L.DisposeObject(z);
       L.DisposeChild(L.Up(prev));
-      L.DisposeChild(gaplink)
+      L.DisposeChild(gaplink);
+      joined := TRUE
     END;
     prev := y;
 
     (* any cross references *)
     IF ok & (crs # NIL) THEN Insinuate(crs, link) END;
     gaplink := L.NextDown(link)
+  END;
+
+  (* Child saw the words joined above one by one, so a joined word with
+     more characters beyond its font's mapping than a page holds is
+     split now (Phase 14.5): characters the reader makes words of their
+     own, as it does emoji, are joined here *)
+  IF joined & ok & Ch.utf8 THEN
+    link := L.Down(x);
+    WHILE link # x DO
+      y := L.Child(link);
+      IF N.IsWord(y.kind) THEN
+        u := y(N.Item).underline;
+        y := H.MapPages(y, style); SetUnderlineFlag(y, u)
+      END;
+      link := L.NextDown(link)
+    END
   END;
   ReplaceWithSplit(x, bthr, fthr);
   RETURN x

@@ -568,6 +568,7 @@ BEGIN
     g := NewGapObj();
     g.gap := x(N.GapObj).gap;
     g.hspace := x(N.GapObj).hspace; g.vspace := x(N.GapObj).vspace;
+    g.pageJoin := x(N.GapObj).pageJoin;
     IF Down(x) # x THEN
       Link(g, CopyObject(Child(Down(x)), pos, noPos))
     END;

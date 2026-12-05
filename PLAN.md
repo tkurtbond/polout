@@ -3823,6 +3823,32 @@ open:
   that is not split: one that `Manifest` does not take to be set
   (`ok` false) but is sized and printed all the same; no case
   reaches it. Cases `utf8-page-overflow` and `utf8-page-overflow-pdf`.
+  Found after the phase (2026-12-04, making a demonstration with
+  Noto Emoji): `Manifest` joins words with no space between them
+  (`ManifestAcat`) after it has manifested each, so a word too big for
+  a page, made of shorter ones, escaped the split and gave 37.81. The
+  reader makes a word of each emoji, so 150 emoji written together did
+  this; so did a word and a quoted word. `ManifestAcat` now splits
+  each word it joined, once all are joined, keeping its underline flag
+  (else `FixAcatCol` halted at an ACAT of pieces with no flag set,
+  under `@Underline` or not). Case `utf8-page-joined`
+  (docs/developer/POLOUT-BUGS.md, 1).
+  Found with it: each piece was drawn over the end of the one before
+  (by 55.7 units in `utf8-page-overflow-pdf`), since a word's size
+  is its characters' widths at its size, each truncated, as lout's
+  are, but its glyphs are drawn at their full widths; between words
+  a space hides this. The gap between pieces is now marked
+  (`pageJoin`, a field of polout's in GAP_OBJ, set only by
+  `MapPages`, so small capitals are as lout's), and sizing gives it
+  `LoutFonts.Shortfall` of the piece before: the piece's glyphs'
+  widths, and in PDF its kerns, from the unscaled face (as PDF's
+  `PrintWord` draws them; PostScript's kerns are sized), taken to
+  its size and rounded, less its size. The pieces of
+  `utf8-page-overflow` and `utf8-page-overflow-pdf` moved by 58 and
+  56 units, and render without overlap (ghostscript and poppler,
+  600 dpi), 2026-12-04 (docs/developer/POLOUT-BUGS.md, 2).
+  With both fixed, `make test` passes on atla and the six BSD hosts
+  (212 of 212 cases there, 6 skipped), poc 0.17.0, 2026-12-04.
 - **Small capitals count capitals**: `MapSmallCaps` turns a word
   counting the capitals of its characters as characters it needs
   (`TurnCaps`), so it goes to a page with room for them too; else a
