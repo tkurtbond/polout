@@ -1,0 +1,3 @@
+polout file "in.lout":
+     5,1: 56.1c object too high for 23.7c space; page will overflow
+     2,1: size constraint INF,29.700c,INF broken by 0.000c,62.099c

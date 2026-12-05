@@ -529,6 +529,19 @@ record the answer here with its date.
     variable, turning it on whenever `-8` is given, or leaving it to
     poprg2lout's command line. This is the fourth change allowed in
     `data/`.
+43. **An object too high for any page** (decided 2026-12-05, the
+    user's choice). In lout 3.41 a component of a forcing galley
+    that is too high for its target, even scaled to half its size,
+    is rejected with 19.12 or 19.14, "will try elsewhere"; no target
+    is higher, so the galley stops there and the rest of the
+    document is lost, with exit status 0. polout places it anyway,
+    in every back end, and the page overflows, with the new warning
+    19.16 or 19.17, "%s object too high for %s space; page will
+    overflow". These are the numbers and text of William Bader's
+    fork (c8caec6), which does it in plain text only, and skips
+    scaling there. polout still scales where the C does. The other
+    choices: keep lout 3.41's behaviour, or do as the fork does, in
+    plain text only. See "Lout after 3.41".
 
 ## Design
 
@@ -1537,6 +1550,91 @@ is raised with the user before it goes here.
     split's child in the printing direction, and the across loop
     begins at the first child. Test: `linkdest-first-in-cat` (differs,
     made with polout).
+
+## Lout after 3.41
+
+Checked 2026-12-05. polout ports, and is compared with, Jeffrey
+Kingston's Lout 3.41 of June 2023
+(`/usr/local/sw/src/doctools/lout/lout-2023_06_19`), downloaded from
+his page <http://jeffreykingston.id.au/lout/> as
+<http://jeffreykingston.id.au/lout/lout-3.41.tar.gz>, whose whatsnew
+says it changes no function over 3.40, only what the current C
+compiler warned of. William Bader keeps a fork at
+github.com/william8000/lout (cloned in
+`/usr/local/sw/src/doctools/lout/lout`, 3.43.5 at c8caec6,
+2026-10-30). Its tag 3.41 (2020) is 3.40 with two CVE fixes, a
+different 3.41 from Kingston's, and it has merged Kingston's June 2023
+changes since. Its C was compared with the tarball's, change by
+change, for what alters behaviour. The reference stays Kingston's
+3.41, and of the fork's changes polout takes only one, in a form of
+its own: an object too high for any page (decision 43). The details, with each change's
+commit, are in
+[docs/developer/lout-github-fork.md](docs/developer/lout-github-fork.md);
+lout's project page is <http://savannah.nongnu.org/projects/lout>.
+
+- **Fixed in polout already.**
+  - The CVE fixes: z02 `srcnext`'s overrun (upstream bug 11), and
+    z33 `DbRetrieveNext`'s, z39 `strcollcmp`'s and
+    `StringQuotedWord`'s fixed buffers (polout's text grows as needed;
+    Phase 1.3, the C's fixed buffers).
+  - Uninitialized row and column sizes in `CopyObject`,
+    `insert_split`, `MinSize` and `BreakObject`: polout's nodes are
+    zeroed when made or reused (`LoutList`).
+  - z37's font count, an `unsigned short` that wraps at 65535 so that
+    error 37.21 and 37.51 can never be given: polout's count is an
+    `INTEGER`.
+  - prg2lout's `ErrorHeader` buffer, overrun by a long file name,
+    and z14's `kerned_glyphs` and the NULL checks in
+    z07, z22 `SetTarget` and z48: Oberon checks bounds and NIL.
+- **Messages only.** z22's 22.2, "FindSplitInGalley failed", is given
+  an argument it has no place for; polout prints the same text, and
+  it is an internal error. z08's "word is too long" `%ld` changes
+  only C's types.
+- **Moot under decision 22.** `include/tblf`'s `@PaintBox` names
+  `col` for `p` in its PDF branch, which polout never takes.
+- **Changes to output, not adopted** (each would make polout differ
+  from the reference):
+  - `CM` is 72 × 20 / 2.54 (566.93) where it was 567, and `SF` 4096
+    where it was 256 (`MAX_FULL_LENGTH` falling from about 148 m to
+    9.2 m), so every length in `c` moves a little;
+  - z49's `/cm` written with three decimals;
+  - z16 `AdjustSize` no longer stops for a negative size under
+    `@Rotate`, writes its sizes to stderr, and changes the words of 16.5;
+  - z03's PDF, bitmap and WebP files for `@IncludeGraphic` through
+    pdftops, convert or magick, and `@name@start:end` segments;
+  - `SOURCE_DATE_EPOCH` for the date written in output;
+  - `--help` and `--version`.
+- **Taken, in polout's own form: an object too high for any page**
+  (decision 43). A component of a forcing galley (`@Display` in a
+  document's text is one) higher than twice the space for it is
+  rejected with 19.12 or 19.14, "will try elsewhere". No page is
+  higher, so the galley stops there, and the rest of the document is
+  lost, with only that warning and exit status 0. Under `-p`, a
+  120-line `@OneRow` after "Before." leaves a plain-text page with
+  "Before." and nothing else, in lout 3.41 and, until decision 43,
+  in polout; in PostScript the same (checked 2026-12-05). The fork
+  (c8caec6, z19 `AttachGalley`) lets such a component overflow its
+  page in plain text only, with new warnings 19.16 and 19.17,
+  "object too high for %s space; page will overflow", since plain
+  text cannot scale. polout does so in every back end
+  (`LoutGalleys.AttachGalley`, `Overflow`), still scaling where the
+  C scales, and only in the height (the fork's `dim == ROWM`).
+  The 120-line `@OneRow` then comes out whole, overflowing its page,
+  with "After." after it, in plain text and PostScript, with warning
+  19.16, and with the size finder's own warning that the page's
+  constraint is broken. In PostScript and PDF the overflowing page is
+  printed with its top at the first page's height, which is the
+  paper's (`%%DocumentMedia`, the PDF `/MediaBox`), so that it runs
+  off the bottom of the paper, not the top (`PrintComponents`, only
+  once an object has overflowed, so that no other output changes).
+  Tests: `tall-object-plain`, `tall-object-ps` (differs, made with
+  polout). Of lout's manuals, the User's Guide in plain text meets it:
+  the `@Graph` summary (`gra_summ`, 51.3c for 21.6c) was rejected, and
+  lout's plain text, and polout's until decision 43, stopped after 264
+  lines, in its table of contents; polout's now runs to the end of the index, 28,979 lines. The
+  manuals' PostScript and PDF, and the other manuals' plain text, are
+  as they were (`make compare`, 2026-12-05). `make test` passes on atla
+  (241 cases) and `gmake test` on the six BSD hosts (2026-12-05).
 
 ## Phase 1: The repository, the harness and the spikes [done]
 

@@ -8,7 +8,8 @@ listed at the end, under "Open questions".
 
 Most of what follows was checked against the source rather than taken
 from the documentation. The source is the tarball
-`/usr/local/sw/src/doctools/lout-2023_06_19`, measured with `wc`,
+`/usr/local/sw/src/doctools/lout-2023_06_19` (since 2026-12-05,
+`/usr/local/sw/src/doctools/lout/lout-2023_06_19`), measured with `wc`,
 `grep` and short scripts. The documentation is the four manuals in
 `/usr/local/sw/versions/lout/3.41/lout.doc`: the design paper, the
 Expert's Guide, the User's Guide and the slides. Facts about poc come

@@ -71,6 +71,8 @@ VAR
   (* z22 *)
   first: BOOLEAN;                  (* no page printed yet *)
   pageLabel, prevPageLabel: Node;  (* this page's label and the last's *)
+  paperHeight: INTEGER;            (* the first page's height, the paper's *)
+  overflowed: BOOLEAN;             (* an object has overflowed its page *)
   deadCount: INTEGER;              (* MakeDead's statics *)
   deadStore: Node;
 
@@ -201,7 +203,8 @@ END ScanInt;
 (* z22: galley service *)
 
 PROCEDURE PromoteInit*;
-BEGIN first := TRUE; pageLabel := NIL; prevPageLabel := NIL
+BEGIN first := TRUE; pageLabel := NIL; prevPageLabel := NIL;
+  overflowed := FALSE
 END PromoteInit;
 
 (* Interpose(z, typ, x, y): a new object of kind typ above z, as wide
@@ -445,7 +448,7 @@ END PageLabelString;
    them *)
 PROCEDURE PrintComponents(hd, stopLink: Node);
   VAR link, y, z, tt, why: Node; o: N.Object; c: N.Constraint;
-    b: LS.Buffer; dim, bb, ff, aback, afwd: INTEGER;
+    b: LS.Buffer; dim, bb, ff, aback, afwd, top: INTEGER;
 BEGIN
   link := hd;
   WHILE L.NextDown(link) # stopLink DO
@@ -514,9 +517,11 @@ BEGIN
         P.FixAndPrintObject(y, N.Back(y, N.colm), N.Back(y, N.colm),
           N.Fwd(y, N.colm), N.colm, FALSE, 0, 0, aback, afwd);
         PageLabelString(b);
+        top := N.Size(y, N.rowm);
         IF first THEN
           B.current.PrintBeforeFirstPage(N.Size(hd, N.colm),
             N.Size(y, N.rowm), b.s^);
+          paperHeight := N.Size(y, N.rowm);
           first := FALSE
         ELSE
           B.current.PrintBetweenPages(N.Size(hd, N.colm),
@@ -524,9 +529,15 @@ BEGIN
         END;
         IF prevPageLabel # NIL THEN L.DisposeObject(prevPageLabel) END;
         prevPageLabel := pageLabel; pageLabel := NIL;
+        IF overflowed & (top > paperHeight) THEN
+          (* a page that an object has overflowed (Overflow) is printed
+             with its top at the paper's, the first page's height, which
+             is the media's, so that it runs off the bottom of the paper
+             rather than the top *)
+          top := paperHeight
+        END;
         P.FixAndPrintObject(y, N.Back(y, N.rowm), N.Back(y, N.rowm),
-          N.Fwd(y, N.rowm), N.rowm, FALSE, N.Size(y, N.rowm), 0,
-          aback, afwd)
+          N.Fwd(y, N.rowm), N.rowm, FALSE, top, 0, aback, afwd)
       END;
       L.DisposeChild(L.NextDown(link));
       H.FilterScavenge(FALSE)
@@ -999,6 +1010,20 @@ BEGIN
   D.End
 END TooBig;
 
+(* Overflow(num, size, bfc, y): warning 19.num (16 or 17) that an object
+   of height size is placed in bfc's space although it is too high,
+   with the size and the space in centimetres. polout's own, the
+   message being the GitHub fork's (c8caec6), which does this in plain
+   text only *)
+PROCEDURE Overflow(num, size, bfc: INTEGER; y: Node);
+BEGIN
+  overflowed := TRUE;
+  D.Begin(19, num, "%s object too high for %s space; page will overflow",
+    D.warn, y(N.Item).pos);
+  Cm(size); Cm(bfc);
+  D.End
+END Overflow;
+
 (* AttachGalley(hd, inners, suspendPt): attach hd, which may be
    unsized, to a target, searching from where it is, and promote its
    first definite component. What happened is the result, one of
@@ -1250,7 +1275,14 @@ BEGIN
                   scaled := TRUE
                 END
               END;
-              IF ~scaled THEN
+              IF ~scaled & h.forceGall & (N.Size(y, dim) > 0) & (dim = N.rowm) THEN
+                (* too high for its target even at half its size: the C
+                   rejects it, and since no target is higher, the galley
+                   stops here and the rest of the document is lost, with
+                   exit status 0. polout lets it overflow (PLAN.md, Lout
+                   after 3.41) *)
+                Overflow(16, N.Size(y, dim), c.bfc, y)
+              ELSIF ~scaled THEN
                 IF N.Size(y, dim) > 0 THEN
                   IF dim = N.rowm THEN TooBig(12, dim, N.Size(y, dim), c.bfc, FALSE, y)
                   ELSE TooBig(13, dim, N.Size(y, dim), c.bfc, FALSE, y)
@@ -1309,7 +1341,11 @@ BEGIN
                   scaled := TRUE
                 END
               END;
-              IF ~scaled THEN
+              IF ~scaled & h.forceGall & (N.Size(z, dim) > 0) & (h.limiter # why)
+                  & (dim = N.rowm) THEN
+                (* as for the first component above *)
+                Overflow(17, N.Size(z, dim), c.bfc, y)
+              ELSIF ~scaled THEN
                 h.limiter := why;
                 IF N.Size(z, dim) > 0 THEN
                   IF dim = N.rowm THEN TooBig(14, dim, N.Size(z, dim), c.bfc, FALSE, y)

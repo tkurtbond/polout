@@ -280,6 +280,22 @@ difference not listed here is a bug (PLAN.md, decision 2).
   output to differ from. Test: none shows a difference; the cases
   that break and fill paragraphs (`doc-paragraphs`, `doc-tbl-rotate`)
   give lout's output.
+- **An object too high for any page overflows its page** (PLAN.md,
+  decision 43). When an object that must go onto the page, such as
+  a `@Display` or an unbreakable table, is more than twice as high
+  as the space for it, lout warns "will try elsewhere" (19.12 or
+  19.14). No page is higher, so lout sets nothing more, and the rest
+  of the document is lost, with exit status 0. polout sets the
+  object anyway, running past the bottom of its page (in PostScript
+  and PDF, off the bottom of the paper), and goes on,
+  with the new warning 19.16 or 19.17, "object too high for ...
+  space; page will overflow", in every back end. A smaller object is
+  still scaled to fit, as lout scales it. Lout's GitHub fork does the
+  same in plain text only (`docs/developer/lout-github-fork.md`).
+  The User's Guide in plain text is one such document: lout's stops
+  after 264 lines, in its table of contents, since the `@Graph`
+  options' summary is too high for a page, and polout's
+  runs to its end. Tests: `tall-object-plain`, `tall-object-ps`.
 
 ## Databases
 

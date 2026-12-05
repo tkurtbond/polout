@@ -100,7 +100,10 @@ poprg2lout matches prg2lout on every language and option but for
 its bugs, 68 to 77, fixed (75 and 76 as the user chose); 47 new
 cases, 159 in all. The User's Guide now runs to its end, the same
 as the reference's but for the time it prints and fixed bugs, in
-PostScript, plain text and PDF, each run.
+PostScript, plain text and PDF, each run; in plain text that end
+was, in both, the table of contents (264 lines), since the `@Graph`
+summary is too high for a plain-text page, until decision 43 let it
+overflow and polout's ran to the index (2026-12-05).
 Phase 13, install, valgrind and the BSD hosts, is done (2026-12-03):
 `make install` (with `PREFIX` and `DESTDIR`) and `make uninstall`
 work, and the installed initializing run writes the same `.li` and
@@ -217,7 +220,7 @@ rune (`LoutMaps.glyphRunes`, shown as its name's character by
 `@Char quotesingle` and `@Char grave`, and the program packages'
 `straightquotes` option passes it. 239 cases; `make test` and `make
 valgrind` pass on atla, and `gmake test` on the six BSD hosts.
-Decisions 1–42 are answered.
+Decisions 1–43 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all
@@ -269,7 +272,8 @@ they already settled:
 
 | What | Where |
 |---|---|
-| Upstream source (the C being ported) | `/usr/local/sw/src/doctools/lout-2023_06_19` (tarball, no version control; built in place, so it holds `.o` files and `Log.make*`) |
+| Upstream source (the C being ported) | `/usr/local/sw/src/doctools/lout/lout-2023_06_19`: Jeffrey Kingston's own Lout 3.41 of June 2023, a tarball (no version control; built in place, so it holds `.o` files and `Log.make*`). Downloaded from his page <http://jeffreykingston.id.au/lout/>, as <http://jeffreykingston.id.au/lout/lout-3.41.tar.gz>; savannah's releases stop at 3.40 |
+| William Bader's fork (not the reference) | `/usr/local/sw/src/doctools/lout/lout`: a clone of github.com/william8000/lout, 3.43.5 at c8caec6 (2026-10-30). Its own "3.41" (2020) is 3.40 with two CVE fixes, not Kingston's; it merged Kingston's June 2023 changes later. What it changes, and what that means for polout, is [docs/developer/lout-github-fork.md](docs/developer/lout-github-fork.md), summed up in PLAN.md's "Lout after 3.41". Lout's project page, which the fork points to, is <http://savannah.nongnu.org/projects/lout> |
 | The reference build (atla) | `/usr/local/sw/versions/lout/3.41`: `bin/lout`, `bin/prg2lout`, data in `lout.lib/` (`include`, `data`, `font`, `maps`, `hyph`, `locale`), `lout.man/`, `lout.doc/`. Not on `PATH`; `/usr/bin/lout` is Fedora's, a different build |
 | The compressing reference (atla) | `/usr/local/sw/versions/lout/3.41-zlib/bin`: `lout` and `prg2lout` built with `PDF_COMPRESSION = 1` and linked with the system's `libz.so.1` (zlib-ng-compat), using 3.41's `lout.lib` (PLAN.md, decision 8) |
 | Lout's manuals | `lout.doc/` above: `design/lout-design.pdf` (the design paper), `expert/lout-expert.pdf` (the language), `user/lout-user.pdf` (the packages), `slides/lout-slides.pdf`, each with its Lout source and `outfile.ps`. The installed sources hold the leftovers of runs (`lout.li`, `.ld` files); the corpus uses `manuals/`, a copy of the upstream tree's pristine `doc/`, instead |

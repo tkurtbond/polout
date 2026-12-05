@@ -4,6 +4,16 @@ What changed in each release of polout and poprg2lout, newest first.
 Each section is `## x.y.z (yyyy-mm-dd)`; `make dist` refuses a version
 without one. What is not yet released is under `## Unreleased`.
 
+## Unreleased
+
+- An object too high for any page, such as a `@Display` more than
+  twice as high as the page's text, now overflows its page, with the
+  new warning 19.16 or 19.17, "object too high for ... space; page
+  will overflow", in every back end. lout 3.41 warns "will try
+  elsewhere" and loses the rest of the document; the User's Guide in
+  plain text, for one, stopped in its table of contents (PLAN.md,
+  decision 43). Tests `tall-object-plain`, `tall-object-ps`.
+
 ## 0.2.0 (2026-12-05)
 
 - **Lout's manuals** are in `manuals/`, unchanged; `make manuals`
