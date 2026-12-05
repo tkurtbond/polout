@@ -24,7 +24,13 @@ CANDIDATES = [('one', 'seven', -60), ('seven', 'one', -40),
 def feature_tags(f, lookup):
     return [ft for ft, sc in f.getLookupInfo(lookup)[2]]
 
-def kept_glyphs(f):
+# PoloutTestSerifX's characters beyond LtLatin1.LCM's (PLAN.md, Phase
+# 14.5): Latin Extended-A, and the Greek and Cyrillic letters, more
+# than one page of 128 holds
+EXTRA = list(range(0x100, 0x180)) + list(range(0x386, 0x3cf)) + \
+    list(range(0x400, 0x460))
+
+def kept_glyphs(f, extra=()):
     byuni = {}
     for g in f.glyphs():
         if g.unicode >= 0 and g.unicode not in byuni:
@@ -37,6 +43,9 @@ def kept_glyphs(f):
             u = fontforge.unicodeFromName(n)
             if u in byuni:
                 keep.add(byuni[u])
+    for u in extra:
+        if u in byuni:
+            keep.add(byuni[u])
     # the ligatures of liga whose components are all kept, until no
     # more are found
     ligas = [s for l in f.gsub_lookups if 'liga' in feature_tags(f, l)
@@ -62,9 +71,9 @@ def kept_glyphs(f):
                     keep.add(r[0]); more = True
     return keep
 
-def subset(path, fontname, family, oldkern_only):
+def subset(path, fontname, family, oldkern_only, extra=()):
     f = fontforge.open(path)
-    keep = kept_glyphs(f)
+    keep = kept_glyphs(f, extra)
     for l in list(f.gsub_lookups):
         if oldkern_only or 'liga' not in feature_tags(f, l):
             f.removeLookup(l)
@@ -136,4 +145,10 @@ f.close()
 f, kerns = subset(SERIF, 'PoloutTestSerif', 'Polout Test Serif', False)
 add_pairs(f, kerns)
 f.generate(os.path.join(out, 'PoloutTestSerif.otf'), flags=('opentype',))
+f.close()
+
+f, kerns = subset(SERIF, 'PoloutTestSerifX', 'Polout Test Serif X', False,
+                  EXTRA)
+add_pairs(f, kerns)
+f.generate(os.path.join(out, 'PoloutTestSerifX.otf'), flags=('opentype',))
 f.close()

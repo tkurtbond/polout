@@ -8,9 +8,17 @@ MODULE LoutMaps;
    capitals (z38's MapSmallCaps) need the fonts, and are in LoutFonts,
    which breaks the C's cycle between z37 and z38.
 
-   A mapping is a number, 1 to 19; 0 is no mapping (@Mapping { - }).
-   Mapping n is named "vec" followed by n + 1 in PostScript, as the C
-   names it.
+   A mapping is a number from 1; 0 is no mapping (@Mapping { - }).
+   At most 19 are read from files, as in the C. The nth read is named
+   "vec" followed by n + 1 in PostScript, as the C names it.
+
+   Under -8 (Phase 14.5, decision 35) a face's extra pages each have
+   a mapping polout makes, not reads: a page mapping. Its codes below
+   128 are its base mapping's, and the others are given to characters
+   as they are first set (AddChar), never taken back. It is named
+   "pvec" followed by its number among them, and is printed on every
+   page that uses it (EnsurePrinted), not in the setup, since it may
+   grow after any page.
 
    Translated to Oberon-2 for polout from Basser Lout 3.41's z38.c
    (MapInit, NameInsert, NameRetrieve, MapLoad, MapCharEncoding,
@@ -50,7 +58,7 @@ CONST
   (* the maps of a mapping *)
   upper* = 0; lower* = 1; unaccented* = 2; accent* = 3;
   maps = 4;
-  maxMap = 20;     (* MAX_MAP: mappings are 1 to maxMap - 1 *)
+  maxMap = 20;     (* MAX_MAP: mappings read are at most maxMap - 1 *)
   maxChash = 353;  (* MAX_CHASH: the size of a mapping's hash table *)
   maxChars = 256;  (* MAX_CHARS *)
   noChar = "-none-";  (* STR_NOCHAR: a code with no character *)
@@ -75,12 +83,16 @@ TYPE
        code first *)
     uni: POINTER TO ARRAY maxChars OF LONGINT;
     byUni: ARRAY maxChars OF CHAR;
-    nUni: INTEGER
+    nUni: INTEGER;
+    page: BOOLEAN;  (* a page mapping (Phase 14.5) *)
+    next: INTEGER   (* a page mapping's first free code, maxChars if none *)
   END;
+  Table = POINTER TO ARRAY OF Mapping;
 
 VAR
-  table: ARRAY maxMap OF Mapping;
+  table: Table;
   top: INTEGER;  (* the first free slot in table; 0 is no mapping *)
+  nRead, nPages: INTEGER;  (* the mappings read, and the page mappings *)
   notdef: LS.String;  (* the name of an undefined character *)
 
 PROCEDURE Hash(s: ARRAY OF CHAR): INTEGER;
@@ -286,6 +298,20 @@ BEGIN
   END
 END ReadMaps;
 
+(* map put in the next slot of table, which grows: its number *)
+PROCEDURE Slot(map: Mapping): INTEGER;
+  VAR t: Table; i: LONGINT;
+BEGIN
+  IF top = LEN(table^) THEN
+    NEW(t, 2 * LEN(table^));
+    FOR i := 0 TO LEN(table^) - 1 DO t[i] := table[i] END;
+    FOR i := LEN(table^) TO LEN(t^) - 1 DO t[i] := NIL END;
+    table := t
+  END;
+  table[top] := map; INC(top);
+  RETURN top - 1
+END Slot;
+
 (* MapLoad(file_name, recoded): the mapping read from file name, given
    at pos; recoded if the font using it needs recoding, so that the
    mapping may have to be printed. A file may be loaded more than once,
@@ -302,11 +328,12 @@ BEGIN
       RETURN res
     END
   END;
-  IF top = maxMap THEN
+  IF nRead = maxMap - 1 THEN
     LoutDiag.Error(38, 1, "too many character mappings", LoutDiag.fatal, pos)
   END;
-  NEW(map); res := top; table[res] := map; INC(top);
+  NEW(map); res := Slot(map); INC(nRead);
   map.fileName := LS.New(name); map.uni := NIL; map.nUni := 0;
+  map.page := FALSE; map.next := maxChars;
   map.fnum := F.DefineFile(name, "", pos, F.mappingFile, F.mappingPath);
   fp := F.OpenFile(map.fnum, FALSE, FALSE);
   IF fp = NIL THEN
@@ -317,8 +344,9 @@ BEGIN
   END;
   map.seenRecoded := recoded;
   map.lastPagePrinted := 0;
-  (* named after top, already the next slot, as the C does *)
-  LS.Clear(b); LS.Append(b, "vec"); LS.Int(b, top);
+  (* named after the next slot, as the C does, counting only the
+     mappings read *)
+  LS.Clear(b); LS.Append(b, "vec"); LS.Int(b, nRead + 1);
   map.name := LS.Result(b);
   FOR m := 0 TO maps - 1 DO
     FOR i := 0 TO maxChars - 1 DO map.map[m, i] := 0X END
@@ -387,7 +415,8 @@ PROCEDURE EnsurePrinted*(m, page: INTEGER; print: PrintProc);
 BEGIN
   map := Get(m);
   ASSERT(map.seenRecoded, broken);
-  IF (map.lastPagePrinted < page) & (map.lastPagePrinted # 1) THEN
+  IF (map.lastPagePrinted < page)
+      & ((map.lastPagePrinted # 1) OR map.page) THEN
     map.lastPagePrinted := page; print(m)
   END
 END EnsurePrinted;
@@ -398,7 +427,9 @@ PROCEDURE PrintEncodings*(print: PrintProc);
   VAR m: INTEGER;
 BEGIN
   FOR m := 1 TO top - 1 DO
-    IF table[m].seenRecoded THEN print(m); table[m].lastPagePrinted := 1 END
+    IF table[m].seenRecoded & ~table[m].page THEN
+      print(m); table[m].lastPagePrinted := 1
+    END
   END
 END PrintEncodings;
 
@@ -417,23 +448,30 @@ END PrintPSResources;
 (* Translation between Unicode and a mapping's codes (Phase 14.4,
    decisions 30 and 33), through each code's character name *)
 
+(* code c, whose Unicode is map.uni[c], put in byUni if it is 128 or
+   over: after the codes of the same Unicode, so that the lowest code
+   is found first while codes are put in in order *)
+PROCEDURE PutUni(map: Mapping; c: INTEGER);
+  VAR i: INTEGER; t: CHAR;
+BEGIN
+  IF map.uni[c] >= 128 THEN
+    i := map.nUni;
+    WHILE (i > 0) & (map.uni[ORD(map.byUni[i - 1])] > map.uni[c]) DO
+      map.byUni[i] := map.byUni[i - 1]; DEC(i)
+    END;
+    t := CHR(c); map.byUni[i] := t; INC(map.nUni)
+  END
+END PutUni;
+
 PROCEDURE MakeUni(map: Mapping);
-  VAR c, i: INTEGER; t: CHAR;
+  VAR c: INTEGER;
 BEGIN
   NEW(map.uni); map.nUni := 0;
   FOR c := 0 TO maxChars - 1 DO
     IF (c = 0) OR LS.Equal(map.vector[c]^, notdef^) THEN map.uni[c] := -1
     ELSE map.uni[c] := OT.NameUnicode(map.vector[c]^)
     END;
-    IF map.uni[c] >= 128 THEN
-      (* insertion, after the codes of the same Unicode: the lowest
-         code is found first *)
-      i := map.nUni;
-      WHILE (i > 0) & (map.uni[ORD(map.byUni[i - 1])] > map.uni[c]) DO
-        map.byUni[i] := map.byUni[i - 1]; DEC(i)
-      END;
-      t := CHR(c); map.byUni[i] := t; INC(map.nUni)
-    END
+    PutUni(map, c)
   END
 END MakeUni;
 
@@ -470,11 +508,95 @@ BEGIN
   RETURN 0X
 END Code;
 
+(* Page mappings (Phase 14.5, decision 35) *)
+
+(* A new page mapping of base, a mapping read: its codes below 128,
+   their names and their maps where these are below 128, are base's;
+   the others are free *)
+PROCEDURE NewPage*(base: INTEGER): INTEGER;
+  VAR b, map: Mapping; c, k, res: INTEGER; ch: CHAR; buf: LS.Buffer;
+BEGIN
+  b := Get(base);
+  NEW(map); res := Slot(map); INC(nPages);
+  map.fileName := LS.New(""); map.fnum := b.fnum;
+  map.seenRecoded := TRUE; map.lastPagePrinted := 0;
+  map.page := TRUE; map.next := 128;
+  LS.Clear(buf); LS.Append(buf, "pvec"); LS.Int(buf, nPages);
+  map.name := LS.Result(buf);
+  FOR k := 0 TO maps - 1 DO
+    FOR c := 0 TO maxChars - 1 DO map.map[k, c] := 0X END
+  END;
+  FOR c := 0 TO maxChars - 1 DO
+    map.map[unaccented, c] := CHR(c); map.vector[c] := notdef
+  END;
+  FOR c := 0 TO maxChash - 1 DO map.hash[c] := 0X END;
+  FOR c := 1 TO 127 DO
+    IF ~LS.Equal(b.vector[c]^, notdef^) THEN
+      IF NameRetrieve(b.vector[c]^, map) = 0X THEN
+        NameInsert(b.vector[c]^, c, map)
+      ELSE map.vector[c] := b.vector[c]
+      END
+    END;
+    FOR k := 0 TO maps - 1 DO
+      ch := b.map[k, c];
+      IF ch < 80X THEN map.map[k, c] := ch END
+    END
+  END;
+  NEW(map.uni); map.nUni := 0;
+  FOR c := 0 TO 127 DO
+    IF (c = 0) OR LS.Equal(map.vector[c]^, notdef^) THEN map.uni[c] := -1
+    ELSE map.uni[c] := OT.NameUnicode(map.vector[c]^)
+    END;
+    PutUni(map, c)
+  END;
+  FOR c := 128 TO maxChars - 1 DO map.uni[c] := -1 END;
+  RETURN res
+END NewPage;
+
+(* Whether mapping m is a page mapping *)
+PROCEDURE IsPage*(m: INTEGER): BOOLEAN;
+BEGIN RETURN (m > 0) & (m < top) & table[m].page
+END IsPage;
+
+(* How many codes page mapping m has free *)
+PROCEDURE Room*(m: INTEGER): INTEGER;
+  VAR map: Mapping;
+BEGIN
+  map := Get(m); ASSERT(map.page, broken);
+  RETURN maxChars - map.next
+END Room;
+
+(* The next free code of page mapping m given to the character named
+   name, whose Unicode is u: the code, 0X if none is free. A name
+   given before keeps its first code, as a repeated name in an LCM
+   file does. *)
+PROCEDURE AddChar*(m: INTEGER; name: ARRAY OF CHAR; u: LONGINT): CHAR;
+  VAR map: Mapping; c: INTEGER;
+BEGIN
+  map := Get(m); ASSERT(map.page, broken);
+  IF map.next = maxChars THEN RETURN 0X END;
+  c := map.next; INC(map.next);
+  IF NameRetrieve(name, map) = 0X THEN NameInsert(name, c, map)
+  ELSE map.vector[c] := LS.New(name)
+  END;
+  map.uni[c] := u; PutUni(map, c);
+  RETURN CHR(c)
+END AddChar;
+
+(* Map which of page mapping m at ch made to: SetMap(m, upper, c, C) *)
+PROCEDURE SetMap*(m, which: INTEGER; ch, to: CHAR);
+  VAR map: Mapping;
+BEGIN
+  map := Get(m); ASSERT(map.page, broken);
+  map.map[which, ORD(ch)] := to
+END SetMap;
+
 (* MapInit *)
 PROCEDURE Init*;
   VAR i: INTEGER;
 BEGIN
-  top := 1; notdef := LS.New(".notdef");
+  top := 1; nRead := 0; nPages := 0; notdef := LS.New(".notdef");
+  NEW(table, maxMap);
   FOR i := 0 TO maxMap - 1 DO table[i] := NIL END
 END Init;
 

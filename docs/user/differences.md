@@ -189,6 +189,18 @@ difference not listed here is a bug (PLAN.md, decision 2).
   character with no code in its font, set as a space). Without `-8`
   nothing changes. [utf8.md](utf8.md) says how. Tests: `utf8-text`,
   `utf8-plain`, `utf8-cross`, `utf8-errors`, `utf8-pdf`.
+- **Any glyph the font has, under `-8`** (PLAN.md, Phase 14.5,
+  decisions 35 to 38), polout's own: a character with no code in its
+  font's `@Mapping`, but a glyph in the font, is set from the glyph,
+  its word going onto a page of the face, a font polout makes whose
+  codes from 128 are given as words need them; AFM and OpenType
+  fonts, in PostScript, PDF and plain text, with kerning, ligatures,
+  small capitals and hyphenation in the patterns' encoding. A word
+  with more such characters than a page holds is split across pages;
+  new warning 37.81 where one cannot be. [utf8.md](utf8.md) says
+  how. Tests: `utf8-page-afm`, `utf8-page-afm-pdf`, `utf8-page-otf`,
+  `utf8-page-otf-pdf`, `utf8-page-overflow`, `utf8-page-overflow-pdf`,
+  `utf8-page-plain`.
 
 ## Languages and hyphenation
 

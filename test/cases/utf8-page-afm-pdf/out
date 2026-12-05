@@ -1,0 +1,533 @@
+%PDF-1.2
+%‚„œ”
+%%IncludeResource: font Times-Roman
+2 0 obj
+<<
+/Type /Encoding
+/Differences [ 0
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/space /exclam /quotedbl /numbersign /dollar /percent /ampersand /quoteright
+/parenleft /parenright /asterisk /plus /comma /hyphen /period /slash
+/zero /one /two /three /four /five /six /seven
+/eight /nine /colon /semicolon /less /equal /greater /question
+/at /A /B /C /D /E /F /G
+/H /I /J /K /L /M /N /O
+/P /Q /R /S /T /U /V /W
+/X /Y /Z /bracketleft /backslash /bracketright /asciicircum /underscore
+/quoteleft /a /b /c /d /e /f /g
+/h /i /j /k /l /m /n /o
+/p /q /r /s /t /u /v /w
+/x /y /z /braceleft /bar /braceright /asciitilde /.notdef
+/quotesinglbase /quotedblbase /ellipsis /OE /oe /quotedblleft /quotedblright /fi
+/fl /endash /emdash /bullet /dagger /daggerdbl /florin /fraction
+/dotlessi /grave /acute /circumflex /tilde /macron /breve /dotaccent
+/dieresis /.notdef /ring /cedilla /.notdef /hungarumlaut /ogonek /caron
+/space /exclamdown /cent /sterling /currency /yen /brokenbar /section
+/dieresis /copyright /ordfeminine /guillemotleft /logicalnot /hyphen /registered /macron
+/degree /plusminus /twosuperior /threesuperior /acute /mu /paragraph /periodcentered
+/cedilla /onesuperior /ordmasculine /guillemotright /onequarter /onehalf /threequarters /questiondown
+/Agrave /Aacute /Acircumflex /Atilde /Adieresis /Aring /AE /Ccedilla
+/Egrave /Eacute /Ecircumflex /Edieresis /Igrave /Iacute /Icircumflex /Idieresis
+/Eth /Ntilde /Ograve /Oacute /Ocircumflex /Otilde /Odieresis /multiply
+/Oslash /Ugrave /Uacute /Ucircumflex /Udieresis /Yacute /Thorn /germandbls
+/agrave /aacute /acircumflex /atilde /adieresis /aring /ae /ccedilla
+/egrave /eacute /ecircumflex /edieresis /igrave /iacute /icircumflex /idieresis
+/eth /ntilde /ograve /oacute /ocircumflex /otilde /odieresis /divide
+/oslash /ugrave /uacute /ucircumflex /udieresis /yacute /thorn /ydieresis
+]
+>>
+endobj
+%%IncludeResource: font PoloutTestSerifX
+3 0 obj
+<<
+/Type /Encoding
+/Differences [ 0
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/space /exclam /quotedbl /numbersign /dollar /percent /ampersand /quoteright
+/parenleft /parenright /asterisk /plus /comma /hyphen /period /slash
+/zero /one /two /three /four /five /six /seven
+/eight /nine /colon /semicolon /less /equal /greater /question
+/at /A /B /C /D /E /F /G
+/H /I /J /K /L /M /N /O
+/P /Q /R /S /T /U /V /W
+/X /Y /Z /bracketleft /backslash /bracketright /asciicircum /underscore
+/quoteleft /a /b /c /d /e /f /g
+/h /i /j /k /l /m /n /o
+/p /q /r /s /t /u /v /w
+/x /y /z /braceleft /bar /braceright /asciitilde /.notdef
+/fl /fi /zdotaccent /oacute /lslash /cacute /Zdotaccent /Oacute
+/Lslash /Cacute /eogonek /sacute /aogonek /Eogonek /Sacute /Aogonek
+/zacute /nacute /Zacute /Nacute /rcaron /iacute /scaron /Rcaron
+/Iacute /Scaron /zcaron /tcaron /ccaron /yacute /Zcaron /Tcaron
+/Ccaron /Yacute /uring /ncaron /Uring /Ncaron /uacute /ecaron
+/Uacute /Ecaron /dcaron /aacute /eacute /Dcaron /Aacute /Eacute
+/Aring /odieresis /aring /Odieresis /Epsilon /lambda /eta /nu
+/iota /kappa /alphatonos /epsilon /Lambda /Eta /Nu /Iota
+/Kappa /Alphatonos /alpha /epsilontonos /rho /Alpha /Epsilontonos /Rho
+/afii10034 /afii10085 /afii10083 /afii10076 /afii10074 /afii10075 /afii10082 /afii10037
+/afii10035 /afii10028 /afii10026 /afii10027 /afii10097 /afii10073 /afii10093 /afii10049
+/afii10025 /afii10045 /afii10092 /afii10070 /afii10090 /afii10094 /afii10044 /afii10022
+/afii10042 /afii10046 /afii10072 /afii10024 /afii10091 /afii10071 /afii10043 /afii10023
+/afii10095 /afii10084 /afii10087 /afii10047 /afii10036 /afii10039 /afii10078 /afii10068
+/afii10030 /afii10020 /afii10086 /afii10065 /afii10079 /afii10088 /afii10038 /afii10017
+/afii10031 /afii10040 /afii10066 /afii10077 /afii10080 /afii10018 /afii10029 /afii10032
+]
+>>
+endobj
+%%IncludeResource: font PoloutTestSerifX
+%%IncludeResource: font PoloutTestSerifX
+4 0 obj
+<<
+/Type /Encoding
+/Differences [ 0
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/space /exclam /quotedbl /numbersign /dollar /percent /ampersand /quoteright
+/parenleft /parenright /asterisk /plus /comma /hyphen /period /slash
+/zero /one /two /three /four /five /six /seven
+/eight /nine /colon /semicolon /less /equal /greater /question
+/at /A /B /C /D /E /F /G
+/H /I /J /K /L /M /N /O
+/P /Q /R /S /T /U /V /W
+/X /Y /Z /bracketleft /backslash /bracketright /asciicircum /underscore
+/quoteleft /a /b /c /d /e /f /g
+/h /i /j /k /l /m /n /o
+/p /q /r /s /t /u /v /w
+/x /y /z /braceleft /bar /braceright /asciitilde /.notdef
+/fl /fi /afii10021 /afii10080 /afii10083 /afii10084 /afii10081 /afii10082
+/afii10074 /afii10078 /afii10070 /afii10089 /afii10065 /afii10077 /afii10094 /afii10079
+/afii10069 /afii10032 /afii10035 /afii10036 /afii10033 /afii10034 /afii10026 /afii10030
+/afii10022 /afii10041 /afii10017 /afii10029 /afii10046 /afii10031 /afii10068 /afii10085
+/afii10067 /afii10093 /afii10075 /afii10020 /afii10037 /afii10019 /afii10045 /afii10027
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+/.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
+]
+>>
+endobj
+6 0 obj
+<< /Length 7 0 R >>
+stream
+0.05 0 0 0.05 0 0 cm
+10 w
+q
+/F0 240 Tf
+0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
+1.0 1.0 1.0 rg 1.0 1.0 1.0 RG q
+q
+1 1 1 rg 1 1 1 RG
+0 0 m 11900 0 l 11900 16840 l 0 16840 l h f
+
+Q
+1 1 1 rg 1 1 1 RG
+0 w
+0 0 m 11900 0 l 11900 16840 l 0 16840 l h S
+
+Q
+q
+1 0 0 1 0.00 16840.00 cm
+q
+1 0 0 1 1417.00 -1417.00 cm
+0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
+
+Q
+
+Q
+q
+1 0 0 1 1417.00 -15423.00 cm
+0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
+
+Q
+/F1 240 Tf
+BT
+1 0 0 1 480 13581 Tm
+[(Za\202\203\204\205)]TJ
+712 0 Td
+[(g\212\213l\214)]TJ
+572 0 Td
+[(ja\220\221.)]TJ
+523 0 Td
+[(\210\203)-7(d\220,)]TJ
+/F2 240 Tf
+589 0 Td
+[(Krak\363)7(w)59(,)]TJ
+/F1 240 Tf
+875 0 Td
+[(\201\221ski)]TJ
+/F2 240 Tf
+621 0 Td
+[(W)60(\363)-7(dka.)]TJ
+/F1 240 Tf
+805 0 Td
+[(P\224\225li\226)]TJ
+575 0 Td
+[(\232lu\233ou\234k\235)]TJ
+1052 0 Td
+[(k\242\243)]TJ
+456 0 Td
+[(\246p)-7(\247l)]TJ
+498 0 Td
+[(\252\253b)-10(elsk\254)]TJ
+/F2 240 Tf
+918 0 Td
+[(\363)-7(dy)59(.)]TJ
+1 0 0 1 0 13293 Tm
+[(Caf\351)]TJ
+509 0 Td
+[(na\357v)8(e)]TJ
+593 0 Td
+[(of\207ce)10(,)]TJ
+/F1 240 Tf
+649 0 Td
+[(\260ngstr)8(\261m-\210\203)-7(d\220.)]TJ
+1643 0 Td
+[(\264\265\265\266\267\270\271)10(\272)]TJ
+1019 0 Td
+[(\271)20(\302\265\266 \303\304\302.)]TJ
+1034 0 Td
+[(\310\311\312\312\313\314\315)]TJ
+922 0 Td
+[(\324\325\326\313:)]TJ
+627 0 Td
+[(\320\332\333\334\335)]TJ
+780 0 Td
+[(\342\333)]TJ
+340 0 Td
+[(\333\344\345)]TJ
+482 0 Td
+[(\350\351\314\352)]TJ
+1 0 0 1 0 13005 Tm
+[(\356\324\357\313\314\352)]TJ
+811 0 Td
+[(\362\316\363\364\365\311\325\312\313\314\352)]TJ
+1431 0 Td
+[(\372\311\373\374\313.)]TJ
+/F2 240 Tf
+1 0 0 1 480 12631 Tm
+[(Small)]TJ
+597 0 Td
+[(capitals:)]TJ
+/F1 240 Tf
+842 0 Td
+[(\210)]TJ
+/F1 168 Tf
+121 0 Td
+[(\207D\222)]TJ
+391 0 Td
+[(G\215\216L\217)]TJ
+/F1 240 Tf
+554 0 Td
+[(P)]TJ
+/F1 168 Tf
+121 0 Td
+[(\227\230LI\231)]TJ
+/F1 240 Tf
+419 0 Td
+[(\264)]TJ
+/F1 168 Tf
+127 0 Td
+[(\274)-20(\274\275\276\277\300\301)]TJ
+/F1 240 Tf
+794 0 Td
+[(\310)]TJ
+/F1 168 Tf
+121 0 Td
+[(\317\320\320\321\322\323)]TJ
+/F1 240 Tf
+711 0 Td
+[(\236LU)-37(\237)5(OU\240K)-24(\241)]TJ
+/F2 240 Tf
+1354 0 Td
+[(,)]TJ
+100 0 Td
+[(\265)]TJ
+177 0 Td
+[(and)]TJ
+420 0 Td
+[( .)]TJ
+/F1 240 Tf
+1 0 0 1 3682 12119 Tm
+[(Najpi\212kniejsz\214)]TJ
+1 0 0 1 3682 11831 Tm
+[(mi\204o\213ci\214)]TJ
+1135 0 Td
+[(za\202\203\204-)]TJ
+1 0 0 1 3682 11543 Tm
+[(ci\204oby)]TJ
+821 0 Td
+[(prze)-7(dsi\212-)]TJ
+1 0 0 1 3682 11255 Tm
+[(biorstw)8(o)]TJ
+1117 0 Td
+[(nieza-)]TJ
+1 0 0 1 3682 10967 Tm
+[(le\202no\213ci)]TJ
+877 0 Td
+[(Nejkr\253s-)]TJ
+1 0 0 1 3682 10679 Tm
+[(n\247j\226\225mu)]TJ
+/F2 240 Tf
+905 0 Td
+[(nez\341vis-)]TJ
+1 0 0 1 3682 10391 Tm
+[(losti)]TJ
+/F1 240 Tf
+662 0 Td
+[(p\224)8(e)-7(dse)7(vze-)]TJ
+1 0 0 1 3682 10103 Tm
+[(t\225)]TJ
+388 0 Td
+[(o)-7(dp)-7(o)7(v)8(\247)-7(dnosti)]TJ
+/F3 240 Tf
+1 0 0 1 3682 9815 Tm
+[(\202\203\204\205\203\206\207\210\211\212\213\214-)]TJ
+1 0 0 1 3682 9527 Tm
+[(\205\212\215\216\217\203\204\205\216)]TJ
+/F1 240 Tf
+1135 0 Td
+[(\312\363\356\374-)]TJ
+1 0 0 1 3682 9239 Tm
+[(\312\351\374\324\351\333\373\335\364\374\312\351\314)]TJ
+/F3 240 Tf
+1 0 0 1 3682 8951 Tm
+[(\236\203\204\237\220\214\207\204\205\240\212\217-)]TJ
+1 0 0 1 3682 8663 Tm
+[(\217\241\242)]TJ
+/F1 240 Tf
+755 0 Td
+[(\264\265\265\266\267\270\271)10(\272)]TJ
+/F2 240 Tf
+1 0 0 1 3682 8375 Tm
+[(internationaliza-)]TJ
+1 0 0 1 3682 8087 Tm
+[(tion)]TJ
+ET
+
+Q
+q
+1 0 0 1 1417.00 -15423.00 cm
+0.0 0.0 0.0 rg 0.0 0.0 0.0 RG q
+
+Q
+
+Q
+
+Q
+
+Q
+
+Q
+endstream
+endobj
+7 0 obj
+3280
+endobj
+8 0 obj
+<<
+/Type /FontDescriptor
+/FontName /PoloutTestSerifX
+/Flags 32
+/FontBBox [-234 -238 1240 847]
+/ItalicAngle 0
+/Ascent 894
+/Descent -246
+/CapHeight 658
+/StemV 80
+>>
+endobj
+9 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/Name /F3
+/BaseFont /PoloutTestSerifX
+/Encoding 4 0 R
+/FirstChar 32
+/LastChar 167
+/Widths [
+250 288 336 465 465 637 705 268 298 298 369 550 220 338 220 323
+465 465 465 465 465 465 465 465 465 465 236 236 550 550 550 435
+895 695 588 646 701 557 485 685 730 297 322 637 528 839 699 702
+541 702 587 485 597 661 652 951 660 575 604 356 287 356 518 486
+268 457 493 428 506 447 310 500 538 271 272 512 264 790 542 504
+519 503 372 390 316 531 497 747 490 515 424 277 205 277 449 0
+540 560 659 504 428 445 586 519 586 680 447 539 457 527 465 586
+538 702 646 597 667 541 710 839 557 650 695 633 559 730 416 515
+479 724 586 497 590 588 798 710
+]
+/FontDescriptor 8 0 R
+>>
+endobj
+10 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/Name /F2
+/BaseFont /PoloutTestSerifX
+/Encoding 2 0 R
+/FirstChar 32
+/LastChar 255
+/Widths [
+250 288 336 465 465 637 705 268 298 298 369 550 220 338 220 323
+465 465 465 465 465 465 465 465 465 465 236 236 550 550 550 435
+895 695 588 646 701 557 485 685 730 297 322 637 528 839 699 702
+541 702 587 485 597 661 652 951 660 575 604 356 287 356 518 486
+268 457 493 428 506 447 310 500 538 271 272 512 264 790 542 504
+519 503 372 390 316 531 497 747 490 515 424 277 205 277 449 0
+268 375 749 869 778 375 375 560 540 548 742 351 588 588 440 44
+271 392 341 349 292 397 317 291 379 0 361 541 0 350 334 349
+0 288 465 465 465 465 211 473 0 695 307 543 599 0 695 0
+267 550 307 307 0 490 602 250 0 307 349 543 660 660 660 435
+695 695 695 695 695 695 865 646 557 557 557 557 297 297 297 297
+701 699 702 702 702 702 702 550 702 661 661 661 667 575 527 541
+457 457 457 457 457 457 687 428 447 447 447 447 271 271 271 271
+486 542 504 504 504 504 504 550 504 531 531 531 531 515 502 515
+]
+/FontDescriptor 8 0 R
+>>
+endobj
+11 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/Name /F1
+/BaseFont /PoloutTestSerifX
+/Encoding 3 0 R
+/FirstChar 32
+/LastChar 255
+/Widths [
+250 288 336 465 465 637 705 268 298 298 369 550 220 338 220 323
+465 465 465 465 465 465 465 465 465 465 236 236 550 550 550 435
+895 695 588 646 701 557 485 685 730 297 322 637 528 839 699 702
+541 702 587 485 597 661 652 951 660 575 604 356 287 356 518 486
+268 457 493 428 506 447 310 500 538 271 272 512 264 790 542 504
+519 503 372 390 316 531 497 747 490 515 424 277 205 277 449 0
+540 560 424 504 264 428 604 702 528 646 447 390 457 557 485 695
+424 542 604 699 372 271 390 587 297 485 424 374 428 515 604 597
+646 575 531 542 661 699 531 447 661 557 528 457 447 701 695 557
+695 504 457 702 557 531 528 474 281 506 566 397 658 730 699 297
+637 695 566 397 525 695 657 541 541 515 428 502 586 586 519 590
+646 606 710 710 481 436 724 580 558 798 565 447 849 465 723 557
+969 559 706 889 849 447 974 557 454 445 490 622 597 660 680 416
+839 497 657 457 586 577 674 695 730 674 489 527 504 583 633 702
+]
+/FontDescriptor 8 0 R
+>>
+endobj
+12 0 obj
+<<
+/Type /FontDescriptor
+/FontName /Times-Roman
+/Flags 32
+/FontBBox [-168 -218 1000 898]
+/ItalicAngle 0
+/Ascent 683
+/Descent -217
+/CapHeight 662
+/StemV 80
+>>
+endobj
+13 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/Name /F0
+/BaseFont /Times-Roman
+/Encoding 2 0 R
+/FirstChar 32
+/LastChar 255
+/Widths [
+250 333 408 500 500 833 778 333 333 333 500 564 250 333 250 278
+500 500 500 500 500 500 500 500 500 500 278 278 564 564 564 444
+921 722 667 667 722 611 556 722 722 333 389 722 611 889 722 722
+556 722 667 556 611 722 722 944 722 722 611 333 278 333 469 500
+333 444 500 444 500 444 333 500 500 278 278 500 278 778 500 500
+500 500 333 389 278 500 500 722 500 500 444 480 200 480 541 0
+333 444 1000 889 722 444 444 556 556 500 1000 350 500 500 500 167
+278 333 333 333 333 333 333 333 333 0 333 333 0 333 333 333
+0 333 500 500 500 500 200 500 0 760 276 500 564 0 760 0
+400 564 300 300 0 500 453 250 0 300 310 500 750 750 750 444
+722 722 722 722 722 722 889 667 611 611 611 611 333 333 333 333
+722 722 722 722 722 722 722 564 722 722 722 722 722 722 556 500
+444 444 444 444 444 444 667 444 444 444 444 444 278 278 278 278
+500 500 500 500 500 500 500 564 500 500 500 500 500 500 500 500
+]
+/FontDescriptor 12 0 R
+>>
+endobj
+5 0 obj
+<<
+/Type /Page
+/CropBox [ 0 0 595 842 ]
+/Parent 1 0 R
+/Contents 6 0 R
+/Resources
+<<
+/Font << /F3 9 0 R /F2 10 0 R /F1 11 0 R /F0 13 0 R >>
+/ProcSet [ /PDF /Text ]
+>>
+>>
+endobj
+1 0 obj
+<<
+/Type /Pages
+/Kids [ 5 0 R  ]
+/Count 1
+/MediaBox [ 0 0 595 842 ]
+>>
+endobj
+14 0 obj
+<<
+/Type /Catalog
+/Pages 1 0 R
+>>
+endobj
+15 0 obj
+<<
+/Creator (@VERSION@)
+/Producer (@VERSION@)
+/CreationDate (D:@DATE@)
+>>
+endobj
+xref
+0 16
+@OFFSET@ 65535 f 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+@OFFSET@ 00000 n 
+trailer
+<<
+/Size 16
+/Root 14 0 R
+/Info 15 0 R >>
+startxref
+@OFFSET@
+%%EOF

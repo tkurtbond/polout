@@ -534,6 +534,11 @@ BEGIN
     RETURN FALSE
   END;
   gp := Gap(g); p := prev(N.Word); w := y(N.Word);
+  (* w on the page of its font it will be set in, as p is, sized
+     already (Phase 14.5): else a word on a page could be joined to one
+     on its face's own mapping, or to one on another page, as the
+     pieces of a word MapPages splits would be *)
+  F.Turn(w);
   RETURN (gp.gap.width = 0) & gp.gap.nobreak
     & (gp.vspace + gp.hspace = 0)
     & (gp.gap.units = N.fixedUnit)
@@ -556,7 +561,8 @@ PROCEDURE Compress(prev, y: Node): N.Word;
   VAR p, w, r: N.Word; k: INTEGER;
 BEGIN
   p := prev(N.Word); w := y(N.Word);
-  F.Turn(w);  (* as p, sized already, is (Phase 14.4) *)
+  F.Turn(w);  (* as p, sized already, is (Phase 14.4); done in
+                 Compressible too, and it does nothing twice *)
   IF LS.Length(p.text^) + LS.Length(w.text^) >= N.maxBuff THEN
     D.Begin(12, 2, "word %s%s is too long", D.fatal, p.pos);
     Text.Say(p); Text.Say(w); D.End

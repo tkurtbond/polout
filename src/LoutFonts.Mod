@@ -85,7 +85,8 @@ IMPORT D := LoutDiag, LoutIO, LS := LoutStrings, N := LoutNodes,
   H := LoutHooks, P := LoutPredef, S := LoutSymbols, Maps := LoutMaps,
   Tidy := LoutTidy, ObjectIO := LoutObjectIO, Txt := LoutText,
   Gaps := LoutGaps,
-  Libc := LoutLibc, OT := OpenType, Ch := LoutChars, Utf8;
+  Libc := LoutLibc, OT := OpenType, Ch := LoutChars, Utf8,
+  G := LoutGlyphs, U := Unicode;
 
 CONST
   broken = 105;    (* halt: the font tree is not as an operation needs *)
@@ -104,6 +105,7 @@ CONST
 TYPE
   Node = N.Node;
   IntArray = POINTER TO ARRAY OF INTEGER;
+  Longs = POINTER TO ARRAY OF LONGINT;
 
   (* struct metrics: a character's size, relative to the font's half
      x-height, and how much its ink goes past its width when it ends a
@@ -159,6 +161,36 @@ TYPE
     kc, kv: IntArray
   END;
 
+  (* Any glyph (Phase 14.5, decision 35): under -8, a face whose
+     mapping is recoded can set any glyph its font has, through pages:
+     faces polout makes, each with a mapping of its own (LoutMaps'
+     page mappings), whose codes from 128 are given to characters as
+     words need them. Extra is what a face's pages share, made when
+     the face is read; the font's glyphs (src) are read the first time
+     a word needs a page. *)
+  Page = POINTER TO PageDesc;
+  Extra = POINTER TO ExtraDesc;
+  ExtraDesc = RECORD
+    src: G.Source;      (* NIL until tried, or if it could not be read *)
+    tried: BOOLEAN;
+    afm: INTEGER;       (* the AFM file's number; 0 for OpenType *)
+    open: OT.Font;      (* the OpenType font, or NIL *)
+    xh2: INTEGER;       (* the face's half x-height, as read *)
+    fixedPitch: BOOLEAN;
+    base: N.Word;       (* the face *)
+    pages, last: Page
+  END;
+  (* a page: its face, a child of the base's family, and its mapping;
+     the glyph of each code, G.none if none; and for OpenType, the
+     glyph ids the back ends read *)
+  PageDesc = RECORD
+    face: N.Word;
+    map: INTEGER;
+    glyph: ARRAY maxChars OF LONGINT;
+    open: OpenFont;
+    next: Page
+  END;
+
   (* FONT_INFO's tables: metrics, lig, cmp and ks are this size's;
      composite and kerns are shared by the face's sizes *)
   AfmFont = POINTER TO AfmFontDesc;
@@ -174,7 +206,15 @@ TYPE
     cmp: Pieces;  (* from 1; each composite's pieces end with code 0X *)
     cmpTop: INTEGER;
     kerns: Kerns;
-    ks: IntArray  (* the kern sizes, from 1; ks[0] is their end; or NIL *)
+    ks: IntArray;  (* the kern sizes, from 1; ks[0] is their end; or NIL *)
+    extra: Extra   (* NIL but for a face that may have pages *)
+  END;
+
+  (* a size of a page's face: its ligatures and kerns are the glyphs',
+     from the font's source, not tables of codes *)
+  PageFont = POINTER TO PageFontDesc;
+  PageFontDesc = RECORD (AfmFontDesc)
+    page: Page
   END;
 
   (* the back end's PrintPageSetupForFont and PrintPageResourceForFont *)
@@ -323,10 +363,9 @@ END Piece;
 (* FontChange's copy and scaling of the tables for a new size: lig is
    copied, as sharing it was a bug (the C, 25/06/13), composite and the
    kerning tables are shared *)
-PROCEDURE (f: AfmFont) Scaled(new, old: INTEGER): Font;
-  VAR r: AfmFont; i, klen: INTEGER; j: LONGINT; m: Metrics;
+PROCEDURE ScaleInto(f, r: AfmFont; new, old: INTEGER);
+  VAR i, klen: INTEGER; j: LONGINT; m: Metrics;
 BEGIN
-  NEW(r);
   NEW(r.lig, LEN(f.lig^));
   FOR j := 0 TO LEN(f.lig^) - 1 DO r.lig[j] := f.lig[j] END;
   r.ligTop := f.ligTop;
@@ -365,8 +404,71 @@ BEGIN
     FOR i := 1 TO klen - 1 DO r.ks[i] := Scale(f.ks[i], new, old) END
   ELSE r.ks := NIL
   END;
-  RETURN r
+  r.extra := f.extra
+END ScaleInto;
+
+PROCEDURE (f: AfmFont) Scaled(new, old: INTEGER): Font;
+  VAR r: AfmFont;
+BEGIN NEW(r); ScaleInto(f, r, new, old); RETURN r
 END Scaled;
+
+(* PageFont *)
+
+PROCEDURE (f: PageFont) Scaled(new, old: INTEGER): Font;
+  VAR r: PageFont;
+BEGIN NEW(r); ScaleInto(f, r, new, old); r.page := f.page; RETURN r
+END Scaled;
+
+(* The code of glyph g in page pg, 0X if it has none *)
+PROCEDURE CodeOf(pg: Page; g: LONGINT): CHAR;
+  VAR c: INTEGER;
+BEGIN
+  FOR c := 1 TO maxChars - 1 DO
+    IF pg.glyph[c] = g THEN RETURN CHR(c) END
+  END;
+  RETURN 0X
+END CodeOf;
+
+(* The font's ligatures, as the glyphs': one whose glyph has no code in
+   the page is not made *)
+PROCEDURE (f: PageFont) Ligature*(VAR s: ARRAY OF CHAR; p: LONGINT;
+                                  VAR next: LONGINT; VAR code: CHAR): BOOLEAN;
+  VAR l: G.Ligature; g: LONGINT; i: INTEGER; c, d: CHAR; ok: BOOLEAN;
+BEGIN
+  IF (C.backEnd = C.plain) OR (f.extra.src = NIL) THEN RETURN FALSE END;
+  g := f.page.glyph[ORD(s[p])];
+  IF g = G.none THEN RETURN FALSE END;
+  l := f.extra.src.Ligatures(g);
+  WHILE l # NIL DO
+    c := CodeOf(f.page, l.lig);
+    IF c # 0X THEN
+      ok := TRUE; i := 1;
+      WHILE ok & (i < l.n) DO
+        d := s[p + i];
+        ok := (d # 0X) & (f.page.glyph[ORD(d)] = l.c[i]);
+        INC(i)
+      END;
+      IF ok THEN code := c; next := p + l.n; RETURN TRUE END
+    END;
+    l := l.next
+  END;
+  RETURN FALSE
+END Ligature;
+
+(* The font's kerns, as the glyphs', in thousandths at the first size *)
+PROCEDURE (f: PageFont) Kern*(ch1, ch2: CHAR; VAR k: INTEGER): BOOLEAN;
+  VAR g1, g2: LONGINT; v: INTEGER;
+BEGIN
+  IF ~C.kern OR (C.backEnd = C.plain) OR (f.extra.src = NIL) THEN
+    RETURN FALSE
+  END;
+  g1 := f.page.glyph[ORD(ch1)]; g2 := f.page.glyph[ORD(ch2)];
+  IF (g1 = G.none) OR (g2 = G.none) THEN RETURN FALSE END;
+  v := f.extra.src.Kern(g1, g2);
+  IF v = 0 THEN RETURN FALSE END;
+  k := Scale(v, f.table.fontSize, szDft);
+  RETURN TRUE
+END Kern;
 
 (* a[i] := v, a grown as needed *)
 PROCEDURE Put(VAR a: IntArray; i, v: INTEGER);
@@ -780,11 +882,10 @@ BEGIN
   f.ks[0] := ksTop
 END ReadKernPairs;
 
-(* A new AFM font, with nothing in it *)
-PROCEDURE NewAfmFont(): AfmFont;
-  VAR f: AfmFont; i: INTEGER;
+(* f, a new AFM font, given nothing *)
+PROCEDURE InitAfm(f: AfmFont);
+  VAR i: INTEGER;
 BEGIN
-  NEW(f);
   NEW(f.metrics);
   FOR i := 0 TO maxChars - 1 DO
     f.metrics[i].up := 0; f.metrics[i].down := 0; f.metrics[i].left := 0;
@@ -806,7 +907,13 @@ BEGIN
   f.kerns.kc := NIL; f.kerns.kv := NIL;
   f.ks := NIL;
   f.open := NIL;
-  RETURN f
+  f.extra := NIL
+END InitAfm;
+
+(* A new AFM font, with nothing in it *)
+PROCEDURE NewAfmFont(): AfmFont;
+  VAR f: AfmFont;
+BEGIN NEW(f); InitAfm(f); RETURN f
 END NewAfmFont;
 
 (* Whether file name s is an OpenType or TrueType font's (decision 24) *)
@@ -1059,7 +1166,7 @@ PROCEDURE FontRead(familyName, faceName: ARRAY OF CHAR; err: Node): N.Word;
     flXh, flUnderPos, flUnderThick, rv: REAL;
     ascFound, descFound, capFound, stemFound, bold: BOOLEAN;
     fp: LoutIO.File; line: LS.String; at: LONGINT; ch: CHAR;
-    f: AfmFont; m: Metrics;
+    f: AfmFont; m: Metrics; e: Extra;
 BEGIN
   (* the @FontDef with tag family-face, from the databases *)
   cs := P.fontDefSym.crossSym;
@@ -1449,6 +1556,19 @@ BEGIN
 
   f.table := firstSize; f.face := facew;
   f.underlinePos := xh2 - underPos; f.underlineThick := underThick;
+
+  (* under -8, a face that is recoded may have pages (Phase 14.5): a
+     face not recoded is set by its font's own encoding, which polout
+     cannot extend *)
+  IF Ch.utf8 & facew.fontRecoded THEN
+    NEW(e); e.src := NIL; e.tried := FALSE;
+    e.xh2 := xh2; e.fixedPitch := fixedPitch; e.base := facew;
+    e.pages := NIL; e.last := NIL;
+    IF f.open # NIL THEN e.afm := 0; e.open := f.open.font
+    ELSE e.afm := fnum; e.open := NIL
+    END;
+    f.extra := e
+  END;
   Add(f);
   RETURN facew
 END FontRead;
@@ -1470,14 +1590,55 @@ BEGIN
   RETURN TRUE
 END Option;
 
+(* FontChange's end: face's size flen, the size it has, or else a new
+   one, scaled from its first; pos is where a message that there are
+   too many fonts goes *)
+PROCEDURE SizeOf(face: N.Word; flen: INTEGER; pos: D.Pos): N.Word;
+  VAR link, y: Node; fsize, old, new: N.Word; cur, nf: Font;
+BEGIN
+  link := L.NextDown(L.NextDown(L.Down(face)));
+  WHILE link # face DO
+    y := L.Child(link); fsize := y(N.Word);
+    IF fsize.fontSize = flen THEN RETURN fsize END;
+    link := L.NextDown(link)
+  END;
+
+  INC(count);
+  IF count > maxFont THEN
+    D.Begin(37, 51, "too many different fonts and sizes (max is %d)",
+      D.fatal, pos);
+    D.I(maxFont); D.End
+  END;
+  y := L.Child(L.NextDown(L.NextDown(L.Down(face)))); old := y(N.Word);
+  new := L.MakeWord(N.word, old.text^, D.none);
+  L.Link(face, new);
+  new.fontNum := count;
+  IF C.backEnd # C.plain THEN new.fontSize := flen
+  ELSE new.fontSize := old.fontSize
+  END;
+  new.fontXheight2 := Scale(old.fontXheight2, new.fontSize, old.fontSize);
+  new.fontBboxLly := Scale(old.fontBboxLly, new.fontSize, old.fontSize);
+  new.fontBboxUry := Scale(old.fontBboxUry, new.fontSize, old.fontSize);
+  new.fontRecoded := old.fontRecoded;
+  new.fontMapping := old.fontMapping;
+  new.fontSpacewidth := Scale(old.fontSpacewidth, new.fontSize, old.fontSize);
+  cur := fonts[old.fontNum];
+  nf := cur.Scaled(new.fontSize, old.fontSize);
+  nf.table := new; nf.face := face;
+  nf.underlinePos := Scale(cur.underlinePos, new.fontSize, old.fontSize);
+  nf.underlineThick := Scale(cur.underlineThick, new.fontSize, old.fontSize);
+  Add(nf);
+  RETURN new
+END SizeOf;
+
 (* FontChange(style, x): style's font changed as @Font's left parameter
    x asks, e.g. from Times Base 12p to Times Base 9p by -3p, and its
    other options. Empty words and null objects in x do nothing. *)
 PROCEDURE Change*(VAR style: N.Style; x: Node);
   VAR par: ARRAY 3 OF N.Word; num, i, flen, inc: INTEGER; c: CHAR;
     link, y: Node; w, requestedFamily, requestedFace, requestedSize,
-    family, face, fsize, old, new: N.Word; tmpf: REAL; p: D.Pos;
-    gp: N.Gap; cur, nf: Font; metrics: BOOLEAN; s: LS.String;
+    family, face, fsize: N.Word; tmpf: REAL; p: D.Pos;
+    gp: N.Gap; cur, nf: Font; s: LS.String;
 BEGIN
   ASSERT(style.font <= count, broken);
   N.GetPos(x, p);
@@ -1659,49 +1820,16 @@ BEGIN
     RETURN
   END;
 
-  (* the face's size flen, if it has it *)
-  metrics := C.backEnd # C.plain;
-  IF ~metrics THEN flen := C.plainCharHeight END;
-  link := L.NextDown(L.NextDown(L.Down(face)));
-  WHILE link # face DO
-    y := L.Child(link); fsize := y(N.Word);
-    IF fsize.fontSize = flen THEN
-      style.font := fsize.fontNum;
-      N.SetGap(style.spaceGap, style.spaceGap.nobreak, FALSE, TRUE,
-        N.fixedUnit, N.edgeMode, fsize.fontSpacewidth);
-      RETURN
-    END;
-    link := L.NextDown(link)
-  END;
-
-  (* or else a new size, scaled from the face's first *)
-  INC(count);
-  IF count > maxFont THEN
-    N.GetPos(x, p);
-    D.Begin(37, 51, "too many different fonts and sizes (max is %d)",
-      D.fatal, p);
-    D.I(maxFont); D.End
-  END;
-  y := L.Child(L.NextDown(L.NextDown(L.Down(face)))); old := y(N.Word);
-  new := L.MakeWord(N.word, old.text^, D.none);
-  L.Link(face, new);
-  new.fontNum := count;
-  IF metrics THEN new.fontSize := flen ELSE new.fontSize := old.fontSize END;
-  new.fontXheight2 := Scale(old.fontXheight2, new.fontSize, old.fontSize);
-  new.fontBboxLly := Scale(old.fontBboxLly, new.fontSize, old.fontSize);
-  new.fontBboxUry := Scale(old.fontBboxUry, new.fontSize, old.fontSize);
-  new.fontRecoded := old.fontRecoded;
-  new.fontMapping := old.fontMapping;
-  new.fontSpacewidth := Scale(old.fontSpacewidth, new.fontSize, old.fontSize);
-  cur := fonts[old.fontNum];
-  nf := cur.Scaled(new.fontSize, old.fontSize);
-  nf.table := new; nf.face := face;
-  nf.underlinePos := Scale(cur.underlinePos, new.fontSize, old.fontSize);
-  nf.underlineThick := Scale(cur.underlineThick, new.fontSize, old.fontSize);
-  Add(nf);
-  style.font := count;
+  (* the face's size flen, made if it has not got it; a page's face
+     is never current, but its base face would be *)
+  IF C.backEnd = C.plain THEN flen := C.plainCharHeight END;
+  nf := fonts[face.fontNum];
+  IF nf IS PageFont THEN face := nf(PageFont).extra.base END;
+  N.GetPos(x, p);
+  fsize := SizeOf(face, flen, p);
+  style.font := fsize.fontNum;
   N.SetGap(style.spaceGap, style.spaceGap.nobreak, FALSE, TRUE,
-    N.fixedUnit, N.edgeMode, new.fontSpacewidth)
+    N.fixedUnit, N.edgeMode, fsize.fontSpacewidth)
 END Change;
 
 (* FontKernLength(fnum, unacc_map, ch1, ch2): the kern between ch1 and
@@ -1735,23 +1863,429 @@ END FamilyAndFace;
 
 (* UTF-8 input (Phase 14.4) *)
 
-(* Warning 37.80: Unicode r has no code in font fnum *)
-PROCEDURE NoCode(r: LONGINT; fnum: INTEGER; pos: D.Pos);
+(* t := r as Unicode writes it, with at least four hex digits and after
+   prefix: "U+0119", "uni0119" *)
+PROCEDURE Hex(r: LONGINT; prefix: ARRAY OF CHAR; VAR t: LS.Buffer);
   CONST digits = "0123456789ABCDEF";
-  VAR h: ARRAY 12 OF CHAR; t: ARRAY 12 OF CHAR; n, i: INTEGER;
-    ff: LS.String;
+  VAR h: ARRAY 12 OF CHAR; n: INTEGER;
 BEGIN
   n := 0;
   REPEAT h[n] := digits[r MOD 16]; r := r DIV 16; INC(n)
   UNTIL (r = 0) & (n >= 4);
-  t[0] := "U"; t[1] := "+";
-  FOR i := 0 TO n - 1 DO t[2 + i] := h[n - 1 - i] END;
-  t[n + 2] := 0X;
+  LS.Clear(t); LS.Append(t, prefix);
+  WHILE n > 0 DO DEC(n); LS.Char(t, h[n]) END
+END Hex;
+
+(* Warning 37.80: Unicode r has no code in font fnum *)
+PROCEDURE NoCode(r: LONGINT; fnum: INTEGER; pos: D.Pos);
+  VAR t: LS.Buffer; ff: LS.String;
+BEGIN
+  Hex(r, "U+", t);
   ff := FamilyAndFace(fnum);
   D.Begin(37, 80, "character %s replaced by space (no code for it in font %s)",
     D.warn, pos);
-  D.S(t); D.S(ff^); D.End
+  D.S(t.s^); D.S(ff^); D.End
 END NoCode;
+
+(* Warning 37.81: Unicode r has no room in font fnum: a word has more
+   characters beyond ASCII than a page can hold (Phase 14.5) *)
+PROCEDURE NoRoom(r: LONGINT; fnum: INTEGER; pos: D.Pos);
+  VAR t: LS.Buffer; ff: LS.String;
+BEGIN
+  Hex(r, "U+", t);
+  ff := FamilyAndFace(fnum);
+  D.Begin(37, 81,
+    "character %s replaced by space (too many different characters in one word for font %s)",
+    D.warn, pos);
+  D.S(t.s^); D.S(ff^); D.End
+END NoRoom;
+
+(* Any glyph (Phase 14.5) *)
+
+(* ReadGlyphs: every glyph of the AFM file of e, numbered fnum, as
+   ReadCharMetrics and ReadKernPairs read them but by name, the glyphs
+   the mapping has no code for among them; NIL if it cannot be opened
+   again. Its errors were reported when the face was read. *)
+PROCEDURE ReadGlyphs(e: Extra): G.Source;
+  CONST maxL = 16;
+  VAR fp: LoutIO.File; b, command, name, t1, t2: LS.Buffer; line: LS.String;
+    src: G.Source; i, at: LONGINT; box: G.Box; r: REAL; fl: ARRAY 4 OF REAL;
+    k, nl: INTEGER; inMetrics, inKerns, named, wxFound: BOOLEAN;
+    names: ARRAY 3 OF LS.String; succ, lig: ARRAY maxL OF LS.String;
+
+  (* t without the ";" that may end it *)
+  PROCEDURE Bare(VAR t: LS.Buffer): LS.String;
+    VAR n: LONGINT; s: LS.String;
+  BEGIN
+    s := LS.New(t.s^); n := LS.Length(s^);
+    IF (n > 0) & (s[n - 1] = ";") THEN s[n - 1] := 0X END;
+    RETURN s
+  END Bare;
+
+BEGIN
+  fp := F.OpenFile(e.afm, FALSE, FALSE);
+  IF fp = NIL THEN RETURN NIL END;
+  src := G.NewAfm(); inMetrics := FALSE; inKerns := FALSE;
+  LS.Clear(command); LS.Clear(name); LS.Clear(t1); LS.Clear(t2);
+  WHILE LoutIO.ReadLine(fp, b) DO
+    line := b.s; at := 0; LS.Clear(command);
+    IF Token(line^, at, command) THEN END;
+    IF inMetrics THEN
+      IF LS.Equal(command.s^, "EndCharMetrics") THEN inMetrics := FALSE
+      ELSE
+        (* one glyph: its fields, each ended by ";" *)
+        named := FALSE; wxFound := FALSE; nl := 0;
+        box.wx := 0; box.llx := 0; box.lly := 0; box.urx := 0; box.ury := 0;
+        i := 0;
+        WHILE line[i] # 0X DO
+          at := i; LS.Clear(command);
+          IF Token(line^, at, command) THEN END;
+          IF LS.Equal(command.s^, "N") THEN
+            LS.Clear(name);
+            IF Token(line^, at, name) THEN
+              names[0] := Bare(name); named := names[0][0] # 0X
+            END
+          ELSIF LS.Equal(command.s^, "WX") THEN
+            IF Real(line^, at, r) THEN box.wx := Libc.Int(r); wxFound := TRUE END
+          ELSIF LS.Equal(command.s^, "B") THEN
+            k := 0;
+            WHILE (k < 4) & Real(line^, at, r) DO fl[k] := r; INC(k) END;
+            IF k = 4 THEN
+              box.llx := Libc.Int(fl[0]); box.lly := Libc.Int(fl[1]);
+              box.urx := Libc.Int(fl[2]); box.ury := Libc.Int(fl[3])
+            END
+          ELSIF LS.Equal(command.s^, "L") & (nl < maxL) THEN
+            LS.Clear(t1); LS.Clear(t2);
+            IF Token(line^, at, t1) & Token(line^, at, t2) THEN
+              succ[nl] := Bare(t1); lig[nl] := Bare(t2); INC(nl)
+            END
+          END;
+          WHILE (line[i] # ";") & (line[i] # 0X) DO INC(i) END;
+          IF line[i] = ";" THEN INC(i) END;
+          WHILE IsSpace(line[i]) DO INC(i) END
+        END;
+        IF named & wxFound THEN
+          box.ink := (box.llx # 0) OR (box.lly # 0) OR (box.urx # 0)
+            OR (box.ury # 0);
+          G.AddGlyph(src, names[0]^, box);
+          FOR k := 0 TO nl - 1 DO
+            names[1] := succ[k]; names[2] := lig[k];
+            G.AddLigature(src, names, 3)
+          END
+        END
+      END
+    ELSIF inKerns THEN
+      IF LS.Equal(command.s^, "EndKernPairs") THEN inKerns := FALSE
+      ELSE
+        at := 0; LS.Clear(t1); LS.Clear(t2);
+        IF Literal(line^, at, "KPX ") & Token(line^, at, t1)
+            & Token(line^, at, t2) & Real(line^, at, r) THEN
+          k := Libc.Int(r);
+          IF k # 0 THEN G.AddKern(src, t1.s^, t2.s^, k) END
+        END
+      END
+    ELSIF LS.Equal(command.s^, "StartCharMetrics") THEN inMetrics := TRUE
+    ELSIF LS.Equal(command.s^, "StartKernPairs") & C.kern
+        & (C.backEnd # C.plain) THEN
+      inKerns := TRUE
+    END
+  END;
+  IF LoutIO.Close(fp) THEN END;
+  G.Finish(src);
+  RETURN src
+END ReadGlyphs;
+
+(* e's glyphs, read the first time they are needed; NIL if they cannot
+   be *)
+PROCEDURE SourceOf(e: Extra): G.Source;
+BEGIN
+  IF ~e.tried THEN
+    e.tried := TRUE;
+    IF e.open # NIL THEN e.src := G.NewOpen(e.open)
+    ELSE e.src := ReadGlyphs(e)
+    END
+  END;
+  RETURN e.src
+END SourceOf;
+
+(* The metrics of a glyph whose box is box at the face's first size, as
+   ReadCharMetrics makes them *)
+PROCEDURE BoxMetrics(e: Extra; VAR box: G.Box; VAR m: Metrics);
+BEGIN
+  IF C.backEnd = C.plain THEN
+    m.left := 0; m.down := -Quot(C.plainCharHeight, 2);
+    m.right := C.plainCharWidth; m.up := Quot(C.plainCharHeight, 2);
+    m.lastAdjust := 0
+  ELSE
+    m.left := box.llx; m.down := box.lly - e.xh2;
+    m.right := box.wx; m.up := box.ury - e.xh2;
+    IF (box.urx = 0) OR (box.wx = 0) OR e.fixedPitch THEN m.lastAdjust := 0
+    ELSE m.lastAdjust := box.urx - box.wx
+    END
+  END
+END BoxMetrics;
+
+(* The glyph of Unicode r in e's font, G.none if none: the glyph the
+   font maps r to, or else that of r's code in the face's mapping m *)
+PROCEDURE GlyphOf(e: Extra; m: INTEGER; r: LONGINT): LONGINT;
+  VAR g: LONGINT; c: CHAR; name: LS.String;
+BEGIN
+  g := e.src.Find(r);
+  IF g = G.none THEN
+    c := Maps.Code(m, r);
+    IF c # 0X THEN name := Maps.CharName(m, c); g := e.src.ByName(name^) END
+  END;
+  RETURN g
+END GlyphOf;
+
+(* Whether name is an ASCII letter's and one accent's: "eogonek" *)
+PROCEDURE Accented(VAR name: ARRAY OF CHAR): BOOLEAN;
+  VAR i: INTEGER; a: ARRAY 16 OF CHAR;
+BEGIN
+  IF ~((CAP(name[0]) >= "A") & (CAP(name[0]) <= "Z")) THEN RETURN FALSE END;
+  i := 1;
+  WHILE (name[i] # 0X) & (i < 15) DO a[i - 1] := name[i]; INC(i) END;
+  IF name[i] # 0X THEN RETURN FALSE END;
+  a[i - 1] := 0X;
+  RETURN (a = "acute") OR (a = "grave") OR (a = "circumflex")
+    OR (a = "dieresis") OR (a = "tilde") OR (a = "ring") OR (a = "cedilla")
+    OR (a = "caron") OR (a = "breve") OR (a = "macron") OR (a = "ogonek")
+    OR (a = "dotaccent") OR (a = "hungarumlaut") OR (a = "commaaccent")
+END Accented;
+
+(* Unicode r, whose glyph is g, given page pg's next code, which is
+   returned; 0X if pg is full. Its metrics are put in each of the
+   page's sizes; its unaccented form is the ASCII letter its glyph's
+   name begins with, if the name is a letter's and an accent's; its
+   upper and lower cases are its Unicode partners, if they have codes,
+   and it theirs, for small capitals (decision 38). *)
+PROCEDURE AddCode(e: Extra; pg: Page; r, g: LONGINT): CHAR;
+  VAR b: LS.Buffer; c, pc: CHAR; box: G.Box; m0, m: Metrics; link, y: Node;
+    first, sz: N.Word; f: AfmFont; ru, up, lo: Utf8.Rune;
+BEGIN
+  e.src.Name(g, b);
+  IF b.s[0] = 0X THEN
+    IF r >= 10000H THEN Hex(r, "u", b)
+    ELSIF r > 0 THEN Hex(r, "uni", b)
+    ELSE LS.Clear(b); LS.Append(b, "glyph"); LS.Int(b, g)
+    END
+  END;
+  c := Maps.AddChar(pg.map, b.s^, r);
+  IF c = 0X THEN RETURN 0X END;
+  pg.glyph[ORD(c)] := g;
+  IF pg.open # NIL THEN pg.open.gid[ORD(c)] := g END;
+
+  (* its metrics in each size, scaled from the first *)
+  e.src.GetBox(g, box); BoxMetrics(e, box, m0);
+  link := L.NextDown(L.NextDown(L.Down(pg.face)));
+  y := L.Child(link); first := y(N.Word);
+  WHILE link # pg.face DO
+    y := L.Child(link); sz := y(N.Word);
+    f := fonts[sz.fontNum](AfmFont);
+    m.left := Scale(m0.left, sz.fontSize, first.fontSize);
+    m.right := Scale(m0.right, sz.fontSize, first.fontSize);
+    m.down := Scale(m0.down, sz.fontSize, first.fontSize);
+    m.up := Scale(m0.up, sz.fontSize, first.fontSize);
+    m.lastAdjust := Scale(m0.lastAdjust, sz.fontSize, first.fontSize);
+    f.metrics[ORD(c)] := m; f.lig[ORD(c)] := 0;
+    link := L.NextDown(link)
+  END;
+
+  IF Accented(b.s^) THEN Maps.SetMap(pg.map, Maps.unaccented, c, b.s[0]) END;
+
+  IF (r > 0) & (r <= 10FFFFH) THEN
+    ru := SHORT(r);
+    up := U.ToUpper(ru);
+    IF up # ru THEN
+      pc := Maps.Code(pg.map, up);
+      IF pc # 0X THEN
+        Maps.SetMap(pg.map, Maps.upper, c, pc);
+        IF (pc >= 80X) & (U.ToLower(up) = ru) THEN
+          Maps.SetMap(pg.map, Maps.lower, pc, c)
+        END
+      END
+    END;
+    lo := U.ToLower(ru);
+    IF lo # ru THEN
+      pc := Maps.Code(pg.map, lo);
+      IF pc # 0X THEN
+        Maps.SetMap(pg.map, Maps.lower, c, pc);
+        IF (pc >= 80X) & (U.ToUpper(lo) = ru) THEN
+          Maps.SetMap(pg.map, Maps.upper, pc, c)
+        END
+      END
+    END
+  END;
+  RETURN c
+END AddCode;
+
+(* The glyphs of the ligatures of face bf, a face of e, whose
+   characters are all below 128 but the ligature's own: gs[0 .. n-1],
+   each once, with us[k] the Unicode of gs[k]'s code in bf. A new page
+   gives each a code, so that a word set in the page has the ligatures
+   it would have in the face. Each list of bf.lig is: c, the characters
+   following, the ligature, 0; and a 0 after the last. *)
+PROCEDURE Ligatures(e: Extra; bf: AfmFont; VAR gs, us: Longs;
+                    VAR n: INTEGER);
+  VAR c, a, z, k, lc, g: LONGINT; name: LS.String; ok, dup: BOOLEAN;
+    i: INTEGER;
+BEGIN
+  NEW(gs, maxChars); NEW(us, maxChars); n := 0;
+  FOR c := 1 TO 127 DO
+    IF bf.lig[c] > 1 THEN
+      a := bf.lig[c] + maxChars;
+      WHILE Lig(bf, a) = c DO
+        z := a + 1; WHILE Lig(bf, z) # 0 DO INC(z) END;
+        lc := Lig(bf, z - 1);  (* the ligature *)
+        ok := lc >= 128;
+        FOR k := a + 1 TO z - 2 DO ok := ok & (Lig(bf, k) < 128) END;
+        IF ok THEN
+          IF bf.open # NIL THEN g := bf.open.gid[lc]
+          ELSE
+            name := Maps.CharName(e.base.fontMapping, CHR(lc));
+            g := e.src.ByName(name^)
+          END;
+          dup := FALSE; i := 0;
+          WHILE ~dup & (i < n) DO dup := gs[i] = g; INC(i) END;
+          IF (g > 0) & ~dup & (n < maxChars) THEN
+            gs[n] := g;
+            us[n] := Maps.Unicode(e.base.fontMapping, CHR(lc));
+            INC(n)
+          END
+        END;
+        a := z + 1
+      END
+    END
+  END
+END Ligatures;
+
+(* The codes a new page of face f, of e, has free for a word, at
+   least: a ligature's glyph that is also one of a code below 128 is
+   not given another code *)
+PROCEDURE NewRoom(e: Extra; f: AfmFont): INTEGER;
+  VAR gs, us: Longs; n: INTEGER;
+BEGIN
+  n := 0;
+  IF C.backEnd # C.plain THEN Ligatures(e, f, gs, us, n) END;
+  RETURN maxChars - 128 - n
+END NewRoom;
+
+(* A new page of e's face: a face polout makes, after the family's
+   others, whose mapping's codes below 128 are the face's, and whose
+   first size is the face's first's; pos is where a message that there
+   are too many fonts goes *)
+PROCEDURE NewPage(e: Extra; pos: D.Pos): Page;
+  VAR pg: Page; face, ps, mw, first, size: N.Word; y, family: Node;
+    bf: AfmFont; f: PageFont; o: OpenFont; c, k: LONGINT;
+    t, name: LS.String; b: LS.Buffer; gs, us: Longs; n: INTEGER;
+BEGIN
+  family := L.Parent(L.Up(e.base));
+  face := L.MakeWord(N.word, e.base.text^, e.base.pos);
+  face.fontRecoded := TRUE;
+  face.fontMapping := Maps.NewPage(e.base.fontMapping);
+  face.fontPage := 0;
+  L.Link(family, face);
+
+  (* its PostScript name and metrics file's, the face's *)
+  y := L.Child(L.Down(e.base)); t := Text(y);
+  ps := L.MakeWord(N.word, t^, D.none); L.Link(face, ps);
+  y := L.Child(L.NextDown(L.Down(e.base))); t := Text(y);
+  mw := L.MakeWord(N.word, t^, D.none); L.Link(face, mw);
+
+  (* its first size, the face's first's *)
+  INC(count);
+  IF count > maxFont THEN
+    D.Begin(37, 21, "too many different fonts and sizes (maximum is %d)",
+      D.fatal, pos);
+    D.I(maxFont); D.End
+  END;
+  y := L.Child(L.NextDown(L.NextDown(L.Down(e.base)))); first := y(N.Word);
+  INC(seq); LS.Clear(b); LS.Int(b, seq); t := LS.Result(b);
+  size := L.MakeWordTwo(N.word, "fnt", t^, D.none);
+  L.Link(face, size);
+  size.fontNum := count;
+  size.fontSize := first.fontSize;
+  size.fontXheight2 := first.fontXheight2;
+  size.fontBboxLly := first.fontBboxLly;
+  size.fontBboxUry := first.fontBboxUry;
+  size.fontSpacewidth := first.fontSpacewidth;
+  size.fontRecoded := TRUE;
+  size.fontMapping := face.fontMapping;
+  face.fontNum := count;
+
+  (* the font: the face's characters below 128 *)
+  bf := fonts[first.fontNum](AfmFont);
+  NEW(pg); pg.face := face; pg.map := face.fontMapping; pg.next := NIL;
+  FOR c := 0 TO maxChars - 1 DO pg.glyph[c] := G.none END;
+  NEW(f); InitAfm(f); f.extra := e; f.page := pg;
+  FOR c := 1 TO 127 DO
+    IF bf.lig[c] # 1 THEN f.lig[c] := 0; f.metrics[c] := bf.metrics[c] END
+  END;
+  f.desc := bf.desc;
+  f.underlinePos := bf.underlinePos; f.underlineThick := bf.underlineThick;
+  f.table := size; f.face := face;
+  IF bf.open # NIL THEN
+    NEW(o); o.font := e.open;
+    FOR c := 0 TO maxChars - 1 DO o.gid[c] := 0 END;
+    FOR c := 1 TO 127 DO
+      o.gid[c] := bf.open.gid[c];
+      IF o.gid[c] > 0 THEN pg.glyph[c] := o.gid[c] END
+    END;
+    pg.open := o; f.open := o
+  ELSE
+    pg.open := NIL;
+    FOR c := 1 TO 127 DO
+      IF bf.lig[c] # 1 THEN
+        name := Maps.CharName(e.base.fontMapping, CHR(c));
+        pg.glyph[c] := e.src.ByName(name^)
+      END
+    END
+  END;
+  Add(f);
+  IF e.last = NIL THEN e.pages := pg ELSE e.last.next := pg END;
+  e.last := pg;
+
+  (* the glyphs of the face's ligatures of characters below 128, so
+     that a word set in the page has the ligatures it would have in the
+     face *)
+  IF C.backEnd # C.plain THEN
+    Ligatures(e, bf, gs, us, n);
+    FOR k := 0 TO n - 1 DO
+      IF CodeOf(pg, gs[k]) = 0X THEN
+        IF AddCode(e, pg, us[k], gs[k]) = 0X THEN END
+      END
+    END
+  END;
+  RETURN pg
+END NewPage;
+
+(* The characters of word w: runes[0 .. n-1], each its Unicode, or
+   -1 - a byte left as it is, and starts[k] the offset in w.text where
+   runes[k] begins, starts[n] its end *)
+PROCEDURE Runes(w: N.Word; VAR runes, starts: Longs; VAR n: INTEGER);
+  VAR i, j, u: LONGINT; r: Utf8.Rune; c: CHAR;
+BEGIN
+  NEW(runes, LS.Length(w.text^) + 1); NEW(starts, LEN(runes^));
+  n := 0; i := 0;
+  WHILE w.text[i] # 0X DO
+    c := w.text[i]; starts[n] := i;
+    IF c < 80X THEN runes[n] := ORD(c); INC(i)
+    ELSIF w.textMap = N.utf8Text THEN
+      j := i;
+      IF Utf8.Decode(w.text^, i, r) THEN runes[n] := r
+      ELSE
+        (* not UTF-8 (the reader replaced what it read that was not):
+           a code put in by a join with a word that was codes *)
+        runes[n] := -1 - ORD(c); i := j + 1
+      END
+    ELSE
+      u := Maps.Unicode(w.textMap, c); INC(i);
+      IF u >= 0 THEN runes[n] := u ELSE runes[n] := -1 - ORD(c) END
+    END;
+    INC(n)
+  END;
+  starts[n] := i
+END Runes;
 
 (* Word x's text made codes of its font's mapping, under -8, when
    it is to be set: when it is sized, or made small capitals
@@ -1762,41 +2296,175 @@ END NoCode;
    is its own code; one with no code becomes a space (decision 33). A
    word from a library file is codes already, and is left (decision
    32), as is one in a font with no mapping. The text only gets
-   shorter, so it is rewritten in place. *)
-PROCEDURE Turn*(x: Node);
-  VAR w: N.Word; m: INTEGER; i, j, k, u: LONGINT; r: Utf8.Rune; c: CHAR;
+   shorter, so it is rewritten in place.
+
+   A word with a character the mapping has no code for, but the font
+   has a glyph for, is set in a page of its face (decision 35): the
+   first that has all its characters beyond ASCII, else the first with
+   room for those it lacks, else a new one. If caps, as for small
+   capitals, their capitals are counted among them, so that a page
+   has a capital for each; else they are added while there is room. *)
+PROCEDURE TurnCaps(x: Node; caps: BOOLEAN);
+  VAR w, sz: N.Word; m, n, k, nd, missing: INTEGER; j, u: LONGINT;
+    r: Utf8.Rune; c: CHAR; f: Font; e: Extra; pg, fit: Page;
+    runes, ds, starts: Longs; need, found: BOOLEAN;
+    up, lo: Utf8.Rune; g: LONGINT; own: INTEGER;
+
+  (* whether u is one of ds[0 .. nd-1] *)
+  PROCEDURE In(u: LONGINT): BOOLEAN;
+    VAR j: INTEGER;
+  BEGIN
+    j := 0; WHILE (j < nd) & (ds[j] # u) DO INC(j) END;
+    RETURN j < nd
+  END In;
+
 BEGIN
   w := x(N.Word);
   IF ~Ch.utf8 OR (w.textMap = N.rawText) OR (w.wordFont <= 0)
      OR (w.wordFont > count) THEN RETURN
   END;
-  m := fonts[w.wordFont].table.fontMapping;
+  f := fonts[w.wordFont];
+  m := f.table.fontMapping;
   IF (m = 0) OR (w.textMap = m) THEN RETURN END;
-  i := 0; j := 0;
-  WHILE w.text[i] # 0X DO
-    c := w.text[i];
-    IF c < 80X THEN INC(i)
-    ELSIF w.textMap = N.utf8Text THEN
-      k := i;
-      IF Utf8.Decode(w.text^, i, r) THEN
-        c := Maps.Code(m, r);
-        IF c = 0X THEN NoCode(r, w.wordFont, w.pos); c := " " END
+
+  (* a word in a page's font, whose text is not that page's codes, is
+     set again from its base face's size *)
+  IF f IS PageFont THEN
+    e := f(PageFont).extra;
+    sz := SizeOf(e.base, f.table.fontSize, w.pos);
+    w.wordFont := sz.fontNum;
+    f := fonts[w.wordFont]; m := f.table.fontMapping;
+    IF w.textMap = m THEN RETURN END
+  END;
+  e := NIL;
+  IF (f IS AfmFont) & (f(AfmFont).extra # NIL) THEN
+    e := f(AfmFont).extra;
+    IF SourceOf(e) = NIL THEN e := NIL END
+  END;
+
+  Runes(w, runes, starts, n);
+
+  (* whether it needs a page *)
+  need := FALSE;
+  IF e # NIL THEN
+    k := 0;
+    WHILE ~need & (k < n) DO
+      u := runes[k];
+      need := (u >= 128) & (Maps.Code(m, u) = 0X)
+        & (GlyphOf(e, m, u) # G.none);
+      INC(k)
+    END
+  END;
+
+  IF ~need THEN
+    j := 0;
+    FOR k := 0 TO n - 1 DO
+      u := runes[k];
+      IF u < 0 THEN c := CHR(-1 - u)
       ELSE
-        (* not UTF-8 (the reader replaced what it read that was not):
-           a code put in by a join with a word that was codes *)
-        i := k + 1
-      END
-    ELSE
-      u := Maps.Unicode(w.textMap, c); INC(i);
-      IF u >= 0 THEN
         c := Maps.Code(m, u);
         IF c = 0X THEN NoCode(u, w.wordFont, w.pos); c := " " END
+      END;
+      w.text[j] := c; INC(j)
+    END;
+    w.text[j] := 0X;
+    w.textMap := m;
+    RETURN
+  END;
+
+  (* its characters beyond ASCII, those with no glyph made spaces, and
+     a byte left as it was made Unicode by the face's mapping *)
+  NEW(ds, 2 * n); nd := 0;
+  FOR k := 0 TO n - 1 DO
+    u := runes[k];
+    IF u < 0 THEN
+      u := Maps.Unicode(m, CHR(-1 - u));
+      IF u < 0 THEN u := ORD(" ") END
+    END;
+    IF (u >= 128) & (GlyphOf(e, m, u) = G.none) THEN
+      NoCode(u, w.wordFont, w.pos); u := ORD(" ")
+    END;
+    runes[k] := u;
+    IF (u >= 128) & ~In(u) THEN ds[nd] := u; INC(nd) END
+  END;
+  own := nd;
+  IF caps THEN
+    FOR k := 0 TO own - 1 DO
+      IF ds[k] <= 10FFFFH THEN
+        up := U.ToUpper(SHORT(ds[k]));
+        IF (up # ds[k]) & (up >= 128) & ~In(up)
+           & (GlyphOf(e, m, up) # G.none) THEN
+          ds[nd] := up; INC(nd)
+        END
       END
+    END
+  END;
+
+  (* the page *)
+  pg := e.pages; fit := NIL; found := FALSE;
+  WHILE ~found & (pg # NIL) DO
+    missing := 0;
+    FOR k := 0 TO nd - 1 DO
+      IF Maps.Code(pg.map, ds[k]) = 0X THEN INC(missing) END
+    END;
+    IF missing = 0 THEN found := TRUE
+    ELSE
+      IF (fit = NIL) & (Maps.Room(pg.map) >= missing) THEN fit := pg END;
+      pg := pg.next
+    END
+  END;
+  IF ~found THEN
+    IF fit # NIL THEN pg := fit ELSE pg := NewPage(e, w.pos) END;
+    FOR k := 0 TO nd - 1 DO
+      IF Maps.Code(pg.map, ds[k]) = 0X THEN
+        IF (AddCode(e, pg, ds[k], GlyphOf(e, m, ds[k])) = 0X)
+           & (k < own) THEN
+          NoRoom(ds[k], w.wordFont, w.pos)
+        END
+      END
+    END;
+    (* their other cases, while there is room, for small capitals *)
+    k := 0;
+    WHILE (k < nd) & (Maps.Room(pg.map) > 0) DO
+      IF (ds[k] <= 10FFFFH) THEN
+        r := SHORT(ds[k]); up := U.ToUpper(r); lo := U.ToLower(r);
+        IF (up # r) & (up >= 128) & (Maps.Code(pg.map, up) = 0X) THEN
+          g := GlyphOf(e, m, up);
+          IF g # G.none THEN
+            IF AddCode(e, pg, up, g) = 0X THEN END
+          END
+        END;
+        IF (lo # r) & (lo >= 128) & (Maps.Code(pg.map, lo) = 0X)
+            & (Maps.Room(pg.map) > 0) THEN
+          g := GlyphOf(e, m, lo);
+          IF g # G.none THEN
+            IF AddCode(e, pg, lo, g) = 0X THEN END
+          END
+        END
+      END;
+      INC(k)
+    END
+  END;
+
+  (* its codes in the page *)
+  j := 0;
+  FOR k := 0 TO n - 1 DO
+    u := runes[k];
+    IF u < 128 THEN c := CHR(u)
+    ELSE
+      c := Maps.Code(pg.map, u);
+      IF c = 0X THEN c := " " END  (* no room, reported *)
     END;
     w.text[j] := c; INC(j)
   END;
   w.text[j] := 0X;
-  w.textMap := m
+  w.textMap := pg.map;
+  sz := SizeOf(pg.face, f.table.fontSize, w.pos);
+  w.wordFont := sz.fontNum
+END TurnCaps;
+
+PROCEDURE Turn*(x: Node);
+BEGIN TurnCaps(x, FALSE)
 END Turn;
 
 (* FontWordSize(x): the size of word x, with its ligatures, which are
@@ -2088,7 +2756,9 @@ BEGIN
     flink := L.Down(family);
     WHILE flink # family DO
       face := L.Child(flink); y := L.Child(L.Down(face)); t := Text(y);
-      IF (supplied = NIL) OR ~supplied(t^) THEN
+      IF Maps.IsPage(face(N.Word).fontMapping) THEN
+        (* a page (Phase 14.5): its font is its base face's *)
+      ELSIF (supplied = NIL) OR ~supplied(t^) THEN
         IF firstNeed THEN LoutIO.String(fp, "%%DocumentNeededResources:")
         ELSE LoutIO.String(fp, "%%+")
         END;
@@ -2203,7 +2873,7 @@ PROCEDURE MapSmallCaps*(x: Node; VAR style: N.Style): Node;
     s: LS.String; buff, fb: LS.Buffer; newX, newAcat: N.Object;
     newY: Node; newStyle: N.Style; r: REAL; pos: D.Pos;
 BEGIN
-  Turn(x); w := x(N.Word); s := w.text;
+  TurnCaps(x, TRUE); w := x(N.Word); s := w.text;
 
   (* nothing to do if the font has no mapping *)
   m := Mapping(w.wordFont, w.pos);
@@ -2298,6 +2968,104 @@ BEGIN
   RETURN x
 END MapSmallCaps;
 
+(* Under -8, word x, of a paragraph to be set, split into pieces when
+   its characters beyond ASCII that its face has glyphs for are more
+   than one page holds (decision 35; the split chosen by the user,
+   2026-12-04): each piece as many of the word's characters as bring
+   no more of them than a page holds, joined as MapSmallCaps joins its
+   pieces, with no gap and no break, and each made small capitals if
+   style asks. Turn then sets each piece on a page of its own. x
+   itself if it need not be split. Kerning and ligatures stop at the
+   joins, and the word is not hyphenated. *)
+PROCEDURE MapPages*(x: Node; VAR style: N.Style): Node;
+  VAR w: N.Word; f: Font; e: Extra; m, n, k, nd, i, room: INTEGER;
+    u: LONGINT;
+    runes, starts, ds: Longs; buff: LS.Buffer; newX, newAcat: N.Object;
+    y, z: Node; first: BOOLEAN; up: LONGINT;
+
+  (* whether u is one of the piece's characters so far *)
+  PROCEDURE In(u: LONGINT): BOOLEAN;
+    VAR j: INTEGER;
+  BEGIN
+    j := 0; WHILE (j < nd) & (ds[j] # u) DO INC(j) END;
+    RETURN j < nd
+  END In;
+
+  (* the piece runes[i .. k-1] *)
+  PROCEDURE Piece(i, k: INTEGER);
+    VAR p: N.Word; j: LONGINT;
+  BEGIN
+    LS.Clear(buff);
+    FOR j := starts[i] TO starts[k] - 1 DO LS.Char(buff, w.text[j]) END;
+    p := DoWord(buff, w, w.wordFont);
+    IF first THEN Skeleton(w, p, newX, newAcat); first := FALSE
+    ELSE
+      IF k < n THEN L.Link(newAcat, p); DoAddGap(newAcat)
+      ELSE L.Link(newAcat, p)
+      END
+    END
+  END Piece;
+
+BEGIN
+  w := x(N.Word);
+  IF ~Ch.utf8 OR (w.textMap = N.rawText) OR (w.wordFont <= 0)
+     OR (w.wordFont > count) THEN RETURN x
+  END;
+  f := fonts[w.wordFont];
+  m := f.table.fontMapping;
+  IF (m = 0) OR (w.textMap = m) OR ~(f IS AfmFont)
+     OR (f(AfmFont).extra = NIL) THEN RETURN x
+  END;
+  e := f(AfmFont).extra;
+  IF SourceOf(e) = NIL THEN RETURN x END;
+  room := NewRoom(e, f(AfmFont));
+  IF LS.Length(w.text^) <= room THEN RETURN x END;  (* too short *)
+
+  (* its characters that would be on its page, as Turn finds them *)
+  Runes(w, runes, starts, n);
+  FOR k := 0 TO n - 1 DO
+    u := runes[k];
+    IF u < 0 THEN u := Maps.Unicode(m, CHR(-1 - u)) END;
+    IF (u >= 128) & (GlyphOf(e, m, u) = G.none) THEN u := ORD(" ") END;
+    runes[k] := u
+  END;
+
+  (* the pieces: each ends before the character that would make its
+     characters more than a page holds; in small capitals, counting
+     their capitals, as TurnCaps does *)
+  NEW(ds, room + 2); nd := 0; i := 0; first := TRUE;
+  FOR k := 0 TO n - 1 DO
+    u := runes[k]; up := -1;
+    IF (u >= 128) & (style.smallCaps # N.smallCapsOff) & (u <= 10FFFFH)
+    THEN
+      up := U.ToUpper(SHORT(u));
+      IF (up = u) OR (up < 128) OR (GlyphOf(e, m, up) = G.none) THEN
+        up := -1
+      END
+    END;
+    IF (u >= 128) & ~In(u) THEN
+      IF (nd + 1 > room) OR (up >= 0) & ~In(up) & (nd + 2 > room) THEN
+        Piece(i, k); i := k; nd := 0
+      END;
+      ds[nd] := u; INC(nd)
+    END;
+    IF (up >= 0) & ~In(up) THEN ds[nd] := up; INC(nd) END
+  END;
+  IF first THEN RETURN x END;  (* it fits one page *)
+  Piece(i, n);
+
+  IF style.smallCaps # N.smallCapsOff THEN
+    y := L.Down(newAcat);
+    WHILE y # newAcat DO
+      z := L.Child(y);
+      IF N.IsWord(z.kind) THEN z := MapSmallCaps(z, style) END;
+      y := L.NextDown(y)
+    END
+  END;
+  L.ReplaceNode(newX, x); L.Dispose(x);
+  RETURN newX
+END MapPages;
+
 (* The hooks' forms *)
 
 PROCEDURE SizeHook(fnum: INTEGER; x: Node): INTEGER;
@@ -2318,6 +3086,7 @@ BEGIN
   H.FontFamilyAndFace := FamilyAndFace; H.FontFamily := Family;
   H.FontFace := Face;
   H.MapCharEncoding := Maps.CharEncoding; H.MapSmallCaps := MapSmallCaps;
+  H.MapPages := MapPages;
 END Init;
 
 END LoutFonts.

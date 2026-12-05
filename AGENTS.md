@@ -33,7 +33,7 @@ Raise it with the user, then record the decision there.
 
 ## Status
 
-As of 2026-12-04: Phases 1 to 13 and 14.1 to 14.4 are done. The research,
+As of 2026-12-04: Phases 1 to 13 and 14.1 to 14.5 are done. The research,
 PLAN.md, this file, README.md, `COPYING`, `.gitignore`, the
 `GNUmakefile`, `tools/` (`mkconfig` and the harness), `test/corpus.txt`
 and `data/` (the library sources) exist; Phase 2 began the Oberon source (`src/`).
@@ -166,7 +166,19 @@ PostScript and PDF as without it, and the same plain text but for
 Symbol's characters; `docs/user/utf8.md` is the user's guide.
 209 cases; `make valgrind` clean; passing on atla and the six BSD
 hosts.
-Decisions 1–34 are answered.
+Phase 14.5, any glyph, is done (2026-12-04): under `-8` a character
+with no code in its font's mapping, but a glyph in the font, is set
+from that glyph, its word going whole onto a page of the face, a
+font polout makes whose codes from 128 are given as words need them
+(decision 35; `LoutGlyphs`, page mappings in `LoutMaps`); AFM fonts
+by glyph name through the whole AGL, OpenType by `cmap` (decision
+36); a page word hyphenated in its patterns' encoding (decision 37);
+case partners from pounicode, for `@S` (decision 38); a word too big
+for one page split across pages (the user's choice), new warning
+37.81 where one cannot be.
+216 cases; `make valgrind` clean; passing on atla and the six BSD
+hosts.
+Decisions 1–38 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all

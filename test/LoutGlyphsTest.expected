@@ -1,0 +1,37 @@
+ok   - a name given twice is its first glyph
+ok   - found by name, or not
+ok   - A by its Unicode
+ok   - zacute by the AGL
+ok   - uni0105 by its name's form
+ok   - u1F600 too
+ok   - mu is the AGL's U+00B5, not Greek's
+ok   - a variant's name has no Unicode
+ok   - a character not in the font
+ok   - a glyph's name
+ok   - a glyph's box
+ok   - kerns
+ok   - no kern
+ok   - f's first ligature
+ok   - one whose ligature is not a glyph is dropped
+ok   - glyphs that begin none
+U+0020: WX 250 ; N space ; B 0 0 0 0
+U+0041: WX 695 ; N A ; B 2 -2 690 658
+U+00E5: WX 457 ; N aring ; B 36 -10 455 667
+U+0100: WX 695 ; N Amacron ; B 2 -2 690 788
+U+0142: WX 264 ; N lslash ; B 6 -2 260 698
+U+017A: WX 424 ; N zacute ; B 37 -4 404 673
+U+017F: WX 291 ; N longs ; B 23 -2 357 698
+U+0386: WX 695 ; N Alphatonos ; B 2 -2 690 725
+U+03B1: WX 566 ; N alpha ; B 34 -10 560 439
+U+03BC: WX 490 ; N mu ; B 40 -238 487 439
+U+03C2: WX 441 ; N sigma1 ; B 32 -233 406 442
+U+0401: WX 557 ; N afii10023 ; B 8 -2 523 805
+U+0416: WX 889 ; N afii10024 ; B 2 -2 887 651
+U+044F: WX 481 ; N afii10097 ; B 11 -3 451 431
+U+00B5: none
+U+4E00: none
+U+1F600: none
+ok   - U+0000 is no glyph
+ok   - .notdef is none
+ok   - f i is f_i
+ok   - A V kerns

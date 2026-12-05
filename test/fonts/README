@@ -4,9 +4,11 @@ tools/mktestfonts with fontforge 20251009 on atla (Fedora 44), from:
   PoloutTestSans.ttf    DejaVu Sans 2.37 (dejavu-sans-fonts-2.37-29.fc44)
   PoloutTestSansK.ttf   the same
   PoloutTestSerif.otf   Linux Libertine O 5.3.0 (linux-libertine-fonts-5.3.0-33)
+  PoloutTestSerifX.otf  the same
 
 Each is a subset (the glyphs of LtLatin1.LCM, their liga ligatures
-and the components of each), renamed as the licences ask: DejaVu's
+and the components of each; PoloutTestSerifX.otf also Latin
+Extended-A and the Greek and Cyrillic letters, for Phase 14.5), renamed as the licences ask: DejaVu's
 (LICENSE-DejaVu, Bitstream Vera's terms, which forbid the names
 "Bitstream" and "Vera" in a modified font) and Linux Libertine's
 (LICENSE-Libertine: the GPL with the font exception,
@@ -23,3 +25,8 @@ the GPL, version 3 or later (COPYING).
 PoloutTestSerifBad.otf is PoloutTestSerif.otf with glyph A's
 charstring spoilt by tools/mkbadfont (PLAN.md, 14.3.4), for polout's
 warning 37.72; it is under PoloutTestSerif.otf's licences.
+
+PoloutTestSerifX.afm is the AFM file that tools/mkafm writes for
+PoloutTestSerifX.otf with fontforge 20251009, its characters beyond
+LtLatin1.LCM's being C -1 (PLAN.md, 14.5), for polout's pages of an
+AFM font; it is under PoloutTestSerifX.otf's licences.

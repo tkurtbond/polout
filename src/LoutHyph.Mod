@@ -60,7 +60,7 @@ MODULE LoutHyph;
 
 IMPORT D := LoutDiag, LS := LoutStrings, N := LoutNodes, L := LoutList,
   F := LoutFiles, LoutIO, C := LoutCommand, Lang := LoutLanguages,
-  Fonts := LoutFonts;
+  Fonts := LoutFonts, Maps := LoutMaps;
 
 CONST
   nodeMult = 4;         (* NODE_MULT *)
@@ -95,6 +95,9 @@ TYPE
 VAR
   tables: ARRAY Lang.maxLanguage + 1 OF Trie;  (* HyphTables *)
   tried: ARRAY Lang.maxLanguage + 1 OF BOOLEAN;  (* TriedFile *)
+  (* by language, the mapping of its patterns' encoding, for words on
+     a page (PLAN.md, Phase 14.5, decision 37); -1 until wanted *)
+  encoding: ARRAY Lang.maxLanguage + 1 OF INTEGER;
   escapes: ARRAY 64 OF Escape;  (* tex_codes *)
   escapeCount: INTEGER;
   (* Hyphenate's str and rate, grown to the longest word *)
@@ -686,6 +689,62 @@ BEGIN
   y.text[at] := 0X
 END Split;
 
+(* The mapping of the encoding language lnum's patterns are written
+   in, read the first time (decision 37). The files say it only in
+   their comments, and in the characters of their classes: Latin-2
+   for the Central European languages, KOI8-R for Russian, Latin-3
+   (through the escapes of InitEscapes) for Esperanto, Latin-1 for the
+   rest. Magyar's file uses Latin-1's otilde and ucircumflex for
+   odblacute and udblacute, as Lout's Latin-1 fonts have neither, so a
+   page word with those is not hyphenated. *)
+PROCEDURE Encoding(lnum: INTEGER; pos: D.Pos): INTEGER;
+  VAR fname: N.Word; i, j: LONGINT; base: ARRAY 64 OF CHAR;
+BEGIN
+  IF encoding[lnum] < 0 THEN
+    fname := Lang.Hyph(lnum);
+    (* the file's last component, without a suffix *)
+    i := 0; j := 0;
+    WHILE fname.text[i] # 0X DO
+      IF fname.text[i] = "/" THEN j := 0
+      ELSIF j < LEN(base) - 1 THEN base[j] := fname.text[i]; INC(j)
+      END;
+      INC(i)
+    END;
+    base[j] := 0X;
+    i := 0; WHILE (base[i] # 0X) & (base[i] # ".") DO INC(i) END;
+    base[i] := 0X;
+    IF (base = "czech") OR (base = "polish") OR (base = "slovak")
+       OR (base = "croatian") OR (base = "slovenia")
+       OR (base = "uppersorbian") THEN
+      encoding[lnum] := Maps.Load("LtLatin2.LCM", pos, FALSE)
+    ELSIF base = "russian" THEN
+      encoding[lnum] := Maps.Load("LtKOI8.LCM", pos, FALSE)
+    ELSIF base = "esperanto" THEN
+      encoding[lnum] := Maps.Load("LtLatin3.LCM", pos, FALSE)
+    ELSE encoding[lnum] := Maps.Load("LtLatin1.LCM", pos, FALSE)
+    END
+  END;
+  RETURN encoding[lnum]
+END Encoding;
+
+(* key, the text of y, a word set in a page's codes, in the encoding
+   of language lnum's patterns, a character for a character; FALSE if
+   one is not in it *)
+PROCEDURE InEncoding(y: N.Word; lnum: INTEGER; VAR key: LS.String): BOOLEAN;
+  VAR m, i, n: LONGINT; c: CHAR;
+BEGIN
+  m := Encoding(lnum, y.pos);
+  n := 0; WHILE y.text[n] # 0X DO INC(n) END;
+  NEW(key, n + 1);
+  FOR i := 0 TO n - 1 DO
+    c := Maps.Code(SHORT(m), Maps.Unicode(y.textMap, y.text[i]));
+    IF c = 0X THEN RETURN FALSE END;
+    key[i] := c
+  END;
+  key[n] := 0X;
+  RETURN TRUE
+END InEncoding;
+
 (* whether x is a hyphenation gap *)
 PROCEDURE IsHyphGap(x: Node): BOOLEAN;
 BEGIN
@@ -730,8 +789,12 @@ BEGIN
         t := TrieRead(lnum, ok); tables[lnum] := t; tried[lnum] := TRUE
       END;
       (* no trie, or one with nothing in it (bug 38) *)
+      (* a word on a page is hyphenated in the patterns' encoding, if
+         it can be put in it (decision 37) *)
+      IF ~Maps.IsPage(y.textMap) THEN key := y.text
+      ELSIF (t # NIL) & ~InEncoding(y, lnum, key) THEN t := NIL
+      END;
       IF (t # NIL) & (t.nodeFree > 0) THEN
-        key := y.text;
         start := 0;
         WHILE t.class[ORD(key[start])] = punctClass DO INC(start) END;
         stop := start;
@@ -789,8 +852,8 @@ BEGIN
              its first character is cleared (bug 39) *)
           IF (y.wordFont >= 1) THEN
             f := Fonts.Get(y.wordFont); p := 0;
-            WHILE key[p] # 0X DO
-              IF f.Ligature(key^, p, q, code) THEN
+            WHILE y.text[p] # 0X DO
+              IF f.Ligature(y.text^, p, q, code) THEN
                 i := p - start + 2;
                 IF (i >= 0) & (i <= n + 2) THEN hrate[i] := "0" END
               END;
@@ -820,7 +883,9 @@ END Hyphenate;
 PROCEDURE Init*;
   VAR i: INTEGER;
 BEGIN
-  FOR i := 0 TO Lang.maxLanguage DO tables[i] := NIL; tried[i] := FALSE END;
+  FOR i := 0 TO Lang.maxLanguage DO
+    tables[i] := NIL; tried[i] := FALSE; encoding[i] := -1
+  END;
   Lang.readHyphTable := ReadHyphTable
 END Init;
 

@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """mkglyphlist GLYPHLIST LCM... > src/OpenTypeAgl.Mod
 
-Writes OpenTypeAgl, the Unicode of each glyph name that the given
-character maps (data/maps/*.LCM) use, as the Adobe Glyph List
-(GLYPHLIST, its glyphlist.txt, as texlive installs it at
-/usr/share/texlive/texmf-dist/fonts/map/glyphlist/glyphlist.txt) gives
-it. polout finds a glyph that an OpenType or TrueType font does not
-name through this Unicode and the font's cmap (PLAN.md, Phase 14.3.2).
+Writes OpenTypeAgl, the Unicode of each glyph name of the Adobe
+Glyph List (GLYPHLIST, its glyphlist.txt, as texlive installs it at
+/usr/share/texlive/texmf-dist/fonts/map/glyphlist/glyphlist.txt), the
+first of a name with several. polout finds a glyph that an OpenType
+or TrueType font does not name through this Unicode and the font's
+cmap (PLAN.md, Phase 14.3.2), and since Phase 14.5 any glyph of an AFM
+file by its name, and the Unicode of a page's glyph for PDF's
+ToUnicode, so the whole list is kept, not only the maps' names.
 
-Only the maps' names are kept, not the whole list's 4,500, as only
-they can reach a font. Names the list lacks are left out and reported
-on standard error: the Zapf Dingbats names of Ding.LCM (a1 to a191,
-for a font that has its own names), and LtLatin2's and LtLatin3's
-"quotesinglebase", a misspelling of the list's "quotesinglbase".
+The maps' names the list lacks are reported on standard error: the
+Zapf Dingbats names of Ding.LCM (a1 to a191, for a font that has its
+own names), and LtLatin2's and LtLatin3's "quotesinglebase", a
+misspelling of the list's "quotesinglbase".
 """
 
 import sys
@@ -32,7 +33,7 @@ for path in sys.argv[2:]:
         if len(f) >= 3 and not line.startswith("#") and f[2] != "-none-":
             names.add(f[2])
 
-kept = sorted(n for n in names if n in agl)
+kept = sorted(agl)
 missing = sorted(n for n in names if n not in agl)
 if missing:
     print("mkglyphlist: not in the glyph list:", " ".join(missing),
@@ -40,11 +41,11 @@ if missing:
 
 out = sys.stdout
 out.write('''MODULE OpenTypeAgl;
-(* OpenTypeAgl: the Unicode of the glyph names used by Lout's character
-   maps, from the Adobe Glyph List. Written by tools/mkglyphlist from
-   the list (glyphlist.txt, table version 2.0, Copyright 2002, 2010,
-   2015 Adobe Systems Incorporated, under the Apache License, version
-   2.0) and data/maps; do not edit. %d names.
+(* OpenTypeAgl: the Unicode of the glyph names of the Adobe Glyph
+   List. Written by tools/mkglyphlist from the list (glyphlist.txt,
+   table version 2.0, Copyright 2002, 2010, 2015 Adobe Systems
+   Incorporated, under the Apache License, version 2.0); do not edit.
+   %d names.
 
    It imports nothing of Lout's, as OpenType, which uses it, does not
    (PLAN.md, decision 27).
@@ -55,7 +56,7 @@ out.write('''MODULE OpenTypeAgl;
 CONST n = %d;
 
 VAR
-  name: ARRAY n OF ARRAY 32 OF CHAR;  (* in byte order *)
+  name: ARRAY n OF ARRAY 40 OF CHAR;  (* in byte order *)
   code: ARRAY n OF LONGINT;
   k: LONGINT;
 
@@ -91,9 +92,17 @@ PROCEDURE E(s: ARRAY OF CHAR; c: LONGINT);
 BEGIN COPY(s, name[k]); code[k] := c; INC(k)
 END E;
 
-BEGIN
-  k := 0;
 ''' % (len(kept), len(kept)))
-for nm in sorted(kept, key=lambda s: s.encode("ascii")):
-    out.write('  E("%s", 0%XH);\n' % (nm, agl[nm]))
+# in procedures of 200 entries, as one body of thousands of statements
+# takes the C compiler minutes
+order = sorted(kept, key=lambda s: s.encode("ascii"))
+parts = [order[i:i + 200] for i in range(0, len(order), 200)]
+for i, part in enumerate(parts):
+    out.write("PROCEDURE P%d;\nBEGIN\n" % i)
+    for nm in part:
+        out.write('  E("%s", 0%XH);\n' % (nm, agl[nm]))
+    out.write("END P%d;\n\n" % i)
+out.write("BEGIN\n  k := 0;\n")
+for i in range(len(parts)):
+    out.write("  P%d;\n" % i)
 out.write("  ASSERT(k = n, 105)\nEND OpenTypeAgl.\n")

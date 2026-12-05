@@ -44,7 +44,7 @@ MODULE LoutManifest;
 IMPORT D := LoutDiag, LS := LoutStrings, K := LoutKeywords, N := LoutNodes,
   L := LoutList, S := LoutSymbols, T := LoutTokens, C := LoutCommand,
   H := LoutHooks, E := LoutEnv, Tidy := LoutTidy, Gaps := LoutGaps,
-  St := LoutStyle, Col := LoutColour, Libc := LoutLibc;
+  St := LoutStyle, Col := LoutColour, Libc := LoutLibc, Ch := LoutChars;
 
 CONST
   broken = 105;     (* halt: the object graph is not as Manifest needs *)
@@ -832,7 +832,10 @@ PROCEDURE ManifestAcat(x, env: Node; VAR style: N.Style; bthr, fthr: Threads;
   BEGIN
     IF N.IsWord(y.kind) THEN
       SetWordStyle(y, style);
-      IF (style.smallCaps # N.smallCapsOff) & ok THEN
+      (* a word with more characters beyond its font's mapping than a
+         page holds is split, each piece made small capitals there *)
+      IF ok & Ch.utf8 THEN y := H.MapPages(y, style) END;
+      IF (style.smallCaps # N.smallCapsOff) & ok & N.IsWord(y.kind) THEN
         y := H.MapSmallCaps(y, style)
       END
     ELSE

@@ -9,6 +9,10 @@
 #   PoloutTestSansK.ttf  DejaVu Sans: TrueType, kern only, post
 #                        format 3 (names found through cmap)
 #   PoloutTestSerif.otf  Linux Libertine: CFF, GPOS
+#   PoloutTestSerifX.otf Linux Libertine: as PoloutTestSerif.otf,
+#                        with Latin Extended-A and the Greek and
+#                        Cyrillic letters too, more than a page of
+#                        128 holds (PLAN.md, Phase 14.5)
 #
 # Each keeps the glyphs LtLatin1.LCM names, those of their liga
 # ligatures, and the components of each; the GSUB lookups but liga's

@@ -53,6 +53,20 @@ ok   - a character not in the font
 ok   - Test Plain is font 9
 ok   - with no mapping
 ok   - a word in no mapping
+ok   - a page is a page, its base not
+ok   - the first page is pvec1
+ok   - a new page has 128 codes free
+ok   - A is the base's
+ok   - and so are a's and A's maps
+ok   - no code above 127 is given yet
+ok   - codes are given from 128, in order
+ok   - a code given has its name and Unicode
+ok   - a code given takes its case partners
+ok   - a name given again keeps its first code
+ok   - three codes are used
+ok   - a page holds 128 codes
+ok   - and no more
+ok   - the next page is pvec2, and empty
 ok   - fonts are needed
 /Times-Romanfnt1 vec2 /Times-Roman LoutRecode
 /fnt1 { /Times-Romanfnt1 LoutFont } def

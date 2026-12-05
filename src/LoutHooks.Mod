@@ -95,9 +95,10 @@ VAR
 
   (* z38: MapCharEncoding(s, map), the code of the character named s in
      mapping map, 0X if none; MapSmallCaps(x, style), word x in small
-     capitals *)
+     capitals; MapPages(x, style), word x split into pieces that each
+     fit a page, under -8 (polout's own, PLAN.md 14.5), or x *)
   MapCharEncoding*: PROCEDURE (s: ARRAY OF CHAR; map: INTEGER): CHAR;
-  MapSmallCaps*: PROCEDURE (x: Node; VAR style: N.Style): Node;
+  MapSmallCaps*, MapPages*: PROCEDURE (x: Node; VAR style: N.Style): Node;
 
   (* z43: LanguageChange(style, x), @Language's change to style;
      LanguageString(lnum), language lnum's name;
@@ -241,6 +242,10 @@ PROCEDURE NoMapSmallCaps(x: Node; VAR style: N.Style): Node;
 BEGIN HALT(notInstalled)
 END NoMapSmallCaps;
 
+PROCEDURE NoMapPages(x: Node; VAR style: N.Style): Node;
+BEGIN HALT(notInstalled)
+END NoMapPages;
+
 PROCEDURE NoWordEndsSentence(wd: Node; lcPrec: BOOLEAN): BOOLEAN;
 BEGIN HALT(notInstalled)
 END NoWordEndsSentence;
@@ -301,6 +306,7 @@ BEGIN
   FontChange := NoStyleChange; FontMapping := NoFontMapping;
   FontFamilyAndFace := NoName; FontFamily := NoName; FontFace := NoName;
   MapCharEncoding := NoMapCharEncoding; MapSmallCaps := NoMapSmallCaps;
+  MapPages := NoMapPages;
   LanguageChange := NoStyleChange; LanguageString := NoName;
   LanguageWordEndsSentence := NoWordEndsSentence;
   LanguageSentenceEnds := NoSentenceEnds;

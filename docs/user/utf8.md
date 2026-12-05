@@ -31,9 +31,35 @@ encoding the fonts' mappings give.
 
 - A character below 128 is its own code, in any font: `a` in Symbol
   is Symbol's code 97, α, as it is in lout.
-- A character the font has no code for is set as a space, with
-  warning 37.80, which names the character and the font: `€` and
-  `Ā` in Times, or `é` in Symbol.
+- A character the font's `@Mapping` has no code for, but that the
+  font has a glyph for, is set from that glyph (Phase 14.5). Its word
+  goes whole onto a *page* of the face: a face polout makes, with a
+  mapping of its own whose codes below 128 are the face's and whose
+  codes 128 to 255 are given to characters as words first need them.
+  So `Ł`, `ő`, `α` and `Ж` are set in any font that has them, AFM or
+  OpenType, with their own widths, kerns and ligatures, under a
+  `@Mapping` of `LtLatin1.LCM`. An AFM font's glyphs are found by
+  name (the Adobe Glyph List, `uniXXXX`, `uXXXXX`), an OpenType
+  font's by its `cmap`. Only faces whose mapping is recoded have
+  pages: Symbol and ZapfDingbats keep their own encodings.
+- A character the font has no glyph for either is set as a space,
+  with warning 37.80, which names the character and the font: `€` in
+  Times, or `é` in Symbol.
+- A word with more such characters than one page has codes for (126
+  or so: a page gives codes to its face's ligatures too) is split
+  into pieces, each set on a page of its own, with no space between
+  them; in small capitals each piece is too. Kerning and ligatures
+  stop where it is split, and such a word is not hyphenated. Where a
+  word cannot be split, the characters past a page's room are set as
+  spaces, with warning 37.81.
+- On a page, a word is hyphenated in its patterns' encoding: Latin-2
+  for Czech, Polish, Slovak, Croatian, Slovenian and Upper Sorbian,
+  KOI8-R for Russian, Latin-3 for Esperanto, Latin-1 for the rest. A
+  word with a character its patterns' encoding lacks is not
+  hyphenated: Hungarian's `ő` and `ű`, which lout's Latin-1 patterns
+  write as `õ` and `û`.
+- Small capitals (`@S`) reach a page's characters: a character's
+  upper and lower case go onto its page with it.
 - `@Char` names a glyph, as before.
 - In a quoted word, `\ddd` of 128 or more is a code of the word's
   font, not a character (decision 34): `{ Symbol Base } @Font "\345"`
@@ -51,7 +77,12 @@ letter this way.
 ## What leaves the program
 
 - **PostScript and PDF** are written as without `-8`: the page
-  content holds the fonts' codes.
+  content holds the fonts' codes. A face's page is a font of its
+  own: in PostScript an encoding vector `pvecN`, printed on each
+  PostScript page that uses it; in PDF a simple font whose
+  `/Differences` are the page's, or for OpenType the face's own
+  embedded font, by glyph id. A document whose characters all have
+  codes in their fonts' mappings writes what it did before.
 - **Plain text** (`-p`, `-P`) is written in UTF-8, each code turned
   back into its character through its font's mapping, so Symbol's
   `"\345"` prints as ∑ (decision 31). A code with no character (one

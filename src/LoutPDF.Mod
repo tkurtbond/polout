@@ -354,8 +354,13 @@ BEGIN
   LS.Clear(l); LS.Append(l, "%%IncludeResource: font "); LS.Append(l, fontName);
   LS.Char(l, 0AX); W.Raw(l.s^);
   IF face.fontRecoded THEN
-    (* PDF has no pages to print an encoding for: it is printed once *)
-    B.MapEnsurePrinted(face.fontMapping, 1);
+    (* PDF has no pages to print an encoding for: it is printed once,
+       but a page's mapping (PLAN.md, Phase 14.5), which grows as words
+       need it, is printed again for each page, and the font entry made
+       here, with its widths, is the newest, found first *)
+    IF Maps.IsPage(face.fontMapping) THEN B.MapEnsurePrinted(face.fontMapping, page)
+    ELSE B.MapEnsurePrinted(face.fontMapping, 1)
+    END;
     enc := Maps.EncodingName(face.fontMapping);
     W.AddFont(shortName, fontName, enc^, FontInfo(face))
   ELSE W.AddFont(shortName, fontName, "", FontInfo(face))

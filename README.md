@@ -38,7 +38,10 @@ FontType 2). [docs/user/fonts.md](docs/user/fonts.md) says how.
 Since Phase 14.4 (2026-12-04) polout reads UTF-8 documents, given
 `-8`: each character is set as its font's code, by the font's
 mapping, and plain text, messages and databases are written in
-UTF-8. [docs/user/utf8.md](docs/user/utf8.md) says how.
+UTF-8. Since Phase 14.5 (2026-12-04) a character the font's mapping
+has no code for is set from the font's own glyph, if it has one, so
+any glyph of an AFM or OpenType font can be used.
+[docs/user/utf8.md](docs/user/utf8.md) says how.
 
 ## Why
 

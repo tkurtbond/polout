@@ -421,6 +421,43 @@ record the answer here with its date.
     (2.51), and its UTF-8 kept as bytes. The other choices: the
     Unicode character of that number (Latin-1 for 128 to 255),
     which turned the arrow into `Þ`; an error.
+35. **How a face reaches glyphs beyond its 256 codes, under `-8`**
+    (decided 2026-12-04, as recommended; decision 30's second step).
+    By pages made as needed: a face's extra pages, each a face of its
+    own with a mapping polout makes, holding the base mapping's codes
+    below 128 and up to the rest of 256 other characters, given codes
+    in order of first use. A word whose characters all have codes in
+    its font's own mapping is set as now; any other goes whole to one
+    page (the first with them all, or with room for them), so that
+    kerning, ligatures and hyphenation work within it. A document
+    without such characters writes what it does now. The other
+    choices: fixed pages of the font's glyphs in glyph order, a word
+    split across them as small capitals are; OpenType fonts in PDF
+    only, by glyph id. A word with more such characters than one
+    page holds is split into pieces, each on a page of its own (the
+    user's choice, 2026-12-04, over a warning and spaces, which were
+    built first).
+36. **Which fonts have pages** (decided 2026-12-04, as recommended).
+    AFM fonts, by their glyph names (the AGL, `uniXXXX`, `uXXXXX`),
+    and OpenType and TrueType fonts, by `cmap`; in PostScript and
+    PDF. The other choice: OpenType fonts only.
+37. **Hyphenating a word on a page** (decided 2026-12-04, as
+    recommended). Through the patterns' encoding: polout knows each
+    hyphenation file's encoding (a table, Latin-1 where it does not
+    say otherwise; Latin-2 for Czech, Polish, Slovak, Croatian,
+    Slovenian and Upper Sorbian; KOI8-R for Russian), and a page
+    word's characters are turned into it, by Unicode, to be
+    hyphenated; a word with a character outside it is not
+    hyphenated. Words in a face's own mapping are hyphenated as now.
+    The other choices: words on pages never hyphenated; the patterns
+    turned into Unicode as they are read, and every word hyphenated
+    by Unicode.
+38. **Case on a page** (decided 2026-12-04, as recommended). A page's
+    upper case, lower case and unaccented maps come from Unicode
+    (pounicode), and a character's case partner goes onto its page
+    with it, when the font has it, so small capitals and `@Case`
+    reach the pages' characters. The other choice: characters on
+    pages have no case.
 
 ## Design
 
@@ -3681,3 +3718,166 @@ Findings (2026-12-04, poc 0.17.0):
   are clean (269 logs) on atla. `gmake test` passes on the six BSD
   hosts, 203 of 203 cases with 6 skipped, as before. Checked
   2026-12-04 with poc 0.17.0.
+
+### Phase 14.5: Any glyph the font has, under `-8`
+
+Chosen by the user 2026-12-04, with decisions 35 to 38: decision
+30's second step. Under `-8` a character that its font's `@Mapping`
+gives no code, but that the font has a glyph for, is set from that
+glyph, not replaced by a space (37.80 stays for a character the font
+has no glyph for). A face is given extra pages as a document needs
+them (decision 35): each page is a face of its own, a child of the
+face in the font tree, with a mapping polout makes (no `.LCM` file),
+whose codes below 128 are the base mapping's and whose other codes
+are given to characters in the order they are first set. `Turn`
+puts a word with a character the base mapping lacks on a page whole,
+and gives it the page's font of the same size: the first page that
+has all its characters, else the first with room for those it lacks,
+else a new page. A word needing more codes than one page holds is
+split into pieces, as `MapSmallCaps` splits a word (see "As built").
+Without such characters nothing changes, so every case so far writes
+what it does now.
+
+The oracle is partly the reference: a page word's metrics, kerns and
+ligatures are its glyphs', which the reference sets the same when an
+`.LCM` file gives those glyphs codes, so a case's document is run by
+the reference with a mapping written for it that holds the page's
+characters, and polout's widths and line breaks must match; its
+PostScript and PDF are checked by rendering (`gs`, `pdftotext`) and
+`qpdf --check`, and made by `make polcase` (`differs`).
+
+1. **Each face's glyphs.** An AFM font keeps every `CharMetrics`
+   line, not only those its mapping names: per glyph its name, its
+   character (the AGL, `uniXXXX`, `uXXXXX`; none for a name with no
+   character), its width and box, its kern pairs and ligatures, by
+   glyph. An OpenType font has `cmap` and its glyph tables already
+   (`OpenType`). Read when the face is read, only under `-8`; the
+   base font's tables are made as now. A unit test, with the
+   reference's AFM files and the test fonts.
+2. **Page mappings** (`LoutMaps`). A mapping made, not read, that
+   grows: `Add(m, name, char)` gives the next free code; its vector,
+   its two Unicode tables and its four maps are kept as a read one's,
+   the maps from Unicode (pounicode's case and decomposition,
+   decision 38). Mappings past `maxMap - 1` (the C's 19, which pages
+   would soon use up): the table grows. A unit test.
+3. **Pages** (`LoutFonts`). A page face and its fonts, of each size
+   asked for, made from the base face's glyphs; when a character is
+   given a code, its metrics go into each size's font of the page,
+   and the page's kerns and ligatures are made again from its
+   glyphs'. A page starts with the base mapping's ASCII and the
+   glyphs of the font's ligatures of ASCII (`fi`, `fl`, ...), so
+   that words on it keep them, and a character's case partner joins
+   it (decision 38). `Turn` places words; a word's `wordFont` becomes
+   the page's font, and `FamilyAndFace` names a page's font as its
+   base face's, so messages don't change. Small capitals of a page
+   word (`MapSmallCaps`) take the page's upper case. Cases: widths and
+   breaks against the reference with a written mapping.
+4. **Hyphenation** (decision 37). Each hyphenation file's encoding (a
+   table in `LoutHyph`, by file name, with the mapping that holds it:
+   `LtLatin1`, `LtLatin2`, `LtKOI8`); a page word is turned into it
+   by Unicode to be hyphenated, and its breaks put back in the page's
+   codes. Cases: a Czech and a Polish word set in a Latin-1 font.
+5. **PostScript.** A page's encoding vector and its fonts
+   (`/fntN`, `LoutRecode`) are written where the held output's fonts
+   go (Phase 14.3), when every page is complete, since a page may
+   grow after the page that first uses it; without a temporary file
+   it is error 49.25 as for embedded fonts. An embedded font's subset
+   (Type 42, FontType 2) holds its pages' glyphs, its `CharStrings`
+   or `Encoding` naming them. Cases.
+6. **PDF.** An AFM page is a simple font whose encoding, an object
+   with `/Differences`, is written at the end; an OpenType page
+   shares its face's embedding (Type0, `Identity-H`, by glyph id),
+   its `ToUnicode` naming the pages' glyphs. Cases, with
+   `qpdf --check` and `pdftotext`.
+7. **Plain text and the rest.** Plain text turns a page's codes back
+   into UTF-8 by its mapping (decision 31), as any other's; database
+   files and cross references never hold codes, so are untouched.
+   `docs/user/utf8.md` and `docs/user/differences.md`;
+   `make valgrind`; the BSD hosts.
+
+**As built** (2026-12-04, poc 0.17.0). Done: `LoutGlyphs` (new), page
+mappings in `LoutMaps`, pages in `LoutFonts`, `LoutHyph`'s encodings,
+`LoutPDF`'s fonts of pages, and `OpenTypeAgl` grown to the whole AGL.
+Where it differs from the plan above, or settles what the plan left
+open:
+
+- **A word too big for one page** is split (`MapPages`, through a
+  new hook that `Manifest` calls where it calls `MapSmallCaps`, for
+  a word to be set): into pieces, each as many of its characters as
+  a new page has room for, joined as `MapSmallCaps` joins its pieces
+  (no gap, no break), so that `Turn` puts each on a page. A new
+  page's room is 128 less the codes it gives the face's ligatures
+  (`fi`, `fl`: 126 in the test font). In small capitals each
+  character's capital is counted too, and each piece is made small
+  capitals. Kerning and ligatures stop at the seams, and the word is
+  not hyphenated, which a word of more than 126 different characters
+  beyond ASCII never needs. This was first built as new warning
+  37.81 with the characters past the page's room set as spaces; the
+  user chose the split (2026-12-04). Warning 37.81 stays for a word
+  that is not split: one that `Manifest` does not take to be set
+  (`ok` false) but is sized and printed all the same; no case
+  reaches it. Cases `utf8-page-overflow` and `utf8-page-overflow-pdf`.
+- **Small capitals count capitals**: `MapSmallCaps` turns a word
+  counting the capitals of its characters as characters it needs
+  (`TurnCaps`), so it goes to a page with room for them too; else a
+  page with room for the word alone took it, and its capitals did not
+  fit, leaving those letters lower case at full size.
+- **Joining words** (`LoutSize.Compressible`) turns the second word
+  before comparing fonts, as `Compress` did after: else a word on a
+  page could be joined to one in the face's own mapping, or the
+  pieces of a split word, on two pages, joined again.
+- **Only recoded faces have pages**: a face whose `@Mapping` is not
+  recoded (Symbol, ZapfDingbats) is set by its font's own encoding,
+  which polout cannot extend, so its characters stay 37.80.
+- **Plain text** (`-p`, `-P`) has pages too, for the codes: they turn
+  back into UTF-8 by their mapping, as decision 31 says, with no
+  kerns or ligatures, as plain text has none. Case `utf8-page-plain`.
+- **The AGL is whole** (4,281 names, `tools/mkglyphlist`), not only
+  the LCM files' names, since an AFM font's glyphs are found by name
+  (decision 36), and PDF's `ToUnicode` names glyphs the same way; the
+  module's entries are set in procedures of 200, as clang took
+  minutes over one body of thousands of statements. An AFM file's
+  `mu` is U+00B5, the AGL's, not Greek U+03BC, which such a font
+  then lacks (37.80); an OpenType font's `cmap` has both.
+- **A page character's unaccented form** (which kerning falls back
+  on, as `KernLength` does for any mapping) is the ASCII letter its
+  glyph's name begins with, when the name is a letter and one accent
+  (`eogonek`, `Zcaron`), else none: pounicode's decomposition was not
+  needed for this.
+- **Case partners** (decision 38) are pounicode's simple upper and
+  lower case, put onto the page with the character while it has
+  room, so `@S` (small capitals) reaches page characters. Lout has
+  no other case operation (decision 38's `@Case` is Lout's selection,
+  not case).
+- **Hyphenation's encodings** (decision 37) are by the hyphenation
+  file's name: Latin-2 (`LtLatin2.LCM`) for Czech, Polish, Slovak,
+  Croatian, Slovenian and Upper Sorbian, KOI8-R (`LtKOI8.LCM`) for
+  Russian, Latin-3 (`LtLatin3.LCM`) for Esperanto, whose patterns
+  use ĉ, ĝ, ĥ, ĵ, ŝ and ŭ, Latin-1 for the rest. Magyar's patterns
+  are Latin-1, with `õ` and `û` standing for `ő` and `ű` (as lout's
+  Latin-1 Hungarian has them), so a page word with `ő` or `ű` is not
+  hyphenated; as before, nothing hyphenates them.
+- **PostScript** prints a page's mapping (`pvecN`) and its fonts on
+  every PostScript page that uses it, as `MapEnsurePrinted` prints a
+  read mapping, rather than once where the held output's fonts go
+  (item 5): a page mapping only grows, and its codes never change, so
+  a later printing only adds names, and no temporary file is needed.
+  An embedded OpenType font's subset holds its pages' glyphs.
+- **PDF**: an AFM page is a simple font, its `/Differences` the
+  page mapping as each PDF page leaves it; an OpenType page shares
+  its face's Type0 `Identity-H` font, its `ToUnicode` from the
+  glyphs' names (`OpenType.NameUnicode`).
+
+Tests: `LoutGlyphsTest` (new; an AFM source made by hand, and
+`PoloutTestSerifX.otf`'s glyphs, compared with the lines of the AFM
+file fontforge writes for it: the same), page mappings in
+`LoutFontsTest`, and 7 cases made by `make polcase` (`differs`),
+checked by `gs` renders, `pdftotext` and `qpdf --check`:
+`utf8-page-afm`, `utf8-page-afm-pdf`, `utf8-page-otf`,
+`utf8-page-otf-pdf`, `utf8-page-overflow`, `utf8-page-overflow-pdf`
+and `utf8-page-plain`, 216 in all, on a new test font, `PoloutTestSerifX.otf`
+(`tools/mktestfonts`, with Latin Extended-A, Greek and Cyrillic) and
+its AFM file (`tools/mkafm`). The reference was not used as an
+oracle for widths with a written mapping, as item 3 planned: the
+unit test checks the glyphs' metrics against fontforge's, and the
+renders show the lines set as the glyphs' widths give.

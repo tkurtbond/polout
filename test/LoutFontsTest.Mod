@@ -254,6 +254,51 @@ BEGIN
   END
 END Show;
 
+(* Page mappings (Phase 14.5, decision 35): a page has its base's
+   codes below 128, and gives 128 to 255 in order, a name given again
+   keeping its first code *)
+PROCEDURE Pages;
+  VAR base, p, q, i: INTEGER; c, c2: CHAR; s: LS.String; ok: BOOLEAN;
+BEGIN
+  base := Maps.Load("LtLatin1.LCM", D.none, TRUE);
+  p := Maps.NewPage(base);
+  Report(Maps.IsPage(p) & ~Maps.IsPage(base), "a page is a page, its base not");
+  s := Maps.EncodingName(p);
+  Report(LS.Equal(s^, "pvec1"), "the first page is pvec1");
+  Report(Maps.Room(p) = 128, "a new page has 128 codes free");
+  s := Maps.CharName(p, "A");
+  Report(LS.Equal(s^, "A") & (Maps.Unicode(p, "A") = 41H),
+    "A is the base's");
+  Report((Maps.Map(p, Maps.upper, "a") = "A")
+    & (Maps.Map(p, Maps.lower, "A") = "a"), "and so are a's and A's maps");
+  Report((Maps.Code(p, 0E9H) = 0X) & (Maps.Unicode(p, 80X) = -1),
+    "no code above 127 is given yet");
+  c := Maps.AddChar(p, "zacute", 17AH);
+  c2 := Maps.AddChar(p, "Zacute", 179H);
+  Report((c = 80X) & (c2 = 81X), "codes are given from 128, in order");
+  s := Maps.CharName(p, 80X);
+  Report(LS.Equal(s^, "zacute") & (Maps.Unicode(p, 80X) = 17AH)
+    & (Maps.Code(p, 17AH) = 80X) & (Maps.CharEncoding("zacute", p) = 80X),
+    "a code given has its name and Unicode");
+  Maps.SetMap(p, Maps.upper, c, c2); Maps.SetMap(p, Maps.lower, c2, c);
+  Report((Maps.Map(p, Maps.upper, c) = c2) & (Maps.Map(p, Maps.lower, c2) = c),
+    "a code given takes its case partners");
+  c := Maps.AddChar(p, "zacute", 17AH);
+  Report((c = 82X) & (Maps.CharEncoding("zacute", p) = 80X),
+    "a name given again keeps its first code");
+  Report(Maps.Room(p) = 125, "three codes are used");
+  ok := TRUE;
+  FOR i := 3 TO 127 DO
+    IF Maps.AddChar(p, "a", 61H) = 0X THEN ok := FALSE END
+  END;
+  Report(ok & (Maps.Room(p) = 0), "a page holds 128 codes");
+  Report(Maps.AddChar(p, "b", 62H) = 0X, "and no more");
+  q := Maps.NewPage(base);
+  s := Maps.EncodingName(q);
+  Report(LS.Equal(s^, "pvec2") & (Maps.Room(q) = 128)
+    & (Maps.Code(q, 17AH) = 0X), "the next page is pvec2, and empty")
+END Pages;
+
 PROCEDURE Run;
   VAR a: INTEGER; t, cs, root, dbx, x, parent: N.Node; w: N.Word;
     out: LoutIO.File; none: BOOLEAN; code: CHAR; i, px, py, k: INTEGER;
@@ -440,6 +485,8 @@ BEGIN
   Report(Fonts.Mapping(9, D.none) = 0, "with no mapping");
   w := Measure("A", TRUE);
   Report((w.text[0] = " ") & (w.fwd[N.colm] = 0), "a word in no mapping");
+
+  Pages;
 
   (* the PostScript for the fonts *)
   out := LoutIO.Open("fonts.out", "w");

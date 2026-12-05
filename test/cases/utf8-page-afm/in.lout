@@ -1,0 +1,19 @@
+@Database @FontDef { xfonts }
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP { PTXA Base } @Font { Zażółć gęślą jaźń. Łódź, Kraków, fiński
+Wódka. Příliš žluťoučký kůň úpěl ďábelské ódy. Café naïve office,
+Ångström-Łódź. Ελληνικά καλημέρα. Русский язык: Съешь же ещё этих
+мягких французских булок. }
+@PP { PTXA Base } @Font { Small capitals: @S { Łódź gęślą Příliš
+Ελληνικά Русский ŽLUŤOUČKÝ }, µ and μ. }
+@Display 3c @Wide { PTXA Base } @Font { adjust hyphen } @Break {
+Polish @Language { Najpiękniejszą miłością zażółciłoby
+przedsiębiorstwo niezależności }
+Czech @Language { Nejkrásnějšímu nezávislosti předsevzetí
+odpovědnosti }
+Russian @Language { Достопримечательность самостоятельности
+государственный }
+English @Language { Ελληνικά internationalization }
+}
+@End @Text
