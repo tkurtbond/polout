@@ -43,7 +43,7 @@ IMPORT Platform, LoutIO, LoutLibc, LS := LoutStrings, T := PrgTokens,
   Tables := PrgTables, Extra := PrgExtra;
 
 CONST
-  version = "poprg2lout Version 0.3.0 (prg2lout 2.5)";
+  version = "poprg2lout Version 0.4.0 (prg2lout 2.5)";
   name = "poprg2lout";
   broken = 105;   (* one of the C's internal errors *)
 

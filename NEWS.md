@@ -4,7 +4,7 @@ What changed in each release of polout and poprg2lout, newest first.
 Each section is `## x.y.z (yyyy-mm-dd)`; `make dist` refuses a version
 without one. What is not yet released is under `## Unreleased`.
 
-## Unreleased
+## 0.4.0 (2026-12-05)
 
 - **`SOURCE_DATE_EPOCH`**, as lout's GitHub fork has it: when set to
   a number of seconds since 1970, it is the time `@Moment&&now`
