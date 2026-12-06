@@ -611,11 +611,17 @@ BEGIN
     (* fixed with the last *)
     IF (dim = colm) = (x.kind = N.hspan) THEN
       y := L.CountChild(L.DownDim(x, dim), count);
-      ASSERT((y.kind = N.hspanner) OR (y.kind = N.vspanner), broken);
-      IF y(N.Object).spannerFixed + 1 = y(N.Object).spannerCount THEN
+      IF (x.kind = N.hspan) & (y.kind # N.hspanner)
+          OR (x.kind = N.vspan) & (y.kind # N.vspanner) THEN
+        (* out of place, an empty object since MinSize (12.15): the C
+           asserts here, ending the run (upstream bug 84) *)
         actualBack := Back(x, dim); actualFwd := Fwd(x, dim)
-      END;
-      FixSpanner(y, xmk, xf, dim, pg)
+      ELSE
+        IF y(N.Object).spannerFixed + 1 = y(N.Object).spannerCount THEN
+          actualBack := Back(x, dim); actualFwd := Fwd(x, dim)
+        END;
+        FixSpanner(y, xmk, xf, dim, pg)
+      END
     END
 
   | N.word, N.qword:

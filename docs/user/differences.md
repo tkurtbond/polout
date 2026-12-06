@@ -479,6 +479,11 @@ difference not listed here is a bug (PLAN.md, decision 2).
   begins a `|` or `/` concatenation, as in
   `{ aa @LinkDest @Null |0i Beta }`; polout writes it, in PostScript
   and PDF. Test: `linkdest-first-in-cat`.
+- **An `@HSpan` or `@VSpan` out of place is an empty object**
+  (PLAN.md, upstream bug 84), as warning 12.15 says, where lout stops
+  with "assert failed in FAPO HSPAN/VSPAN!". It happens, for one,
+  when a document uses `@Tbl` without `@SysInclude { tbl }`. Test:
+  `span-out-of-place`.
 - **PDF does what lout's PDF leaves out** (PLAN.md, decision 19 and
   Phase 14.1), always, with no option to turn it off:
   - `@HMirror` and `@VMirror` mirror in PDF, where lout prints the

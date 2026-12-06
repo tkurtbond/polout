@@ -225,6 +225,13 @@ and `--version`, as lout's GitHub fork has them (cases `epoch-ps`,
 `epoch-pdf`, `option-help`, `option-version`); 245 cases, passing
 `make test` and `make valgrind` on atla, and `gmake test` on the six
 BSD hosts.
+Upstream bugs 84 and 85 (2026-12-05, found by the podoc session): an
+`@HSpan` or `@VSpan` out of place, as in `@Tbl` without its
+`@SysInclude`, is the empty object warning 12.15 says, where lout
+asserts; the word that replaces a deleted `@StartHSpan` is not
+underlined (cases `span-out-of-place`, `start-hspan-not-in-column`);
+247 cases, passing `make test` and `make valgrind` on atla, and
+`gmake test` on the six BSD hosts.
 Decisions 1–44 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with

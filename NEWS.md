@@ -15,6 +15,12 @@ without one. What is not yet released is under `## Unreleased`.
 - **`--help` and `--version`**, as the fork has them: the usage
   message and the version on standard output. Tests `option-help`,
   `option-version`.
+- **An `@HSpan` or `@VSpan` out of place no longer stops the run**
+  with "assertion failed (105)", as when a document uses `@Tbl`
+  without `@SysInclude { tbl }`; it is an empty object, as warning
+  12.15 says (upstream bug 84; lout fails too). Nor does
+  `x @StartHSpan y` outside a table (upstream bug 85). Tests
+  `span-out-of-place`, `start-hspan-not-in-column`.
 
 ## 0.3.0 (2026-12-05)
 

@@ -1,0 +1,1 @@
+@HSpan and @VSpan out of place are empty objects, where lout asserts: upstream bug 84

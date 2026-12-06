@@ -1,0 +1,4 @@
+polout file "in.lout":
+    4,10: @HSpan replaced by empty object (out of place)
+    6,15: @HSpan replaced by empty object (out of place)
+    8,15: @VSpan replaced by empty object (out of place)

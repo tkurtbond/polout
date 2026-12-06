@@ -1,0 +1,3 @@
+polout file "in.lout":
+     4,3: @StartHSpan deleted (not in column)
+     6,1: @StartVSpan deleted (not in row)

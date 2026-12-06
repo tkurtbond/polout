@@ -1588,6 +1588,28 @@ is raised with the user before it goes here.
     split's child in the printing direction, and the across loop
     begins at the first child. Test: `linkdest-first-in-cat` (differs,
     made with polout).
+84. **An `@HSpan` or `@VSpan` out of place ends the run** (found
+    2026-12-05, by the podoc session, with a document that used
+    `@Tbl` without `@SysInclude { tbl }`). `MinSize` (z12.c) warns that
+    an `@HSpan` or `@VSpan` whose child is not a spanner is "replaced
+    by empty object (out of place)" (12.15) and sizes it 0, but
+    keeps it, and `FixAndPrintObject` (z23.c) asserts that its child
+    is a spanner, so lout stops with "assert failed in FAPO
+    HSPAN/VSPAN!" and status 1, as lout 3.40 does. polout's
+    `FixAndPrintObject` (LoutPrint) prints it as the empty object the
+    warning says it is. Test: `span-out-of-place` (differs, made with
+    polout).
+85. **The word that replaces a deleted `@StartHSpan` has no
+    underlining state** (found 2026-12-05, with bug 84). When
+    `BuildSpanner` fails (12.10 or 12.12), `MinSize` (z12.c) puts an
+    empty word made by `MakeWord` in the object's place; `NewWord`
+    does not set `underline()`, so the field is whatever its memory
+    held, and `FixAndPrintObject`'s ACAT case asserts it is
+    `UNDER_OFF` or `UNDER_ON`. lout's memory happens to hold one;
+    polout's word held neither, and `x @StartHSpan y` in a paragraph
+    stopped with "assertion failed (105)". polout's `SizeSpan`
+    (LoutSize) sets it off. Test: `start-hspan-not-in-column` (made
+    with the reference).
 
 ## Lout after 3.41
 

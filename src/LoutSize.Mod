@@ -347,6 +347,9 @@ BEGIN
     IF ~BuildSpanner(x) THEN
       N.GetPos(x, p);
       t := L.MakeWord(N.word, "", p);
+      (* not underlined: the C leaves the field as its memory held it,
+         and FixAndPrintObject asserts it is on or off (upstream bug 85) *)
+      t(N.Item).underline := N.underOff;
       L.ReplaceNode(t, x);
       N.SetSize(t, colm, 0, 0);
       RETURN t

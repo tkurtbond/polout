@@ -1,0 +1,9 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP
+before a @HSpan b after
+@PP
+@OneRow { c | @HSpan }
+@PP
+@OneRow { d / @VSpan }
+@End @Text

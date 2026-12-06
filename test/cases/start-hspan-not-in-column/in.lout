@@ -1,0 +1,7 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP
+x @StartHSpan y
+@PP
+@StartVSpan z
+@End @Text
