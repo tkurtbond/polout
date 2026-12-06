@@ -42,6 +42,22 @@ difference not listed here is a bug (PLAN.md, decision 2).
   below, and [bookmarks.md](bookmarks.md). Tests: the cases with
   headings (`book-floats`, `refs-index` and others, marked `differs`).
 
+## The command line and the environment
+
+- **`--help` and `--version`** (PLAN.md, decision 44), from lout's
+  GitHub fork: the usage message and the version string, on standard
+  output. lout 3.41 gives error 1.24 for both, and its usage message
+  doesn't list them. Tests: `option-help`, `option-version`, `usage`.
+- **`SOURCE_DATE_EPOCH`** (PLAN.md, decision 44), from lout's GitHub
+  fork: when it is set to a number of seconds since 1970 above 0, it
+  is the time that `@Moment&&now` gives and that PostScript's
+  `%%CreationDate` and the PDF's `/CreationDate` say, so that two
+  runs write the same bytes; else the clock is. lout 3.41 always
+  reads the clock. The time is local, as in the fork, so the same
+  value gives other dates in other time zones: for UTC, which
+  reproducible builds want, set `TZ=UTC0` as well, as in
+  `SOURCE_DATE_EPOCH=1747772928 TZ=UTC0 polout doc > doc.ps`. Tests: `epoch-ps`, `epoch-pdf`.
+
 ## Messages
 
 - **Messages name polout.** A file banner says `polout file "..."`

@@ -8,7 +8,8 @@ MODULE LoutCommand;
    paths in LoutFiles; --option{value} builds options, the C's
    CommandOptions. Then the library's directories go on the search
    paths, standard input is the source if no source file was named, and
-   the last run opens the output file.
+   the last run opens the output file. --help and --version are the
+   GitHub fork's (dd38944).
 
    Where polout's differs from the C's (PLAN.md, upstream bugs 7 to 10):
 
@@ -146,6 +147,8 @@ BEGIN
   Line(f, "  -z              no PDF compression (polout only)");
   Line(f, "  -Z              PDF (Adobe Portable Document Format) output");
   Line(f, "  --option{value} set option e.g. --'@InitialFont{Times Base 10p}'");
+  Line(f, "  --help          show this help");
+  Line(f, "  --version       show the version");
   Line(f, "  -               a file name denoting standard input");
   LoutIO.Ln(f)
 END PrintUsage;
@@ -333,6 +336,15 @@ PROCEDURE Option(a: ARRAY OF CHAR);
   END Word;
 
 BEGIN
+  (* The GitHub fork's dd38944 (PLAN.md, decision 44): --help and
+     --version, which can't be options, as they have no value, print
+     the usage message and the version on standard output, and end the
+     run as -u and -V do *)
+  IF LS.Equal(a, "--help") THEN
+    PrintUsage(LoutIO.stdout); LoutIO.Flush(LoutIO.stdout); HALT(0)
+  ELSIF LS.Equal(a, "--version") THEN
+    Line(LoutIO.stdout, Version); LoutIO.Flush(LoutIO.stdout); HALT(0)
+  END;
   (* sscanf(a + 2, "%[^{ ] { %[^}] }", name, value) = 2 *)
   i := 2;
   WHILE (a[i] # 0X) & (a[i] # "{") & (a[i] # " ") DO INC(i) END;

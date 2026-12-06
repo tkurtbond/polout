@@ -220,7 +220,12 @@ rune (`LoutMaps.glyphRunes`, shown as its name's character by
 `@Char quotesingle` and `@Char grave`, and the program packages'
 `straightquotes` option passes it. 239 cases; `make test` and `make
 valgrind` pass on atla, and `gmake test` on the six BSD hosts.
-Decisions 1–43 are answered.
+After 0.3.0 (2026-12-05; decision 44): `SOURCE_DATE_EPOCH`, `--help`
+and `--version`, as lout's GitHub fork has them (cases `epoch-ps`,
+`epoch-pdf`, `option-help`, `option-version`); 245 cases, passing
+`make test` and `make valgrind` on atla, and `gmake test` on the six
+BSD hosts.
+Decisions 1–44 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all

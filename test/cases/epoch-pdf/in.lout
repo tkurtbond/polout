@@ -1,0 +1,4 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+It is @Moment&&now @Open { @Year @Month @Day @Hour @Minute @Second @WeekDay @YearDay @DaylightSaving }.
+@End @Text

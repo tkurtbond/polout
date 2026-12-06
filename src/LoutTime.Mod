@@ -27,10 +27,13 @@ MODULE LoutTime;
 
 IMPORT LoutDiag, K := LoutKeywords, N := LoutNodes, L := LoutList,
   LS := LoutStrings, E := LoutEnv, Predef := LoutPredef,
-  Calendar, Clocks, Instants, TimeZones;
+  LoutLibc, Calendar, Clocks, Instants, TimeZones;
 
 CONST
   broken = 105;
+  (* the last second whose local time is in Calendar's years, whatever
+     the zone: 9999-12-31 00:00:00 UTC less one *)
+  maxEpoch = 253402214399;
 
 VAR
   currentMoment: N.Node;
@@ -60,6 +63,35 @@ BEGIN
   LS.Clear(b)
 END AddPar;
 
+(* The time: SOURCE_DATE_EPOCH's, when it is set to a number of seconds
+   since 1970 that is above 0, else the clock's (the GitHub fork's
+   f483e84, PLAN.md decision 44). As the fork reads it, with strtoll:
+   white space, a sign and digits, and anything after them ignored;
+   with nothing to read, or 0 or below, the clock. A value past the year
+   9999, which Calendar can't hold, is the clock's too. Either is shown
+   in local time, as in the fork (the user's choice), so a run that is
+   to be the same everywhere sets TZ=UTC0 too. *)
+PROCEDURE Now(VAR t: Instants.Instant);
+  VAR len, i: LONGINT; v: HUGEINT; neg: BOOLEAN; s: LS.String;
+BEGIN
+  len := LoutLibc.EnvLength("SOURCE_DATE_EPOCH");
+  v := 0;
+  IF len > 0 THEN
+    NEW(s, len + 1); LoutLibc.GetEnv("SOURCE_DATE_EPOCH", s^);
+    i := 0;
+    WHILE (s[i] = " ") OR (s[i] >= 9X) & (s[i] <= 0DX) DO INC(i) END;
+    neg := s[i] = "-";
+    IF (s[i] = "-") OR (s[i] = "+") THEN INC(i) END;
+    WHILE (s[i] >= "0") & (s[i] <= "9") & (v <= maxEpoch) DO
+      v := v * 10 + ORD(s[i]) - ORD("0"); INC(i)
+    END;
+    IF neg THEN v := -v END
+  END;
+  IF (v > 0) & (v <= maxEpoch) THEN Instants.FromUnix(t, v, 0)
+  ELSE Clocks.Now(t)
+  END
+END Now;
+
 (* InitTime: read the clock, and make the moment and the time string.
    The C's tm fields from podatetime's: tm_wday counts from Sunday = 0,
    DayOfWeek from Monday = 1; tm_yday from 0, DayOfYear from 1 *)
@@ -72,7 +104,7 @@ PROCEDURE Init*;
     now: Calendar.OffsetDateTime; b: LS.Buffer; o: N.Object;
     wday, yday, i: LONGINT; env: N.Node;
 BEGIN
-  Clocks.Now(t);
+  Now(t);
   z := TimeZones.Local();
   TimeZones.ToLocal(z, t, now);
   z.Lookup(t, info);
@@ -122,11 +154,12 @@ END TimeString;
 
 (* z48.c's PDF creation date, "D:%.4d%.2d%.2d%.2d%.2d%.2d" of the
    local time when the file is finished: unlike TimeString, read again
-   when asked, as the C's PDFFile_Cleanup calls time() *)
+   when asked, as the C's PDFFile_Cleanup calls time(). SOURCE_DATE_EPOCH
+   holds it too, which the fork's z48.c does not do *)
 PROCEDURE PDFDate*(VAR b: LS.Buffer);
   VAR t: Instants.Instant; z: TimeZones.Zone; now: Calendar.OffsetDateTime;
 BEGIN
-  Clocks.Now(t);
+  Now(t);
   z := TimeZones.Local();
   TimeZones.ToLocal(z, t, now);
   LS.Append(b, "D:");

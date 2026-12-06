@@ -8,9 +8,11 @@ change by change, with what each change means for polout. It was
 written on 2026-12-05. PLAN.md's "Lout after 3.41" is its summary.
 
 The reference stays Kingston's 3.41. Of the fork's changes polout
-takes only one, in a form of its own: an object too high for any page
-overflows its page rather than ending the document (PLAN.md's decision
-43). It is at the end, under "An object too high for any page".
+takes three. One is in a form of its own: an object too high for any
+page overflows its page rather than ending the document (PLAN.md's
+decision 43). It is at the end, under "An object too high for any
+page". The others are `SOURCE_DATE_EPOCH` and `--help` and
+`--version` (decision 44), under "Taken as the fork has them".
 
 ## The two sources
 
@@ -165,9 +167,6 @@ same input.
   `pdftops`, `convert` or `magick`. It also reads
   `@name@start:end` segments of PostScript files. polout's PDF back
   end embeds JPEG and PNG itself (Phase 14.1).
-- **`SOURCE_DATE_EPOCH`** (f483e84, 2025-04-09) overrides the date
-  written in output.
-- **`--help` and `--version`** (dd38944, 2026-04-13), in z01.
 - **Debug builds only**: z27's `-dal` flag, z31's statistics and
   optional system `malloc`, and z48's `Assert` (c9a7f64). Not
   relevant to polout.
@@ -246,3 +245,27 @@ lout 3.41's plain-text User's Guide stops after 264 lines, in its
 table of contents. polout's now runs to the end of the index. The difference is listed in
 `docs/user/differences.md`, with the tests `tall-object-plain` and
 `tall-object-ps`.
+
+## Taken as the fork has them
+
+PLAN.md's decision 44 (2026-12-05).
+
+- **`SOURCE_DATE_EPOCH`** (f483e84, 2025-04-09, by Bernhard M.
+  Wiedemann; the fork's tests set it since 9937e8a). z35 `InitTime`
+  takes the time from the variable when `strtoll` reads a number
+  above 0 from it, else from `time()`, silently, and gives it to
+  `localtime` as before. polout does the same (`LoutTime.Now`), with
+  local time as the fork has it (the user's choice; `TZ=UTC0` gives
+  UTC), and a value past 9999-12-30, which
+  podatetime can't hold, read as the clock's. The fork's z48 still
+  calls `time()` for the PDF's `/CreationDate`; polout's PDF takes
+  `SOURCE_DATE_EPOCH` there too, so that its PDF is reproducible.
+  Tests: `epoch-ps`, `epoch-pdf`.
+- **`--help` and `--version`** (dd38944, 2026-04-13, by Basile
+  Starynkevitch). In z01, an argument beginning `--` that is not an
+  option `--name{value}` is checked for these two before error 1.24;
+  `--help` prints the usage message, which now lists both, and
+  `--version` the version string, each on standard output, with exit
+  status 0. polout does the same, its version string being its own.
+  prg2lout has neither, and nor has poprg2lout. Tests: `option-help`,
+  `option-version`, `usage`.

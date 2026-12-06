@@ -542,6 +542,38 @@ record the answer here with its date.
     scaling there. polout still scales where the C does. The other
     choices: keep lout 3.41's behaviour, or do as the fork does, in
     plain text only. See "Lout after 3.41".
+44. **`SOURCE_DATE_EPOCH`, `--help` and `--version`** (decided
+    2026-12-05, the user's request). Two more of William Bader's
+    fork's changes are taken, as the fork has them:
+    - `SOURCE_DATE_EPOCH` (f483e84, z35 `InitTime`): when it is set
+      to a number of seconds since 1970 above 0, read as `strtoll`
+      reads it (white space, a sign and digits; what follows them
+      ignored), it is the time, else the clock is, with no message.
+      As in the fork the time is local, where the reproducible-builds
+      specification would have UTC: the user's choice (2026-12-05),
+      so that the two print the same, and the user documentation
+      says to set `TZ=UTC0` for UTC. It reaches
+      `@Moment&&now`, PostScript's `%%CreationDate` and
+      `Lout_Marker_` names, and the PDF's `/CreationDate`, which the
+      fork's z48 still takes from the clock, so that its PDF is not
+      reproducible. A value past 9999-12-30 (253,402,214,399), which
+      podatetime's calendar can't hold, is the clock's too; the fork
+      prints years past 9999. `LoutTime.Now`.
+    - `--help` and `--version` (dd38944, z01): the usage message,
+      which lists them, and the version string, on standard output,
+      with exit status 0; `-u` and `-V` still write to standard
+      error. As in the fork, they are looked for only as whole
+      arguments, so `--help{x}` is the option `help`. The version is
+      polout's own (decision 6), where the fork's is `LOUT_VERSION`.
+      poprg2lout is unchanged: the fork's prg2lout has neither.
+
+    Tests: `epoch-ps`, `epoch-pdf` (with the case file `epoch`, which
+    sets `SOURCE_DATE_EPOCH` and `TZ=UTC0`, and has `tools/normalize`
+    keep the dates it would replace), `option-help`,
+    `option-version`, and the cases that print the usage message,
+    remade by polout (`differs`). 245 cases; `make test` and `make
+    valgrind` pass on atla, and `gmake test` on the six BSD hosts
+    (2026-12-05).
 
 ## Design
 
@@ -687,6 +719,9 @@ and listed here and in AGENTS.md. Bad input never halts.
     are dated 2000-01-01 once copied, so they are older than the
     rest, which neither a checkout nor a copy keeps (an index older
     than its database);
+  - optionally `epoch`, a value of `SOURCE_DATE_EPOCH` for the runs,
+    which are then in `TZ=UTC0`, and whose dates `tools/normalize -d`
+    keeps (decision 44);
   - the expected `out`, `err` and `status` of the last run (left out
     when empty or 0);
   - `files/`, the files the runs leave that are compared (`lout.li`,
@@ -711,7 +746,8 @@ and listed here and in AGENTS.md. Bad input never halts.
   hand, and `mkcase` refuses to remake them.
 - **Locale and names.** Every test runs with `LC_ALL=C` unless the
   case says otherwise (collation cases use a UTF-8 locale), and
-  `LOUTLIB` and `POLOUTLIB` are unset. A case in another locale was
+  `LOUTLIB`, `POLOUTLIB` and `SOURCE_DATE_EPOCH` are unset, but as a
+  case's `epoch` sets the last. A case in another locale was
   made with glibc's `strcoll`, and is skipped, and counted as
   skipped, where `sort` doesn't order a few lines as glibc does in
   that locale (`tools/runcases`): OpenBSD and NetBSD sort bytewise in
@@ -720,10 +756,12 @@ and listed here and in AGENTS.md. Bad input never halts.
   reference is run as
   `lout` and polout as `polout`, each by its bare name from `PATH`.
 - **Normalizing** (`tools/normalize`), applied to everything compared:
-  - the `%%CreationDate:` line and the PDF `/CreationDate`;
+  - the `%%CreationDate:` line and the PDF `/CreationDate`, but in a
+    case with an `epoch` file (decision 44);
   - the library directory in paths;
   - `-V`'s compile time, and its closing notice's "Basser Lout"
-    (decision 6);
+    (decision 6); and the version string as the first line of
+    standard output, as `--version` writes it (decision 44);
   - the program's name where the C writes it literally (decision 12),
     in the reference's messages and usage;
   - the version strings, in `-V`, `%%Creator:`, `/Creator` and
@@ -1566,8 +1604,9 @@ github.com/william8000/lout (cloned in
 different 3.41 from Kingston's, and it has merged Kingston's June 2023
 changes since. Its C was compared with the tarball's, change by
 change, for what alters behaviour. The reference stays Kingston's
-3.41, and of the fork's changes polout takes only one, in a form of
-its own: an object too high for any page (decision 43). The details, with each change's
+3.41, and of the fork's changes polout takes three: an object too
+high for any page, in a form of its own (decision 43), and
+`SOURCE_DATE_EPOCH` and `--help` and `--version` (decision 44). The details, with each change's
 commit, are in
 [docs/developer/lout-github-fork.md](docs/developer/lout-github-fork.md);
 lout's project page is <http://savannah.nongnu.org/projects/lout>.
@@ -1602,8 +1641,11 @@ lout's project page is <http://savannah.nongnu.org/projects/lout>.
     `@Rotate`, writes its sizes to stderr, and changes the words of 16.5;
   - z03's PDF, bitmap and WebP files for `@IncludeGraphic` through
     pdftops, convert or magick, and `@name@start:end` segments;
-  - `SOURCE_DATE_EPOCH` for the date written in output;
-  - `--help` and `--version`.
+- **Taken: `SOURCE_DATE_EPOCH`, `--help` and `--version`** (decision
+  44), as the fork has them, but that polout's PDF creation date
+  honours `SOURCE_DATE_EPOCH` too. Tests `epoch-ps`, `epoch-pdf`,
+  `option-help`, `option-version`; `make test` passes on atla (245
+  cases, 2026-12-05).
 - **Taken, in polout's own form: an object too high for any page**
   (decision 43). A component of a forcing galley (`@Display` in a
   document's text is one) higher than twice the space for it is

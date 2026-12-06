@@ -4,6 +4,18 @@ What changed in each release of polout and poprg2lout, newest first.
 Each section is `## x.y.z (yyyy-mm-dd)`; `make dist` refuses a version
 without one. What is not yet released is under `## Unreleased`.
 
+## Unreleased
+
+- **`SOURCE_DATE_EPOCH`**, as lout's GitHub fork has it: when set to
+  a number of seconds since 1970, it is the time `@Moment&&now`
+  gives, and the creation date of PostScript and PDF, so that output
+  can be reproduced (PLAN.md, decision 44). The time is local, as in
+  the fork; set `TZ=UTC0` too for UTC. Tests `epoch-ps`,
+  `epoch-pdf`.
+- **`--help` and `--version`**, as the fork has them: the usage
+  message and the version on standard output. Tests `option-help`,
+  `option-version`.
+
 ## 0.3.0 (2026-12-05)
 
 - **An object too high for any page overflows it.** Such an object,

@@ -35,5 +35,7 @@ usage:  polout options files
   -z              no PDF compression (polout only)
   -Z              PDF (Adobe Portable Document Format) output
   --option{value} set option e.g. --'@InitialFont{Times Base 10p}'
+  --help          show this help
+  --version       show the version
   -               a file name denoting standard input
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# normalize [-e] < output > normalized
+# normalize [-e] [-d] < output > normalized
 #
 # What polout's output and the reference's may differ in and still be
 # the same (PLAN.md, "Testing"), replaced by fixed tokens, line for
@@ -44,17 +44,33 @@
 #   closing notice's "Basser Lout comes with" becomes "polout comes
 #   with" (decision 6).
 #
+# And on standard output, --version's line (decision 44), a first line
+# that is the version string, becomes @VERSION@ as -V's does.
+#
+# With -d, the dates are kept: a case with an epoch file sets them with
+# SOURCE_DATE_EPOCH (decision 44), and it is they that are tested.
+#
 # Nothing else.
 
 errors=
-if [ "${1-}" = -e ]; then
-  errors=1
+dates=1
+while [ $# -gt 0 ]; do
+  case $1 in
+    -e) errors=1 ;;
+    -d) dates= ;;
+    *) break ;;
+  esac
   shift
-fi
+done
 if [ $# -ne 0 ]; then
-  echo "usage: normalize [-e] < output > normalized" >&2
+  echo "usage: normalize [-e] [-d] < output > normalized" >&2
   exit 2
 fi
+# the dates' patterns, or none with -d
+datesed='s/^%%CreationDate: .*/%%CreationDate: @DATE@/
+s/Lout_Marker_[A-Z][a-z]{2} [A-Z][a-z]{2} [ 0-9][0-9] [0-9]{2}:[0-9]{2}:[0-9]{2} [0-9]{4}/Lout_Marker_@DATE@/
+s/^\/CreationDate \(D:[^)]*\)/\/CreationDate (D:@DATE@)/'
+[ -n "$dates" ] || datesed=y/a/a/  # a command that changes nothing
 
 # a word before "lout" must not be part of a longer name ("polout")
 b='(^|[^A-Za-z0-9_])'
@@ -77,9 +93,8 @@ fi
 LC_ALL=C exec sed -E \
   -e 's|/[^ "():]*/lout\.lib/|@LIB@/|g' \
   -e 's|/[^ "():]*/lib/polout/|@LIB@/|g' \
-  -e 's/^%%CreationDate: .*/%%CreationDate: @DATE@/' \
-  -e 's/Lout_Marker_[A-Z][a-z]{2} [A-Z][a-z]{2} [ 0-9][0-9] [0-9]{2}:[0-9]{2}:[0-9]{2} [0-9]{4}/Lout_Marker_@DATE@/' \
-  -e 's/^\/CreationDate \(D:[^)]*\)/\/CreationDate (D:@DATE@)/' \
+  -e "$datesed" \
+  -e '1s/^(Basser Lout|polout) Version .*/@VERSION@/' \
   -e 's/^%%Creator: .*/%%Creator: @VERSION@/' \
   -e 's/^\/(Creator|Producer) \(.*\)$/\/\1 (@VERSION@)/' \
   -e 's/^00 (Basser Lout|polout) Version .* database index file$/00 @VERSION@ database index file/' \
