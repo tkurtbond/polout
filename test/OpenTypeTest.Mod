@@ -14,7 +14,7 @@ MODULE OpenTypeTest;
    fontforge's roll leaves the stack as it was (PLAN.md, 14.3.3); and
    the table spoilt one byte at a time, as Bad spoils a font. *)
 
-IMPORT Out, LoutIO, OT := OpenType, Agl := OpenTypeAgl, Cff := OpenTypeCff;
+IMPORT Out, LoutIO, OT := LoutOpenType, Lib := OpenType, Agl := OpenTypeAgl, Cff := OpenTypeCff;
 
 CONST maxCodes = 256;
 
@@ -157,7 +157,7 @@ BEGIN
   Int(OT.Thousandths(f, f.xMax, 1)); Out.Char(" ");
   Int(OT.Thousandths(f, f.yMax, 1)); Out.Ln;
   Out.String("ItalicAngle "); Int(ENTIER(f.italicAngle * 10)); Out.String("/10");
-  Out.String(" IsFixedPitch "); IF f.isFixedPitch THEN Out.String("true")
+  Out.String(" IsFixedPitch "); IF f.isFixedPitch # 0 THEN Out.String("true")
   ELSE Out.String("false") END; Out.Ln;
   Out.String("UnderlinePosition "); Int(f.underlinePosition);
   Out.String(" UnderlineThickness "); Int(f.underlineThickness); Out.Ln;
@@ -224,7 +224,7 @@ END Names;
    halt *)
 PROCEDURE Bad(name: ARRAY OF CHAR);
   VAR d, e: OT.Bytes; len, i, j, j0, k, opened, bad: LONGINT; f: OT.Font;
-    why: ARRAY 128 OF CHAR; l: OT.Ligature; c: OT.Ints;
+    why: ARRAY 128 OF CHAR; l: OT.Ligature; c: Lib.Ints;
     x0, y0, x1, y1: LONGREAL;
 
   PROCEDURE Try(name: ARRAY OF CHAR; n: LONGINT);
@@ -254,7 +254,7 @@ BEGIN
         IF lcmName[j] # "" THEN
           k := OT.GlyphByName(f, lcmName[j]);
           IF OT.Box(f, k, x0, y0, x1, y1) THEN END;
-          OT.Components(f, k, c, j0);
+          Lib.Components(f, k, c, j0);
           k := OT.Kern(f, k, j) + OT.Advance(f, k)
         END
       END;

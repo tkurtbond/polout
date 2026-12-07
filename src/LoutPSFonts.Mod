@@ -18,7 +18,7 @@ MODULE LoutPSFonts;
    or later (COPYING). *)
 
 IMPORT LoutDiag, LoutIO, LS := LoutStrings, N := LoutNodes,
-  Fonts := LoutFonts, Maps := LoutMaps, OT := OpenType,
+  Fonts := LoutFonts, Maps := LoutMaps, OT := LoutOpenType,
   Cff := OpenTypeCff, Subset := OpenTypeSubset, PSF := OpenTypePS;
 
 TYPE

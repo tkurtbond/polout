@@ -286,7 +286,10 @@ they already settled:
 - **pofonts**: the OpenType, TrueType and CFF modules (decision 45),
   moved there from here on 2026-12-07 and shared with poroff. Change
   them there, `make install` there, then run polout's tests here.
-  `OpenTypeTest`, of polout's rules on the library, stays here;
+  polout's rules on them (latn else DFLT, kerns summed, boxes from
+  the charstrings, glyphs by name) are its own module,
+  `LoutOpenType`, whose font record extends the library's; the other
+  modules import it as `OT`. `OpenTypeTest`, of those rules, stays here;
   `OpenTypeSubsetTest` moved with the modules. The tools that make the
   test fonts (`tools/mktestfonts`, `mkcfftest`, `mkbadfont`, `mkafm`)
   are still here; `tools/mkglyphlist` moved.

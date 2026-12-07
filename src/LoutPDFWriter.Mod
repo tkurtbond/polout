@@ -41,7 +41,7 @@ MODULE LoutPDFWriter;
 
 IMPORT LoutIO, LoutLibc, LS := LoutStrings, LoutDiag, C := LoutCommand,
   Time := LoutTime, LoutDeflate, Img := LoutPDFImage, Form := LoutPDFForm,
-  OT := OpenType, Cff := OpenTypeCff, Subset := OpenTypeSubset,
+  OT := LoutOpenType, Cff := OpenTypeCff, Subset := OpenTypeSubset,
   Ch := LoutChars, Utf8, Outline := LoutOutline;
 
 CONST
@@ -2077,7 +2077,7 @@ BEGIN
   cff := f.outlines = OT.cff;
   NEW(keep, LEN(m.used^));
   FOR g := 0 TO LEN(keep^) - 1 DO keep[g] := m.used[g] END;
-  Subset.Tag(f, keep, tag);
+  Subset.Tag(f, f.psName, keep, tag);
   LS.Clear(name); LS.Append(name, tag); LS.Char(name, "+"); LS.Append(name, m.actual^);
   ok := Subset.Subset(f, keep, name.s^, NIL, data, len, why);
   IF ~ok THEN

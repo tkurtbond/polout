@@ -19,7 +19,7 @@ MODULE LoutGlyphs;
    New code for polout, under the GNU General Public License, version 3
    or later (COPYING). *)
 
-IMPORT LS := LoutStrings, OT := OpenType;
+IMPORT LS := LoutStrings, OT := LoutOpenType;
 
 CONST
   none* = -1;

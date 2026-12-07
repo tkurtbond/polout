@@ -9,7 +9,7 @@ MODULE LoutGlyphsTest;
    lines of PoloutTestSerifX.afm, which tools/mkafm wrote from the same
    font with fontforge: the same, 2026-12-04. *)
 
-IMPORT Out, LoutIO, LS := LoutStrings, G := LoutGlyphs, OT := OpenType;
+IMPORT Out, LoutIO, LS := LoutStrings, G := LoutGlyphs, OT := LoutOpenType;
 
 VAR failures: INTEGER;
 

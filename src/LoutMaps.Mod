@@ -52,7 +52,7 @@ MODULE LoutMaps;
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
    GNU General Public License for more details (COPYING). *)
 
-IMPORT LoutDiag, LoutIO, LS := LoutStrings, F := LoutFiles, OT := OpenType;
+IMPORT LoutDiag, LoutIO, LS := LoutStrings, F := LoutFiles, OT := LoutOpenType;
 
 CONST
   (* the maps of a mapping *)

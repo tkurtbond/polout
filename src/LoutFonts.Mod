@@ -85,7 +85,7 @@ IMPORT D := LoutDiag, LoutIO, LS := LoutStrings, N := LoutNodes,
   H := LoutHooks, P := LoutPredef, S := LoutSymbols, Maps := LoutMaps,
   Tidy := LoutTidy, ObjectIO := LoutObjectIO, Txt := LoutText,
   Gaps := LoutGaps,
-  Libc := LoutLibc, OT := OpenType, Ch := LoutChars, Utf8,
+  Libc := LoutLibc, OT := LoutOpenType, Ch := LoutChars, Utf8,
   G := LoutGlyphs, U := Unicode;
 
 CONST
@@ -1032,7 +1032,7 @@ BEGIN
   bbox[1] := SHORT(OT.Thousandths(ot, ot.yMin, -1));
   bbox[2] := SHORT(OT.Thousandths(ot, ot.xMax, 1));
   bbox[3] := SHORT(OT.Thousandths(ot, ot.yMax, 1));
-  fixedPitch := ot.isFixedPitch;
+  fixedPitch := ot.isFixedPitch # 0;
   f.desc.italicAngle := ot.italicAngle;
   f.desc.ascent := Th(ot.ascender); f.desc.descent := Th(ot.descender);
   IF ot.capHeight > 0 THEN f.desc.capHeight := Th(ot.capHeight)

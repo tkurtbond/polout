@@ -596,9 +596,13 @@ record the answer here with its date.
     names, with `OpenTypeSubsetTest` and `tools/mkglyphlist` (poroff's
     choices at its 5.3); polout takes them from the installed library,
     and passes `make test` (247 cases and every unit test) on atla with
-    it, poc 0.17.0, 2026-12-07. Its rules are still in the moved
-    `OpenType`, to come back into a module of polout's (pofonts'
-    PLAN.md, Phase 1.3).
+    it, poc 0.17.0, 2026-12-07. Its rules came back on 2026-12-07 into
+    a module of its own, `LoutOpenType` (GPL 3), built on what pofonts'
+    `OpenType` exports: its font record extends the library's, and it
+    keeps its messages, which `OpenTypeTest` (unchanged in its expected
+    output) checks. polout passes `make test` (247 cases and every unit
+    test) on atla with it, poc 0.17.0, 2026-12-07 (pofonts' PLAN.md,
+    Phase 1.3).
 
 ## Design
 
