@@ -574,6 +574,24 @@ record the answer here with its date.
     remade by polout (`differs`). 245 cases; `make test` and `make
     valgrind` pass on atla, and `gmake test` on the six BSD hosts
     (2026-12-05).
+45. **The font modules become a library shared with poroff**
+    (decided 2026-12-07, the first choice, carrying out decision 27).
+    `OpenType`, `OpenTypeCff` and `OpenTypeAgl`, and perhaps
+    `OpenTypeSubset` and `OpenTypePS`, move to a sibling library
+    project, pofonts, relicensed from GPL 3 to BSD 3-Clause, since poroff's
+    translated modules are heirloom's CDDL, which GPL code can't be
+    linked with. The library is the reading layer: tables, checked
+    reads, CFF, and GSUB and GPOS walked as scripts, features, lookups,
+    coverage and class definitions, with each failure given its own
+    kind rather than only `bad`. polout's rules, which follow
+    fontforge's AFM files (latn else DFLT, a pair's kerns summed over
+    lookups, glyph boxes from the charstrings, the Adobe Glyph List),
+    move into polout's own modules, since heirloom's differ (every
+    DFLT and latn script, every pair added, no box for CFF glyphs, its
+    own glyph names). The move is made when poroff reaches its Phase
+    5.3, and polout's tests must still pass after it. poroff's PLAN.md,
+    decision 12, has its side. The other choices: decide when poroff
+    reaches 5.3; share nothing.
 
 ## Design
 
