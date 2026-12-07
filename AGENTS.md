@@ -254,8 +254,9 @@ argparser, Ropes, podatetime and polibz were installed again on atla
 `make test` on all seven, 2026-12-04. A library tree copied to a host
 must leave out its build directories (`build`, `poc-build`), whose
 stamps make `install` skip the build.
-pofonts is installed for `-OC` on atla since 2026-12-07, where polout
-passes `make test` with it (poc 0.17.0); not yet on the six hosts.
+pofonts is installed for `-OC` on atla and the six hosts since
+2026-12-07 (8088433), and polout (cfd2eaa) passes `make test` with it
+on all seven (poc 0.17.0).
 
 ## Sibling projects
 
