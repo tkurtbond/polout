@@ -592,6 +592,13 @@ record the answer here with its date.
     5.3, and polout's tests must still pass after it. poroff's PLAN.md,
     decision 12, has its side. The other choices: decide when poroff
     reaches 5.3; share nothing.
+    Carried out from 2026-12-07: all five modules moved, keeping their
+    names, with `OpenTypeSubsetTest` and `tools/mkglyphlist` (poroff's
+    choices at its 5.3); polout takes them from the installed library,
+    and passes `make test` (247 cases and every unit test) on atla with
+    it, poc 0.17.0, 2026-12-07. Its rules are still in the moved
+    `OpenType`, to come back into a module of polout's (pofonts'
+    PLAN.md, Phase 1.3).
 
 ## Design
 

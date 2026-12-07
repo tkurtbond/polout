@@ -146,7 +146,9 @@ Phase 14.3, OpenType and TrueType fonts, is done (2026-12-04): a
 file in place of an AFM file (decision 24): widths, bounding boxes,
 `GPOS` or `kern` kerning and `liga` ligatures, through modules that
 import nothing of Lout's (`OpenType`, `OpenTypeCff`,
-`OpenTypeSubset`, `OpenTypePS`, `OpenTypeAgl`; decision 27). PDF
+`OpenTypeSubset`, `OpenTypePS`, `OpenTypeAgl`; decision 27), which
+since 2026-12-07 are pofonts', a library shared with poroff (decision
+45; below). PDF
 embeds subsets that keep glyph ids as `FontFile2` and `FontFile3`;
 PostScript embeds them as Type 42 and FontType 2 (`LoutPSFonts`),
 holding its output in a temporary file until the fonts are known
@@ -252,6 +254,8 @@ argparser, Ropes, podatetime and polibz were installed again on atla
 `make test` on all seven, 2026-12-04. A library tree copied to a host
 must leave out its build directories (`build`, `poc-build`), whose
 stamps make `install` skip the build.
+pofonts is installed for `-OC` on atla since 2026-12-07, where polout
+passes `make test` with it (poc 0.17.0); not yet on the six hosts.
 
 ## Sibling projects
 
@@ -279,6 +283,13 @@ they already settled:
 - **polibtls**: the fullest notes on testing on the BSD hosts, and,
   with **polibfyaml**, the model for a library binding a C library.
 - **polibz**: the zlib binding (decision 13), for compressed PDF.
+- **pofonts**: the OpenType, TrueType and CFF modules (decision 45),
+  moved there from here on 2026-12-07 and shared with poroff. Change
+  them there, `make install` there, then run polout's tests here.
+  `OpenTypeTest`, of polout's rules on the library, stays here;
+  `OpenTypeSubsetTest` moved with the modules. The tools that make the
+  test fonts (`tools/mktestfonts`, `mkcfftest`, `mkbadfont`, `mkafm`)
+  are still here; `tools/mkglyphlist` moved.
 
 ## Reference material
 
