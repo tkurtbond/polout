@@ -120,7 +120,7 @@ PROCEDURE Open;
     VAR g: LONGINT; b: G.Box; nb: LS.Buffer; n: LS.String;
   BEGIN
     g := s.Find(u);
-    Out.String("U+"); Out.Hex(u, 4); Out.String(": ");
+    Out.String("U+"); Out.HexDigits(u, 4); Out.String(": ");
     IF g = G.none THEN Out.String("none")
     ELSE
       s.GetBox(g, b); s.Name(g, nb); n := LS.Result(nb);

@@ -167,7 +167,7 @@ BEGIN
   Out.Char(" "); Int(f.fsType); Out.Char(" "); Int(f.typoAscender);
   Out.Char(" "); Int(f.typoDescender); Out.String(" xHeight ");
   Int(f.xHeight); Out.String(" capHeight "); Int(f.capHeight); Out.Ln;
-  Out.String("post format "); Out.Hex(f.postFormat, 0); Out.Ln
+  Out.String("post format "); Out.HexDigits(f.postFormat, 1); Out.Ln
 END Header;
 
 PROCEDURE Font(name: ARRAY OF CHAR; metrics: BOOLEAN);
@@ -190,7 +190,7 @@ PROCEDURE Names;
   PROCEDURE U(s: ARRAY OF CHAR);
   BEGIN
     Out.String(s); Out.Char(" ");
-    IF OT.NameUnicode(s) < 0 THEN Out.String("none") ELSE Out.Hex(OT.NameUnicode(s), 0) END;
+    IF OT.NameUnicode(s) < 0 THEN Out.String("none") ELSE Out.HexDigits(OT.NameUnicode(s), 1) END;
     Out.Ln
   END U;
 
