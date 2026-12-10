@@ -658,6 +658,32 @@ record the answer here with its date.
     which changes only by decision. (3) Whether
     Arabic's justification by kashida (U+0640) is in it, or space
     only, as Lout fills now. Recommended: space only, kashida later.
+49. **Chinese, Japanese and Korean, set horizontally** (**open**,
+    raised 2026-12-09; Phase 14.10). (1) Which line-breaking rules:
+    UAX #14's alone, or Japanese kinsoku (JIS X 4051) on top where a
+    language asks. Recommended: UAX #14, with the strict set of
+    characters that may not begin or end a line as a style option.
+    (2) How CJK fonts are written: 2-byte CID fonts (PDF `Type0`
+    with `Identity-H`, PostScript CIDFonts), or 14.5's pages, which
+    hold about 126 glyphs each. Recommended: CID fonts, for every
+    font file under `-8`, pages staying for AFM fonts. (3) Whether
+    variable fonts (CFF2, `fvar`) are read, beyond their default
+    instance. Recommended: the default instance only, as for
+    `tools/mkfontdefs`. (4) Korean: Hangul is written with spaces
+    between words, and may break between words only or between any
+    two syllables. Recommended: between words, as a style option.
+50. **Vertical text** (**open**, raised 2026-12-09; Phase 14.11).
+    (1) How a document asks for it: a style option on a paragraph or
+    galley, or a symbol such as `@Vertical`. (2) What is set within
+    it: Latin turned sideways only, or short runs of digits upright
+    in one cell (tate-chu-yoko) too. Recommended: both, the second by
+    a symbol. (3) How far into the packages it goes: a vertical
+    paragraph or display in a horizontal document, or whole
+    documents (columns right to left, pages bound on the right,
+    notes, headers, page numbers). Recommended: paragraphs and
+    displays first, whole documents later, one package at a time.
+    (4) Whether ruby (furigana) is in it. Recommended: not; a phase
+    of its own if wanted.
 
 ## Design
 
@@ -2918,6 +2944,9 @@ the analysis; in order of dependence:
 - **Bidirectional text** (decision 47, open): Phase 14.8.
 - **What Hebrew and Arabic need beyond bidi** (decision 48, open):
   shaping, marks and languages, Phase 14.9, after 14.8.
+- **Chinese, Japanese and Korean, set horizontally** (decision 49,
+  open): Phase 14.10.
+- **Vertical text** (decision 50, open): Phase 14.11, after 14.10.
 
 ### Phase 14.1: PDF parity, the native part [done 2026-12-04]
 
@@ -4669,3 +4698,109 @@ first.
    `tools/mktestfonts`.
 9. **Documents**: `docs/user/bidi.md` (or a guide of its own),
    `fonts.md`, `differences.md`.
+
+### Phase 14.10: Chinese, Japanese and Korean, set horizontally (decision 49) [not begun]
+
+Under `-8`, Chinese, Japanese and Korean set left to right, in fonts
+that hold them. None can be today (2026-12-09): the CJK fonts on atla
+are collections (`NotoSansCJK-*.ttc`, five fonts in each, and the
+variable `NotoSerifCJK-VF.ttc`), which pofonts refuses (`ttcf`,
+polout's fatal error 37.71); the variable ones' outlines are CFF2,
+which pofonts does not read; and Lout breaks lines only at spaces, so
+a run of Chinese is one word that cannot be broken. lout sets none of
+it, so every case is made by polout (`differs`); the oracles are
+`hb-shape` for glyphs and their advances, and a browser, by eye, for
+line breaks. Decision 49's questions are to be answered first.
+
+1. **Collections**, in pofonts: a `.ttc` or `.otc` file is read by
+   the index of the font in it, which `@Metrics` names (as
+   `file.ttc:1`, or another form decision 49 may choose), and its
+   tables, shared between fonts, found through that font's
+   directory. `tools/mkfontdefs` writes a family for each font in a
+   collection.
+2. **CFF2**, in pofonts, for the default instance of a variable
+   font, if decision 49's (3) asks for it: its charstrings without
+   blending, and `vsindex` and `blend` read past.
+3. **Breaking between characters.** A run of characters that UAX #14
+   lets break between (ideographs, kana, and the like) is split, in
+   `FillObject`'s port, into a word for each character, joined by
+   gaps of no width that may break; a gap is unbreakable where UAX #14
+   forbids a break (before `。`, `、`, `」`, small kana; after `「`).
+   Unicode's line-break classes come from `LineBreak.txt`, written
+   into tables as 14.8.1 writes the bidi classes. `adjust` then
+   spreads a line's space between its characters, as CJK text is
+   justified. How many words a book makes, and the time and memory
+   they take, is measured on a long text first.
+4. **Mixed text.** Between a CJK character and a Latin letter or
+   digit, a gap of a quarter em (a style option, 0 to turn it off),
+   breakable. No hyphenation in CJK; Latin words in it hyphenate as
+   their language does.
+5. **CID fonts**, if decision 49's (2) chooses them: a font file is
+   written as a 2-byte font, PDF `Type0` over a `CIDFontType0` or
+   `CIDFontType2` with `Identity-H`, `/W` widths and `ToUnicode`,
+   and in PostScript a CIDFont (CIDFontType 0 or 2) with an
+   `Identity-H` CMap, so a document's thousands of characters need
+   one font per face, its subset keeping glyph ids as now. Words are
+   drawn in 2-byte codes, their glyph ids.
+6. **Punctuation width**: the font's `halt` and `chws` features (or
+   `palt`), where it has them, so that a run of CJK punctuation is
+   not two full ems of space, as decision 49 may choose.
+7. **Cases**, against `hb-shape` and by eye: Chinese and Japanese
+   paragraphs in each fill style; the forbidden breaks; Chinese with
+   Latin words and digits; Korean with spaces; a collection's second
+   font; PDF copy and plain text. A test font subset from a free CJK
+   font (Noto Sans CJK, under the OFL) by `tools/mktestfonts`, small
+   enough to commit.
+8. **Documents**: a user's guide, `docs/user/cjk.md`, and `fonts.md`,
+   `differences.md`.
+
+### Phase 14.11: Vertical text (decision 50) [not begun]
+
+After 14.10: Chinese and Japanese set top to bottom, in columns read
+from right to left. Lout's design helps. Turned a quarter clockwise,
+a block of horizontal lines is that layout, its first line the
+rightmost column, so a vertical paragraph can be horizontal lines
+turned, as `@Rotate` turns them, with each CJK glyph drawn turned
+back upright and Latin left lying on its side, as it is set. Lout's
+galleys can flow sideways (`horizontally`, KW_HORIZ in externs.h, in
+the expert's guide), into targets laid out across a page. PDF has
+vertical writing of its own (`Identity-V`, `/W2`), and PostScript
+too (`WMode` 1). `hb-shape --direction=ttb` is the oracle for glyphs
+and vertical advances (on atla, 2026-12-09). Decision 50's questions
+are to be answered first.
+
+1. **Spike: galleys and turning.** Lout sizes an object before it
+   turns it. Whether a galley can flow into a target inside a turned
+   object, or into targets that are themselves turned, decides
+   whether vertical documents are a matter of packages or need a new
+   kind of fill. Done first, with its result written here before the
+   rest is planned in detail.
+2. **Vertical metrics**, in pofonts: `vhea` and `vmtx` (advance
+   heights and top side bearings), and `VORG` for CFF fonts, a
+   glyph's vertical origin; where a font has none, an em and the
+   ascender, as `hb-shape` assumes.
+3. **Vertical forms**: the `vert` and `vrt2` features (`GSUB` type 1,
+   which pofonts reads), so that `、`, `。`, brackets and the long
+   vowel mark take their vertical shapes; `vkrn` and `vpal` where
+   the font has them, and 14.9's lookups if the font needs them.
+4. **Setting a vertical line.** In a vertical paragraph, a CJK
+   character's size along its line is its vertical advance, and
+   across it the glyph's width; it is drawn upright, turned against
+   the paragraph's turn about its vertical origin. A Latin word is
+   set as in a horizontal line, so lies on its side. Short runs of
+   digits (tate-chu-yoko), by a symbol, are set horizontally in one
+   cell, their width condensed to an em if need be.
+5. **Output.** In PDF, a vertical run of a CID font is drawn with
+   `Identity-V` and the font's `/W2`, so viewers select and copy it
+   as vertical text; in PostScript, by the font's `WMode` 1. Plain
+   text writes it in reading order, a line for each column.
+6. **Documents**, as decision 50's (3) chooses: a vertical paragraph
+   and display in a horizontal document first; then, if the spike
+   allows, a document whose pages are vertical (columns right to
+   left, the binding on the right, notes and page numbers), in a
+   package of its own beside `doc` and `book`.
+7. **Cases**, against `hb-shape --direction=ttb` and by eye: a
+   vertical paragraph of Chinese and of Japanese; punctuation and
+   brackets; Latin and tate-chu-yoko in it; each fill style; PDF copy
+   and selection, with `pdftotext`; plain text.
+8. **Documents**: `docs/user/cjk.md`, `differences.md`.
