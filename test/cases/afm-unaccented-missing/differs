@@ -1,0 +1,1 @@
+A font with a but no e (PoloutTestNoE.afm, written by hand): à borrows a's metrics, but é and è, whose unaccented e the font lacks too, are spaces with warning 37.60, where lout gives e's empty metrics and no warning (PLAN.md, upstream bug 87)

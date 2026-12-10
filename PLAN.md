@@ -1680,6 +1680,19 @@ is raised with the user before it goes here.
     Tests: `LoutFontsTest` (a 300th ligature, after 299 lists of two
     characters), `otf-shared-glyph`, `otf-pdf-shared-glyph` (2,705
     ligatures).
+87. **A character the font lacks borrows its unaccented form's
+    metrics even when the font lacks that too** (found 2026-12-09,
+    setting `é` in Droid Sans Hebrew). `FontWordSize` (z37.c) gives a
+    missing character the metrics of `unacc[ch]` whenever the two
+    differ, without asking whether the font has `unacc[ch]`; in a font
+    with no `e`, `é` gets `e`'s empty metrics, no width, and no
+    warning, and is drawn as the font draws a glyph it lacks: nothing
+    in PostScript, `.notdef`'s box from an embedded font file.
+    polout's `WordSize` (LoutFonts) borrows only from a form the font
+    has, as its `Shortfall` already did, and otherwise sets a space
+    with warning 37.60. Test: `afm-unaccented-missing` (differs, made
+    with polout; its font, `PoloutTestNoE.afm`, written by hand, has
+    `a` but no `e`, so `à` still borrows and `é` does not).
 
 ## Lout after 3.41
 

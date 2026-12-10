@@ -1,0 +1,26 @@
+StartFontMetrics 2.0
+Comment Written by hand for polout's case afm-unaccented-missing: a font
+Comment with a but no e, for upstream bug 87 (PLAN.md).
+FontName PoloutTestNoE
+FullName Polout Test No E
+FamilyName Polout Test No E
+Weight Book
+ItalicAngle 0
+IsFixedPitch false
+UnderlinePosition -100
+UnderlineThickness 50
+EncodingScheme AdobeStandardEncoding
+FontBBox 0 -10 600 700
+CapHeight 650
+XHeight 450
+Ascender 700
+Descender -10
+StartCharMetrics 6
+C 32 ; WX 250 ; N space ; B 0 0 0 0 ;
+C 46 ; WX 250 ; N period ; B 70 -10 180 100 ;
+C 97 ; WX 500 ; N a ; B 40 -10 460 460 ;
+C 99 ; WX 440 ; N c ; B 40 -10 400 460 ;
+C 102 ; WX 330 ; N f ; B 20 0 360 700 ;
+C 120 ; WX 500 ; N x ; B 10 0 490 450 ;
+EndCharMetrics
+EndFontMetrics

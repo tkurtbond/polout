@@ -490,6 +490,13 @@ difference not listed here is a bug (PLAN.md, decision 2).
   86), where lout's table holds about 500 entries and more is fatal
   error 37.2. polout does not give 37.2. Tests: `LoutFontsTest`,
   `otf-shared-glyph`, `otf-pdf-shared-glyph`.
+- **An accented character is set from its unaccented form only if
+  the font has that form** (PLAN.md, upstream bug 87). Where a font
+  lacks `é` lout sets it with `e`'s metrics, even in a font that has
+  no `e` either, such as a Hebrew font; `é` then has no width and no
+  warning, and is drawn as a missing glyph, a box from an embedded
+  font. polout replaces it by a space with warning 37.60, as for any
+  character the font lacks. Test: `afm-unaccented-missing`.
 - **PDF does what lout's PDF leaves out** (PLAN.md, decision 19 and
   Phase 14.1), always, with no option to turn it off:
   - `@HMirror` and `@VMirror` mirror in PDF, where lout prints the

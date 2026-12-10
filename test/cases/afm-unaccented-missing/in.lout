@@ -1,0 +1,5 @@
+@Database @FontDef { noe }
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP { PTNoE Base } @Font 12p @Font { café à x èx. }
+@End @Text

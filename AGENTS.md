@@ -250,6 +250,11 @@ several codes is each one's, and a font's ligatures have no limit
 `test/fonts/PoloutTestShared.ttf` (`tools/mksharedfont`); 251 cases,
 passing `make test` and `make valgrind` on atla with poc 0.19.0, and
 `gmake test` on the six BSD hosts (245 cases, 6 skipped).
+Upstream bug 87 (2026-12-09): a character the font lacks borrows its
+unaccented form's metrics only if the font has that form, else it is
+a space with warning 37.60 (case `afm-unaccented-missing`); 252
+cases, passing `make test` and `make valgrind` on atla, and `gmake
+test` on the six BSD hosts (246 cases, 6 skipped).
 Decisions 1–46 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with

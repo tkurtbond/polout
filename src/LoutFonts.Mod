@@ -2529,8 +2529,8 @@ END GlyphChar;
 
 (* FontWordSize(x): the size of word x, with its ligatures, which are
    not put in, and kerning. A character the font does not have is
-   given its unaccented form's metrics if it has one, and otherwise
-   replaced by a space. *)
+   given its unaccented form's metrics if the font has that form, and
+   otherwise replaced by a space. *)
 PROCEDURE WordSize*(x: Node);
   VAR w: N.Word; s, ff: LS.String; buff: POINTER TO ARRAY OF CHAR;
     p, q, next, i: LONGINT; c, ua, code: CHAR; f: Font; m, u, d, r: INTEGER;
@@ -2559,7 +2559,10 @@ BEGIN
       IF ~f.Known(c) THEN
         (* a missing glyph *)
         ua := Maps.Map(m, Maps.unaccented, c);
-        IF ua # c THEN f.Borrow(c, ua)
+        (* the C borrows from ua though the font has no ua either, and
+           c is then drawn as the font draws a glyph it lacks
+           (upstream bug 87) *)
+        IF (ua # c) & f.Known(ua) THEN f.Borrow(c, ua)
         ELSE
           ff := FamilyAndFace(w.wordFont);
           D.Begin(37, 60,
