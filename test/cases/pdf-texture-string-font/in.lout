@@ -1,0 +1,4 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@Display string @Texture @Box { 2c @Wide 2c @High }
+@End @Text

@@ -120,3 +120,44 @@ it. Numbers are never reused.
 - **Case:** `bookmark-subsubsection` (made with polout, `differs`
   for the pdfmarks; its messages are the reference's), which fails
   without the fix; and `LoutDiagTest` for `Silence`.
+
+## 5. A word after a `Q` is coded for the font set inside its `q` [fixed 2026-12-09]
+
+- **Found:** 2026-12-09, setting the User's Guide in Optima (a
+  TrueType font) in PDF: on page 182 the `striped @Texture` example
+  showed as `WXVMTIH$8I\XYVI`, in the text and on the page.
+- **What:** in PDF, a word in an AFM font that came after a `@Graphic`
+  (here a `@Box` in a table cell) in an OpenType or TrueType font was
+  written as that font's two-byte glyph ids, and so shown as pairs of
+  wrong characters in the AFM font.
+- **Cause:** the back end set the graphic's font inside its `q`, and
+  the `Q` after it restored both PDF's font and the back end's
+  `currentfont`, so the next word needed no `Tf`. But
+  `LoutPDFWriter`'s `current`, the font `Tf` last set, which says
+  whether a word goes out as bytes or as glyph ids, was not kept with
+  `q` and `Q`, and stayed the graphic's. lout has no open fonts, and
+  every AFM font's codes are bytes, so this could not show there.
+- **Fix:** `LoutPDFWriter.Push` saves `current` with the origin and
+  matrix, and `Pop` restores it.
+- **Case:** `otf-pdf-font-after-q` (made with polout, `differs`),
+  whose "After." was `#HVGT` without the fix.
+
+## 6. A string texture's font makes poppler rebuild the file [fixed 2026-12-09]
+
+- **Found:** 2026-12-09, with item 5: `pdffonts` (poppler 26.01.0) on
+  the User's Guide in PDF printed "Internal Error: xref num 966484979
+  not found but needed, try to reconstruct", in Times as well as
+  Optima. `qpdf --check` passed it.
+- **What:** in PDF, a `string @Texture` whose font is not embedded
+  (Times-Roman, by default) wrote its font dictionary direct in the
+  tiling pattern's resources. poppler names a direct font by a hash
+  of the dictionary that it then looks up as an object number, so its
+  tools report a missing object and rebuild the cross-reference
+  table, and pdffonts lists no fonts. The PDF is not invalid, but
+  other programs give every font its own object.
+- **Fix:** `LoutPDFWriter.WritePatterns` writes such a font as an
+  object of its own, after the pattern's, and refers to it.
+- **Case:** `pdf-texture-string-font` (made with polout, `differs`),
+  which pdffonts reads without the message; `pdf-textures` and
+  `pdf-textures-bad` were made again, differing only by the new
+  object and the renumbering.

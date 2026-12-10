@@ -234,6 +234,14 @@ asserts; the word that replaces a deleted `@StartHSpan` is not
 underlined (cases `span-out-of-place`, `start-hspan-not-in-column`);
 247 cases, passing `make test` and `make valgrind` on atla, and
 `gmake test` on the six BSD hosts.
+Polout bugs 5 and 6 (2026-12-09, found setting the User's Guide in
+Optima): in PDF, a word after a `Q` was coded for an OpenType font
+set inside its `q`; a string texture's font, direct in its pattern,
+made poppler rebuild the file (cases `otf-pdf-font-after-q`,
+`pdf-texture-string-font`); 249 cases, passing `make test` and
+`make valgrind` on atla with poc 0.19.0, polibz installed again for
+it, and `gmake test` on the six BSD hosts (243 cases, 6 skipped),
+whose libraries poc 0.19.0 wrote.
 Decisions 1–44 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with

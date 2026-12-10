@@ -1,0 +1,5 @@
+@Database @FontDef { otfonts }
+@SysInclude { doc }
+@Doc @Text @Begin
+@Display { Helvetica Base } @Font { Before. { PTSans Base } @Font @Box { } After. }
+@End @Text

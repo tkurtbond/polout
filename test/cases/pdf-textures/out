@@ -288,13 +288,16 @@ endobj
 /XStep 240
 /YStep 240
 /Matrix [ 0.05 0 0 0.05 70.849998 70.849976 ]
-/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >> >> >>
+/Resources << /Font << /F1 23 0 R >> >>
 /Length 41
 >>
 stream
 BT /F1 1 Tf 120 0 0 120 0 0 Tm (x) Tj ET
 
 endstream
+endobj
+23 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>
 endobj
 17 0 obj
 <<
@@ -532,8 +535,8 @@ endobj
 >>
 endobj
 %%IncludeResource: font Times-Roman
-24 0 obj
-<< /Length 25 0 R >>
+25 0 obj
+<< /Length 26 0 R >>
 stream
 0.05 0 0 0.05 0 0 cm
 10 w
@@ -588,10 +591,10 @@ Q
 Q
 endstream
 endobj
-25 0 obj
+26 0 obj
 550
 endobj
-26 0 obj
+27 0 obj
 <<
 /Type /Font
 /Subtype /Type1
@@ -619,15 +622,15 @@ endobj
 /FontDescriptor 21 0 R
 >>
 endobj
-23 0 obj
+24 0 obj
 <<
 /Type /Page
 /CropBox [ 0 0 595 842 ]
 /Parent 1 0 R
-/Contents 24 0 R
+/Contents 25 0 R
 /Resources
 <<
-/Font << /F1 26 0 R >>
+/Font << /F1 27 0 R >>
 /ColorSpace << /PCSrgb [/Pattern /DeviceRGB] >>
 /Pattern << /P3 8 0 R >>
 /ProcSet [ /PDF /Text ]
@@ -637,18 +640,18 @@ endobj
 1 0 obj
 <<
 /Type /Pages
-/Kids [ 3 0 R 23 0 R  ]
+/Kids [ 3 0 R 24 0 R  ]
 /Count 2
 /MediaBox [ 0 0 595 842 ]
 >>
 endobj
-27 0 obj
+28 0 obj
 <<
 /Type /Catalog
 /Pages 1 0 R
 >>
 endobj
-28 0 obj
+29 0 obj
 <<
 /Creator (@VERSION@)
 /Producer (@VERSION@)
@@ -656,8 +659,9 @@ endobj
 >>
 endobj
 xref
-0 29
+0 30
 @OFFSET@ 65535 f 
+@OFFSET@ 00000 n 
 @OFFSET@ 00000 n 
 @OFFSET@ 00000 n 
 @OFFSET@ 00000 n 
@@ -688,9 +692,9 @@ xref
 @OFFSET@ 00000 n 
 trailer
 <<
-/Size 29
-/Root 27 0 R
-/Info 28 0 R >>
+/Size 30
+/Root 28 0 R
+/Info 29 0 R >>
 startxref
 @OFFSET@
 %%EOF

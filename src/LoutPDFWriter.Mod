@@ -196,6 +196,7 @@ TYPE
 
   Offsets = POINTER TO ARRAY OF LONGINT;
   Reals = POINTER TO ARRAY OF REAL;
+  FontEntries = POINTER TO ARRAY OF FontEntry;
 
 VAR
   out: LoutIO.File;
@@ -249,6 +250,11 @@ VAR
      PostScript's pdfmark transforms them itself *)
   ctm: ARRAY 6 OF REAL;
   ctms: Reals;                 (* six to an entry of origins' two *)
+  (* current at each q, one to an entry of origins' two: a Q restores
+     the font Tf set, which is part of PDF's graphics state, so a word
+     after it must be coded for the font set before the q (polout
+     bug 5) *)
+  currents: FontEntries;
   originTop: LONGINT;
   marks: Longs;                (* g_qsave_marking_stack *)
   markTop: LONGINT;
@@ -696,6 +702,7 @@ END HasValidTextMatrix;
 (* PDFPage_Push: q, with the origin saved *)
 PROCEDURE Push*;
   VAR o: Ints; m: Longs; r: Reals; i: LONGINT;
+    c: FontEntries;
 BEGIN
   IF originTop + 2 > LEN(origins^) THEN
     NEW(o, 2 * LEN(origins^));
@@ -703,10 +710,14 @@ BEGIN
     origins := o;
     NEW(r, 3 * LEN(origins^));
     FOR i := 0 TO 3 * originTop - 1 DO r[i] := ctms[i] END;
-    ctms := r
+    ctms := r;
+    NEW(c, LEN(origins^) DIV 2);
+    FOR i := 0 TO originTop DIV 2 - 1 DO c[i] := currents[i] END;
+    currents := c
   END;
   origins[originTop] := hOrigin; origins[originTop + 1] := vOrigin;
   FOR i := 0 TO 5 DO ctms[3 * originTop + i] := ctm[i] END;
+  currents[originTop DIV 2] := current;
   INC(originTop, 2);
   IF buffering THEN
     IF markTop >= LEN(marks^) THEN
@@ -727,6 +738,7 @@ BEGIN
   DEC(originTop, 2);
   hOrigin := origins[originTop]; vOrigin := origins[originTop + 1];
   FOR i := 0 TO 5 DO ctm[i] := ctms[3 * originTop + i] END;
+  current := currents[originTop DIV 2]; currents[originTop DIV 2] := NIL;
   IF buffering THEN
     ASSERT(markTop > 0, Broken);
     DEC(markTop);
@@ -1693,10 +1705,15 @@ BEGIN
   Write(b.s^)
 END SetPattern;
 
-(* The patterns first set on this page, written *)
+(* The patterns first set on this page, written.  A pattern's font
+   that polout does not embed is a font dictionary of its own object,
+   not one direct in the pattern's resources: poppler takes a direct
+   font for an object it cannot find, and its pdffonts and pdftotext
+   then report "xref num ... not found" and rebuild the file's cross
+   references (polout bug 6) *)
 PROCEDURE WritePatterns;
   VAR e: PatternEntry; b: LS.Buffer; i: INTEGER; p: Pattern;
-    data: LoutDeflate.Bytes; len: LONGINT; fe: FontEntry;
+    data: LoutDeflate.Bytes; len, fobj: LONGINT; fe: FontEntry;
 BEGIN
   e := patterns;
   WHILE e # NIL DO
@@ -1711,14 +1728,15 @@ BEGIN
       L(b, "|/Matrix [");
       FOR i := 0 TO 5 DO LS.Char(b, " "); Num(b, e.m[i]) END;
       L(b, " ]|/Resources << ");
+      fobj := 0;
       IF p.font # NIL THEN
         fe := ByName(p.font^);
         IF (fe # NIL) & (fe.embed # NIL) THEN
           IF fe.embed.obj = 0 THEN fe.embed.obj := New() END;
           L(b, "/Font << /F1 "); U(b, fe.embed.obj); L(b, " 0 R >> ")
         ELSE
-          L(b, "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /");
-          LS.Append(b, p.font^); L(b, " >> >> ")
+          fobj := New();
+          L(b, "/Font << /F1 "); U(b, fobj); L(b, " 0 R >> ")
         END
       END;
       L(b, ">>|");
@@ -1732,6 +1750,12 @@ BEGIN
       ELSE Raw(p.content^)
       END;
       Lit("|endstream|endobj|");
+      IF fobj # 0 THEN
+        WriteObj(fobj);
+        LS.Clear(b);
+        L(b, "<< /Type /Font /Subtype /Type1 /BaseFont /");
+        LS.Append(b, p.font^); L(b, " >>|endobj|"); Put(b)
+      END;
       e.written := TRUE
     END;
     e := e.next
@@ -2292,7 +2316,7 @@ BEGIN
   nDocInfo := 0;
   Set(docInfoKw, nDocInfo, "author="); Set(docInfoKw, nDocInfo, "title=");
   Set(docInfoKw, nDocInfo, "subject="); Set(docInfoKw, nDocInfo, "keywords=");
-  NEW(origins, 64); NEW(ctms, 3 * 64); NEW(marks, 32);
+  NEW(origins, 64); NEW(ctms, 3 * 64); NEW(currents, 32); NEW(marks, 32);
   LS.Clear(buffer); LS.Clear(expr); LS.Clear(link);
   NEW(offset, 256); NEW(pages, 64)
 END LoutPDFWriter.

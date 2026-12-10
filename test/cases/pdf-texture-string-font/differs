@@ -1,0 +1,1 @@
+A string texture's font is an object of its own, not direct in the pattern's resources (polout bug 6); lout's PDF has no textures

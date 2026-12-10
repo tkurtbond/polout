@@ -1,0 +1,1 @@
+A word after a Q that undoes an OpenType font's Tf is coded for the font it is shown in (polout bug 5); lout reads no OpenType font
