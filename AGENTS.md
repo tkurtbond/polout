@@ -255,7 +255,8 @@ unaccented form's metrics only if the font has that form, else it is
 a space with warning 37.60 (case `afm-unaccented-missing`); 252
 cases, passing `make test` and `make valgrind` on atla, and `gmake
 test` on the six BSD hosts (246 cases, 6 skipped).
-Decisions 1–46 are answered.
+Decisions 1–46 are answered; 47 (bidirectional text, Phase 14.8)
+and 48 (Hebrew and Arabic, Phase 14.9) are open (2026-12-09).
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all

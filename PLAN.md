@@ -632,6 +632,32 @@ record the answer here with its date.
     U+0041 given to `a`, and 2,705 three-letter ligatures), made by
     polout and checked by hand (each ligature its digit, `A` drawn and
     extracted as `a`); `LoutFontsTest` (a 300th ligature).
+47. **Bidirectional text** (**open**, raised 2026-12-09; Phase 14.8).
+    (1) How a document marks direction: Unicode's controls (U+200E,
+    U+200F, U+2066 to U+2069) in the text, a new symbol such as
+    `@RTL { ... }` and `@LTR { ... }`, or both. Recommended: both,
+    the symbol being what Lout's users would type. (2) A paragraph's
+    base direction: from its first strong character (UAX #9, P2 and
+    P3), from a style option, or from its language. Recommended: a
+    style option whose default is P2 and P3's rule, and a language
+    able to give it. (3) How far right-to-left documents go: the
+    lines and their fill styles only, or the packages too (lists,
+    displays, tables, page margins, headers). Recommended: lines and
+    fill styles in 14.8, the packages later, one at a time. (4) Where
+    the algorithm lives: a module of polout's, or pounicode (or a new
+    library) shared with poroff. Recommended: pounicode, importing
+    nothing of Lout's. (5) Whether it needs `-8`. Recommended: yes,
+    since without it there are no Unicode characters to classify.
+48. **Hebrew and Arabic beyond bidi** (**open**, raised 2026-12-09;
+    Phase 14.9). (1) Which scripts: Hebrew and Arabic only, or every
+    script that joins as Arabic does (Syriac, N'Ko, Adlam, Mandaic).
+    Recommended: Hebrew and Arabic, written so that the others need
+    only their joining data and a test. Urdu's Nastaliq, which needs
+    cursive attachment and more, is not in it. (2) Whether
+    `langdefs` gains Hebrew and Arabic languages: an edit to `data/`,
+    which changes only by decision. (3) Whether
+    Arabic's justification by kashida (U+0640) is in it, or space
+    only, as Lout fills now. Recommended: space only, kashida later.
 
 ## Design
 
@@ -2889,6 +2915,9 @@ the analysis; in order of dependence:
   (decision 10); the font modules (`OpenType*`) become a shared
   library only when another program needs them.
 - **Oberon-2 and Ada 2022 in poprg2lout** (decision 41): Phase 14.6.
+- **Bidirectional text** (decision 47, open): Phase 14.8.
+- **What Hebrew and Arabic need beyond bidi** (decision 48, open):
+  shaping, marks and languages, Phase 14.9, after 14.8.
 
 ### Phase 14.1: PDF parity, the native part [done 2026-12-04]
 
@@ -4526,3 +4555,117 @@ quotesingle` and `@Char grave`. Without `-8` nothing changes.
    (233 of 233, 6 skipped), 2026-12-05.
 
 The phase is done (2026-12-05).
+
+### Phase 14.8: Bidirectional text (decision 47) [not begun]
+
+Under `-8`, text in right-to-left scripts is set in the order it is
+read, alone or mixed with left-to-right text, by the Unicode
+Bidirectional Algorithm (UAX #9). Today polout sets every word left to
+right in the order it is typed: Hebrew in Droid Sans Hebrew comes out
+with each word's letters, and the words, reversed (seen 2026-12-09).
+lout does no bidi, so every case is made by polout (`differs`); the
+oracles are Unicode's conformance tests and `fribidi` (1.0.16 on atla,
+2026-12-09). Decision 47's questions are to be answered first.
+
+1. **Unicode's data.** A tool writes tables from the Unicode
+   Character Database: each character's bidi class
+   (`DerivedBidiClass.txt`), its mirror (`BidiMirroring.txt`) and its
+   paired bracket (`BidiBrackets.txt`), as `tools/mkprgtables` writes
+   `PrgTables`. Unicode's version is named in the tables.
+2. **The algorithm**, as a module that imports nothing of Lout's
+   (decision 47's (4)): from a paragraph's characters and its base
+   direction, their levels (rules P, X, W, N and I, with isolates and
+   brackets); from a line's levels, its order (rules L1 to L4). Its
+   test runs `BidiTest.txt` and `BidiCharacterTest.txt`, all of them.
+3. **Levels before filling.** In `FillObject`'s port (LoutFill), a
+   paragraph's words are classified while still UTF-8, before
+   `LoutFonts.Turn`: each gap counts as a space (WS), each object
+   that is not a word (a `@Box`, a `@Graphic`) as U+FFFC (ON), and a
+   word in another font or a symbol's body takes part as its
+   characters. A word holding more than one level is split at each
+   change into pieces joined by gaps of no width, unbreakable; a
+   ligature or kern across a change is lost, as it is in any
+   renderer, and hyphenation sees the pieces.
+4. **Order after filling.** Lines are broken in the order the text is
+   read, as UAX #9 asks. Then each line's runs of words and gaps are
+   reversed from its highest level down (L2), trailing white space
+   taking the paragraph's level (L1). A line's size is the sum of its
+   parts, so `adjust` and the other fill styles are unchanged in
+   width. A word at an odd level is drawn with its characters
+   reversed, each mirrored character drawn as its mirror (L4).
+5. **Marking direction**: the controls in the text, and the symbols
+   decision 47's (1) chooses. A control is not drawn.
+6. **Base direction and fill styles** (decision 47's (2), (3)): a
+   right-to-left paragraph's `ragged` lines are flush right, its
+   `outdent` and indents on the right, and its last line under
+   `adjust` flush right.
+7. **Output.** PostScript and PDF draw a line's words in their new
+   order. In PDF, text drawn reversed is marked (`/ReversedChars`
+   marked content, or `/ActualText` in reading order), so that
+   copying gives the order it is read in; checked with `pdftotext`.
+   Plain text is written in visual order, as a terminal shows it.
+   Cross-reference keys, databases and index sorting keep reading
+   order.
+8. **Cases**, each checked by hand and against `fribidi`: a Hebrew
+   paragraph; Hebrew with digits and Latin names in it; English with
+   Hebrew in it; brackets and mirroring; isolates and the symbols; a
+   word split across levels; each fill style right to left; PDF
+   copy; plain text. A test font with Hebrew, by `tools/mktestfonts`
+   from a free font, its licence beside it.
+9. **Documents**: a user's guide, `docs/user/bidi.md`, and
+   `differences.md`.
+
+### Phase 14.9: Hebrew and Arabic (decision 48) [not begun]
+
+After 14.8, which orders their text, what the two scripts need from
+their fonts, under `-8` and with OpenType fonts only (an AFM file has
+no shaping). Today pofonts reads `GSUB` lookup types 1 and 4 (single
+and ligature substitution) and `GPOS` type 2 (pair kerning), and
+`LoutOpenType` takes the features of script `latn`, else `DFLT`
+(2026-12-09). The oracle is HarfBuzz's `hb-shape` (on atla,
+2026-12-09), which gives a word's glyphs and their positions; lout
+cannot set either script. Decision 48's questions are to be answered
+first.
+
+1. **The script's features.** A word's features come from the
+   script its characters are in (`hebr`, `arab`), else `latn`, else
+   `DFLT`, and the word's language where the font has it, in
+   `LoutOpenType`. A word in two scripts is split, as 14.8 splits
+   levels.
+2. **More of `GSUB`**, in pofonts: multiple (2), alternate (3),
+   contextual (5), chaining contextual (6) and extension (7)
+   substitution, applied in the font's lookup order, as the features
+   ask, over a word's glyphs.
+3. **Arabic joining.** Each character's joining type
+   (`ArabicShaping.txt`, written into tables as in 14.8.1) gives its
+   form in the word, isolated, initial, medial or final, and the
+   features `isol`, `init`, `medi`, `fina`, then `rlig`, `calt`,
+   `liga` choose its glyph. U+200C and U+200D break and join. A word
+   is shaped in reading order, before 14.8 reverses it.
+4. **Glyphs, not codes.** A shaped word is a list of glyphs, many of
+   which (the joining forms) have no character and no code in any
+   mapping. They go onto pages of the face by glyph id, as 14.5 and
+   14.7 put glyphs with no code there; a word's size is its glyphs'
+   advances. PDF's `ToUnicode` gives each form its character, and a
+   ligature its characters, so copying gives the text.
+5. **Marks.** `GPOS` mark-to-base, mark-to-ligature and mark-to-mark
+   (types 4, 5, 6), in pofonts, place Hebrew's points (niqqud) and
+   cantillation, and Arabic's harakat, over their letters; a mark has
+   no width of its own in the word. Single adjustment (1) too.
+   Cursive attachment (3) only if decision 48's (1) brings a script
+   that needs it.
+6. **Line breaking and hyphenation.** Neither script is hyphenated.
+   Hebrew's maqaf (U+05BE) is a place a line may break after, as a
+   hyphen is. Arabic-Indic and Persian digits are ordered by 14.8.
+7. **Languages**, if decision 48's (2) adds them: Hebrew and Arabic
+   in `langdefs`, with no hyphenation patterns, their base direction
+   right to left (decision 47's (2)), and their words for the
+   packages (Chapter, Contents) in `locale`.
+8. **Cases**, against `hb-shape` for glyphs and positions: Arabic
+   words in each joining form, with ZWJ and ZWNJ, `lam-alef`, marks
+   on letters and on ligatures; Hebrew with points and cantillation;
+   a word mixing scripts; PDF copy. Test fonts subset from free fonts
+   (Noto Sans Hebrew, Noto Naskh Arabic, under the OFL) by
+   `tools/mktestfonts`.
+9. **Documents**: `docs/user/bidi.md` (or a guide of its own),
+   `fonts.md`, `differences.md`.
