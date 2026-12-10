@@ -603,6 +603,35 @@ record the answer here with its date.
     output) checks. polout passes `make test` (247 cases and every unit
     test) on atla with it, poc 0.17.0, 2026-12-07 (pofonts' PLAN.md,
     Phase 1.3).
+46. **A glyph shared by several codes, and a font's ligatures without
+    limit** (decided 2026-12-09, the user's choices, after setting a
+    document in each of atla's 208 font faces with
+    `tools/mkfontdefs`). (1) In a font file, a code gets the glyph its
+    `@Mapping` name finds even when an earlier code has that glyph,
+    where 14.3.4 had followed an AFM file, which has one `C` line for
+    each glyph: Font Awesome 6 gives its capitals' glyphs to the
+    lowercase letters too, and lowercase text was spaces with warning
+    37.80. A code still gets no glyph if an earlier code has its name,
+    as lout does. Kern pairs are given to every code with the glyph,
+    and a ligature's components and result are each glyph's first
+    code, which the ligature lists match for any code with the glyph
+    (`OpenFontDesc.first`). In PDF a glyph has one `ToUnicode` text,
+    the name of its first code, unless a later code's name is the
+    glyph's own name (Jomolhari's `cmap` gives `fi` and `fl` its
+    `Thorn` and `germandbls`, whose text is so Þ and ß, not ﬁ and ﬂ).
+    A font is drawn by its `cmap`: StandardSymbolsPS maps Latin-1's
+    code points to Symbol's glyphs (U+00A4 to `fraction`), so under
+    `LtLatin1.LCM` its ¤ is a fraction slash; its `@Mapping` should be
+    Symbol's. (2) The ligature table has no limit, in font files and
+    AFM files alike (upstream bug 86), so error 37.2 and polout's
+    37.73 are gone: Font Awesome 6 Free and Brands, whose
+    ligatures name their icons, were fatal 37.73. The other choice
+    for (1) was to keep the AFM file's rule. Tests: `otf-shared-glyph`
+    and `otf-pdf-shared-glyph`, with `test/fonts/PoloutTestShared.ttf`
+    (`tools/mksharedfont`: DejaVu's subset with `A` removed and
+    U+0041 given to `a`, and 2,705 three-letter ligatures), made by
+    polout and checked by hand (each ligature its digit, `A` drawn and
+    extracted as `a`); `LoutFontsTest` (a 300th ligature).
 
 ## Design
 
@@ -1192,8 +1221,9 @@ is raised with the user before it goes here.
     only after a ligature's characters, not after the character
     beginning each `L` clause or the 0 that ends each list, so a
     line of empty clauses (`L ;`) writes past the end of the table.
-    polout's table grows as needed, and error 37.2 comes where the C
-    gives it. Test: `LoutFontsTest` (`Test`, 300 empty clauses).
+    polout's table grows as needed, and error 37.2 came where the C
+    gives it, until bug 86 took the limit away. Test: `LoutFontsTest`
+    (`Test`, 300 empty clauses).
 33. **The metrics of characters not in a font are not set** (found
     2026-11-24, reading z37.c). `FontRead` sets the metrics only of
     the characters in the AFM file, and those of the others are
@@ -1639,6 +1669,17 @@ is raised with the user before it goes here.
     stopped with "assertion failed (105)". polout's `SizeSpan`
     (LoutSize) sets it off. Test: `start-hspan-not-in-column` (made
     with the reference).
+86. **A font may have only about 500 entries of ligatures** (found
+    2026-12-09, setting text in Font Awesome 6, decision 46). z37.c's
+    ligature table is `2*MAX_CHARS` bytes, since each character's
+    lists are found by a one-byte offset, so an AFM file with more is
+    fatal error 37.2, and polout's font files were 37.73. Font
+    Awesome 6 Free's icons are ligatures of their names, hundreds of
+    them. polout's table is an array of `INTEGER`s that grows as
+    needed, so the limit is gone, in AFM files and font files alike.
+    Tests: `LoutFontsTest` (a 300th ligature, after 299 lists of two
+    characters), `otf-shared-glyph`, `otf-pdf-shared-glyph` (2,705
+    ligatures).
 
 ## Lout after 3.41
 
@@ -3631,8 +3672,9 @@ given a font file's bytes and do no input or output of their own.
    code (`OpenFont`, the field `open`, NIL for an AFM font). The rules:
    - code c gets the glyph its `@Mapping` name finds (CFF charset,
      then `post`, then the name's Unicode through `cmap`) only if c
-     is the first code with that name, and no earlier code has that
-     glyph, as an AFM file has one `C` line for each glyph;
+     is the first code with that name (until decision 46, 2026-12-09,
+     also only if no earlier code had that glyph, as an AFM file has
+     one `C` line for each glyph);
      `LtLatin1.LCM`'s second `acute`, `cedilla`, `dieresis`, `hyphen`,
      `macron` and `space` are so not in the font, as with fontforge's
      AFM file (the reference warns the same);
@@ -3656,7 +3698,8 @@ given a font file's bytes and do no input or output of their own.
    Messages: 37.71 (fatal, a font file that cannot be read, with
    OpenType's reason), 37.72 (a glyph whose charstring cannot be run,
    warned once a font, with no ink), 37.73 (fatal, too many
-   ligatures, the AFM path's 37.2 for a font file) and 37.74 (fatal,
+   ligatures, the AFM path's 37.2 for a font file; gone with
+   decision 46) and 37.74 (fatal,
    `@ExtraMetrics` with a font file); 37.31 compares `name`'s
    PostScript name with `@Name`. A font file is found on the font
    path as an AFM file is (`-F`).
@@ -3676,8 +3719,8 @@ given a font file's bytes and do no input or output of their own.
    `otf-bad-file` (37.71) and `otf-extra-metrics` (37.74). otfref
    finds the first three the same as the reference's, in full
    (2026-12-04; the fonts are not yet embedded, so the PostScript
-   names them as lout's does). 37.73 has no case: the test fonts
-   have too few ligatures to fill the table. Telling the back ends
+   names them as lout's does). 37.73 had no case: the test fonts
+   had too few ligatures to fill the table. Telling the back ends
    which codes are shown is left to item 6 and 7, which need it.
 5. **Subsets** (`OpenTypeSubset`, liftable). A TrueType subset keeps
    the glyph ids: the glyphs not used, nor components of one used,

@@ -105,6 +105,16 @@ underline) comes from the font's `head`, `hhea`, `OS/2` and `post`
 tables. The input is still 8-bit, so each face shows at most 255 of
 the font's glyphs, those its mapping names.
 
+Each character is drawn with the glyph the font's own `cmap` gives
+its name, so a font whose `cmap` gives several characters one glyph
+(Font Awesome's lowercase letters are its capitals) draws each with
+it, and a font whose `cmap` is not what its glyphs' names say draws
+what the `cmap` says: StandardSymbolsPS gives Latin-1's code points
+Symbol's glyphs, so it wants Symbol's mapping, not `LtLatin1.LCM`.
+In PDF, text copied from a glyph that several characters share is
+one of them, the one whose name is the glyph's, else the first.
+A font may have any number of ligatures.
+
 A glyph whose outline cannot be read gets warning 37.72, and is set
 with its width but drawn as nothing. A file polout cannot read at all,
 such as a font collection (`.ttc`), is fatal error 37.71.

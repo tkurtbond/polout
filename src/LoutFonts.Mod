@@ -14,7 +14,7 @@ MODULE LoutFonts;
    the reference, and tools/otfref compares the two). Each code of the
    @Mapping gets the glyph its name finds; the gid table (OpenFont) is
    kept for the back ends, which embed the font. Its new messages are
-   37.71 to 37.74.
+   37.71, 37.72 and 37.74.
 
    Each sized font is a Font, an abstract type: its metrics, ligatures,
    kerning and composite characters are got through its methods, so
@@ -45,9 +45,10 @@ MODULE LoutFonts;
      by one for some files, its index was a byte that wrapped past 255
      sizes, and a StartKernPairs count of 0 or less wrote past its
      table of sizes;
-   - the ligature table grows as needed, where the C's could overflow
-     through ends of ligature lists that it did not check (error 37.2
-     is kept);
+   - the ligature table grows as needed, with no limit, where the C's
+     could overflow through ends of ligature lists that it did not
+     check, and held at most 507 entries (error 37.2, which polout
+     does not give);
    - the metrics of characters a font does not have are 0, where the
      C's were never set;
    - @Mapping { - } (mapping 0) is a mapping with no characters, where
@@ -95,7 +96,6 @@ CONST
   maxFont = 65535;  (* MAX_FONT *)
   szDft = 1000;    (* SZ_DFT: the size of a font as read *)
   defaultXHeight = 500;  (* DEFAULT_XHEIGHT *)
-  maxLigTop = 2 * maxChars - 5;  (* the C's ligature table's limit *)
   maxFamilyAndFace = 80;  (* FontFamilyAndFace's buffer *)
   initFonts = 100;  (* INIT_FINFO_SIZE *)
 
@@ -130,7 +130,10 @@ TYPE
   OpenFont* = POINTER TO OpenFontDesc;
   OpenFontDesc* = RECORD
     font-: OT.Font;
-    gid-: ARRAY maxChars OF LONGINT
+    gid-: ARRAY maxChars OF LONGINT;
+    (* first[c]: the first code with c's glyph, which the ligature
+       lists hold for every code with it; 0 if c has none *)
+    first: ARRAY maxChars OF INTEGER
   END;
 
   (* FONT_INFO's fields that are not the AFM font's *)
@@ -317,6 +320,16 @@ BEGIN
   IF a < LEN(f.lig^) THEN RETURN f.lig[a] ELSE RETURN 0 END
 END Lig;
 
+(* ch as a ligature list holds it: for a font file, the first code
+   with ch's glyph, since several codes may share one *)
+PROCEDURE Listed(f: AfmFont; ch: CHAR): INTEGER;
+BEGIN
+  IF (f.open # NIL) & (f.open.first[ORD(ch)] > 0) THEN
+    RETURN f.open.first[ORD(ch)]
+  END;
+  RETURN ORD(ch)
+END Listed;
+
 PROCEDURE (f: AfmFont) Ligature*(VAR s: ARRAY OF CHAR; p: LONGINT;
                                  VAR next: LONGINT; VAR code: CHAR): BOOLEAN;
   VAR a, b: LONGINT; c: INTEGER;
@@ -326,7 +339,7 @@ BEGIN
   a := f.lig[c] + maxChars;
   WHILE Lig(f, a) = c DO
     INC(a); b := p + 1;
-    WHILE (Lig(f, a) = ORD(s[b])) & (Lig(f, a + 1) # 0) & (s[b] # 0X) DO
+    WHILE (Lig(f, a) = Listed(f, s[b])) & (Lig(f, a + 1) # 0) & (s[b] # 0X) DO
       INC(a); INC(b)
     END;
     IF Lig(f, a + 1) = 0 THEN
@@ -668,10 +681,6 @@ BEGIN
               D.warn, afmPos);
             D.S(command.s^); D.S(name^); D.I(lnum); D.End;
             f.lig[ORD(ch)] := prevLig; f.ligTop := prevLigtop
-          END;
-          IF f.ligTop > maxLigTop THEN
-            LineError(2, "too many ligature characters in font file %s (line %d)",
-              D.fatal, afmPos, fnum, lnum)
           END;
           WHILE (line[i] # " ") & (line[i] # ";") & (line[i] # 0X) DO
             INC(i)
@@ -1045,17 +1054,22 @@ BEGIN
   f.desc.symbolic := FALSE;
 
   (* each code's glyph: by the code's name, if the code is the first
-     with that name, as CharEncoding gives it, and the first with that
-     glyph, as an AFM file names each glyph once *)
-  NEW(o); o.font := ot; o.gid[0] := 0;
+     with that name, as CharEncoding gives it. Codes of different names
+     may share a glyph (a font's cmap may give A and a one glyph), each
+     having it, where an AFM file names each glyph once; ligatures and
+     kerns hold the first code with the glyph (first) *)
+  NEW(o); o.font := ot; o.gid[0] := 0; o.first[0] := 0;
   FOR c := 1 TO maxChars - 1 DO
-    o.gid[c] := 0;
+    o.gid[c] := 0; o.first[c] := 0;
     IF face.fontMapping # 0 THEN
       name := Maps.CharName(face.fontMapping, CHR(c));
       IF ~LS.Equal(name^, ".notdef")
           & (Maps.CharEncoding(name^, face.fontMapping) = CHR(c)) THEN
         g := OT.GlyphByName(ot, name^);
-        IF Code(g) < 0 THEN o.gid[c] := g END
+        IF g > 0 THEN
+          o.first[c] := Code(g); IF o.first[c] < 0 THEN o.first[c] := c END;
+          o.gid[c] := g
+        END
       END
     END
   END;
@@ -1114,13 +1128,7 @@ BEGIN
             IF f.lig[c] = 0 THEN f.lig[c] := f.ligTop - maxChars END;
             AppendLig(f, c);
             FOR k := 1 TO l.n - 1 DO AppendLig(f, SHORT(ch[k])) END;
-            AppendLig(f, Code(l.lig)); AppendLig(f, 0);
-            IF f.ligTop > maxLigTop THEN
-              name := F.FileName(fnum);
-              D.Begin(37, 73, "too many ligatures in font file %s",
-                D.fatal, pos);
-              D.S(name^); D.End
-            END
+            AppendLig(f, Code(l.lig)); AppendLig(f, 0)
           END
         END;
         l := l.next
@@ -2241,7 +2249,7 @@ BEGIN
   f.table := size; f.face := face;
   IF bf.open # NIL THEN
     NEW(o); o.font := e.open;
-    FOR c := 0 TO maxChars - 1 DO o.gid[c] := 0 END;
+    FOR c := 0 TO maxChars - 1 DO o.gid[c] := 0; o.first[c] := 0 END;
     FOR c := 1 TO 127 DO
       o.gid[c] := bf.open.gid[c];
       IF o.gid[c] > 0 THEN pg.glyph[c] := o.gid[c] END

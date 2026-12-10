@@ -1,0 +1,1 @@
+A TrueType font whose A has no glyph of its own but shares a, and which has 2,705 ligatures (decision 46, upstream bug 86), which lout cannot read (PLAN.md, 14.3.4)

@@ -438,7 +438,7 @@ END FindEncoding;
    first time; each code's name is the glyph's for ToUnicode, if no
    other code gave it one first *)
 PROCEDURE EmbedOf(actual: ARRAY OF CHAR; info: FontInfo): Embed;
-  VAR m: Embed; c, g, n: LONGINT;
+  VAR m: Embed; c, g, n: LONGINT; own: ARRAY 256 OF CHAR;
 BEGIN
   m := embeds;
   WHILE (m # NIL) & ~((m.info.open = info.open) & LS.Equal(m.actual^, actual)) DO
@@ -451,10 +451,19 @@ BEGIN
     FOR g := 0 TO n - 1 DO m.used[g] := FALSE; m.names[g] := NIL END;
     m.next := embeds; embeds := m
   END;
+  (* each glyph's name, for ToUnicode: the first code's with it, or,
+     where several codes share it, the code's whose name is the glyph's
+     own (Jomolhari's cmap gives fi its Thorn) *)
   FOR c := 0 TO LEN(info.gid^) - 1 DO
     g := info.gid[c];
-    IF (g > 0) & (g < LEN(m.names^)) & (m.names[g] = NIL) THEN
-      m.names[g] := info.names[c]
+    IF (g > 0) & (g < LEN(m.names^)) & (info.names[c] # NIL) THEN
+      IF m.names[g] = NIL THEN m.names[g] := info.names[c]
+      ELSE
+        OT.GlyphName(info.open, g, own);
+        IF (own # m.names[g]^) & (own = info.names[c]^) THEN
+          m.names[g] := info.names[c]
+        END
+      END
     END
   END;
   RETURN m

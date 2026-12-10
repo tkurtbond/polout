@@ -242,7 +242,15 @@ made poppler rebuild the file (cases `otf-pdf-font-after-q`,
 `make valgrind` on atla with poc 0.19.0, polibz installed again for
 it, and `gmake test` on the six BSD hosts (243 cases, 6 skipped),
 whose libraries poc 0.19.0 wrote.
-Decisions 1–44 are answered.
+Decision 46 (2026-12-09, the user's choices, after a sweep of atla's
+fonts with `tools/mkfontdefs`): in a font file a glyph shared by
+several codes is each one's, and a font's ligatures have no limit
+(upstream bug 86, errors 37.2 and 37.73 gone); cases
+`otf-shared-glyph`, `otf-pdf-shared-glyph`, with
+`test/fonts/PoloutTestShared.ttf` (`tools/mksharedfont`); 251 cases,
+passing `make test` and `make valgrind` on atla with poc 0.19.0, and
+`gmake test` on the six BSD hosts (245 cases, 6 skipped).
+Decisions 1–46 are answered.
 The zlib binding, polibz (decision 13), is in `~/Repos/Oberon/polibz`
 (github.com/tkurtbond/polibz). It passes its tests on atla (with
 valgrind) and the six BSD hosts, and is installed for `-OC` on all

@@ -1,0 +1,50 @@
+#!/usr/bin/env -S fontforge -quiet -lang=py -script
+# mksharedfont FONT OUT: write OUT, PoloutTestShared.ttf, from FONT,
+# test/fonts/PoloutTestSans.ttf, for two things a font may do that an
+# AFM file cannot say (PLAN.md, decision 46):
+#
+# - glyph A is removed and cmap gives A to glyph a, so two codes
+#   share a glyph, the first of them (A, 65) not by the glyph's own
+#   name: polout finds A through cmap, and in PDF's ToUnicode the
+#   glyph is a, its own name;
+# - a liga lookup of 2,705 three-letter ligatures, each j, q, x or z
+#   then two lowercase letters, and a q q, which make the digit
+#   0 to 9 by their order, so that the ligature table holds far more
+#   than the C's 507 entries, and ligatures begin with and hold the
+#   shared glyph.
+#
+# The names are changed, as DejaVu's licence asks of a modified font.
+# SOURCE_DATE_EPOCH fixes the font's dates.
+import fontforge, os, sys
+
+if len(sys.argv) != 3:
+    sys.exit("usage: mksharedfont FONT OUT")
+os.environ.setdefault('SOURCE_DATE_EPOCH', '1764806400')
+f = fontforge.open(sys.argv[1])
+f.fontname = 'PoloutTestShared'
+f.familyname = 'Polout Test Shared'
+f.fullname = 'Polout Test Shared'
+f.sfnt_names = tuple(
+    (l, k, {'Family': f.familyname, 'Fullname': f.fullname,
+            'UniqueID': f.familyname + ' 1.0',
+            'PostScriptName': f.fontname}.get(k, v))
+    for l, k, v in f.sfnt_names)
+
+f.removeGlyph('A')
+f['a'].altuni = ((0x41, -1, 0),)
+
+sl = (('DFLT', ('dflt',)), ('latn', ('dflt',)))
+f.addLookup('polout many', 'gsub_ligature', (), (('liga', sl),))
+f.addLookupSubtable('polout many', 'polout many 1')
+digits = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven',
+          'eight', 'nine']
+n = 0
+lowers = 'abcdefghijklmnopqrstuvwxyz'
+for c1 in 'jqxz':
+    for c2 in lowers:
+        for c3 in lowers:
+            f[digits[n % 10]].addPosSub('polout many 1',
+                                        (c1, c2, c3))
+            n += 1
+f[digits[n % 10]].addPosSub('polout many 1', ('a', 'q', 'q'))
+f.generate(sys.argv[2], flags=('opentype',))

@@ -195,14 +195,16 @@ difference not listed here is a bug (PLAN.md, decision 2).
   `.ttf` names the font file itself, found on the font path as an
   AFM file is, where lout reads only AFM files. Its metrics, kern
   pairs and `liga` ligatures are what an AFM file of the font would
-  give, by the rules in PLAN.md 14.3.4. `@ExtraMetrics` cannot be
-  given with one (new error 37.74). New error 37.71 for a font file
-  that cannot be read, 37.73 for one with too many ligatures, and
-  warning 37.72 for a glyph whose outline cannot be read, which then
-  has no ink. Tests: `otf-latin1` and `otf-latin1-plain`, whose
-  output `tools/otfref` finds the same as lout's with AFM files made
-  from the fonts, `otf-name-differs`, `otf-bad-glyph`, `otf-bad-file`
-  and `otf-extra-metrics`.
+  give, by the rules in PLAN.md 14.3.4, but that a glyph the font
+  gives to several characters is each one's (decision 46), where an
+  AFM file has it for one only. `@ExtraMetrics` cannot be given with
+  one (new error 37.74). New error 37.71 for a font file that cannot
+  be read, and warning 37.72 for a glyph whose outline cannot be
+  read, which then has no ink. Tests: `otf-latin1` and
+  `otf-latin1-plain`, whose output `tools/otfref` finds the same as
+  lout's with AFM files made from the fonts, `otf-name-differs`,
+  `otf-bad-glyph`, `otf-bad-file`, `otf-extra-metrics`,
+  `otf-shared-glyph` and `otf-pdf-shared-glyph`.
   In PDF such a font is embedded, as a subset of the glyphs shown
   (named `ABCDEF+Name`), with a `ToUnicode` map so its text can be
   searched and copied; a glyph that cannot be read is embedded empty.
@@ -484,6 +486,10 @@ difference not listed here is a bug (PLAN.md, decision 2).
   with "assert failed in FAPO HSPAN/VSPAN!". It happens, for one,
   when a document uses `@Tbl` without `@SysInclude { tbl }`. Test:
   `span-out-of-place`.
+- **A font may have any number of ligatures** (PLAN.md, upstream bug
+  86), where lout's table holds about 500 entries and more is fatal
+  error 37.2. polout does not give 37.2. Tests: `LoutFontsTest`,
+  `otf-shared-glyph`, `otf-pdf-shared-glyph`.
 - **PDF does what lout's PDF leaves out** (PLAN.md, decision 19 and
   Phase 14.1), always, with no option to turn it off:
   - `@HMirror` and `@VMirror` mirror in PDF, where lout prints the

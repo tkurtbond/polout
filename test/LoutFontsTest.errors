@@ -3,4 +3,4 @@ polout file "fonts.ld":
     29,1: font family name Times must be followed by a face name
     33,1: 0p @Font ignored (result is not positive)
     44,1: character "\001" replaced by space (it has no glyph in font Times Base)
-    60,1: character "A" replaced by space (it has no glyph in font Test Plain)
+    62,1: character "A" replaced by space (it has no glyph in font Test Plain)

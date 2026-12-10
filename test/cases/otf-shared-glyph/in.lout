@@ -1,0 +1,8 @@
+@Database @FontDef { otfonts }
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP { PTShared Base } @Font 12p @Font {
+jab qaa qAA zzz xyz qqq aqq Aqq jaa jAA Apple apple
+}
+@PP { PTShared Base } @Font 12p @Font { "jab" "A" "a" }
+@End @Text

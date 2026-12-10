@@ -49,6 +49,8 @@ ok   - the 300th kern size
 ok   - the first kern size
 ok   - no kern
 ok   - empty ligature lists
+ok   - the 300th ligature
+ok   - no ligatures
 ok   - a character not in the font
 ok   - Test Plain is font 9
 ok   - with no mapping

@@ -69,7 +69,9 @@ END Database;
 (* Test, an AFM file, and Test.LCM, its mapping, which upstream bugs
    29 to 34 are tested with. Test has 300 kern pairs, each of a
    different size, after StartKernPairs 0 (bug 31), A has 300 empty
-   ligature lists ("L ;", bug 32), and Bogus, in Test.LCM, is not in
+   ligature lists ("L ;", bug 32), B has 300 ligatures, B z to y 299
+   times and then B c to a, which fill the C's table past its 507
+   entries (upstream bug 86), and Bogus, in Test.LCM, is not in
    Test (bug 33). In Test.LCM, Bogus's map has no ";" after it (bug
    30), and code 201 has no name. *)
 PROCEDURE TestFiles;
@@ -78,14 +80,17 @@ PROCEDURE TestFiles;
   PROCEDURE Ln;
   BEGIN LS.Char(b, 0AX)
   END Ln;
-  PROCEDURE Metrics(code: INTEGER; name: ARRAY OF CHAR; ligs: BOOLEAN);
+  PROCEDURE Metrics(code: INTEGER; name: ARRAY OF CHAR);
     VAR j: INTEGER;
   BEGIN
     LS.Append(b, "C "); LS.Int(b, code);
     LS.Append(b, " ; WX 500 ; N "); LS.Append(b, name);
     LS.Append(b, " ; B 0 0 500 500 ;");
-    IF ligs THEN
+    IF name = "A" THEN
       FOR j := 1 TO 300 DO LS.Append(b, " L ;") END
+    ELSIF name = "B" THEN
+      FOR j := 1 TO 299 DO LS.Append(b, " L z y ;") END;
+      LS.Append(b, " L c a ;")
     END;
     Ln
   END Metrics;
@@ -114,11 +119,9 @@ BEGIN
   LS.Append(b, "FontName Test"); Ln;
   LS.Append(b, "XHeight 500"); Ln;
   LS.Append(b, "StartCharMetrics 53"); Ln;
-  Metrics(32, "space", FALSE);
-  FOR i := ORD("A") TO ORD("Z") DO
-    name[0] := CHR(i); Metrics(i, name, i = ORD("A"))
-  END;
-  FOR i := ORD("a") TO ORD("z") DO name[0] := CHR(i); Metrics(i, name, FALSE) END;
+  Metrics(32, "space");
+  FOR i := ORD("A") TO ORD("Z") DO name[0] := CHR(i); Metrics(i, name) END;
+  FOR i := ORD("a") TO ORD("z") DO name[0] := CHR(i); Metrics(i, name) END;
   LS.Append(b, "EndCharMetrics"); Ln;
   LS.Append(b, "StartKernPairs 0"); Ln;
   FOR k := 0 TO 299 DO
@@ -487,6 +490,10 @@ BEGIN
   (* bug 32: A's 300 empty ligature lists; "AB", 500 + 500, no
      ligature or kern; up 500 - 250, down 250 *)
   Size("empty ligature lists", "AB", TRUE, 1000, 250, 250);
+  (* bug 86: B's 300th ligature, past the C's 507 entries: "Bc" is a,
+     500 wide; without ligatures, 500 + 500 less KPX B c's 29 *)
+  Size("the 300th ligature", "Bc", TRUE, 500, 250, 250);
+  Size("no ligatures", "Bc", FALSE, 971, 250, 250);
   (* bug 33: Bogus is in Test.LCM, not in Test *)
   f.GetMetrics(0C8X, mt);
   Report((mt.up = 0) & (mt.down = 0) & (mt.left = 0) & (mt.right = 0)
