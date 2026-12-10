@@ -63,6 +63,37 @@ The document then reads the database and uses the family:
 
 A family may mix font files and AFM files, face by face.
 
+`@Metrics` may also give a font file's absolute path, in quotes, as
+in `@Metrics { "/usr/share/fonts/urw-base35/URWBookman-Light.otf" }`;
+then no `-F` is needed. Unquoted, a name beginning with `/` is fatal
+error "illegal font metrics file name (quotes needed?)".
+
+## Making the databases
+
+`tools/mkfontdefs` writes a database for each family of the fonts it
+is given, `<Family>.ld`, into the directory `-o` names:
+
+    tools/mkfontdefs -o ~/fontdefs ~/.fonts /usr/share/fonts/lm
+    tools/mkfontdefs -o ~/fontdefs        # every font fc-list knows
+
+Each family's name is its typographic family with everything but
+letters and digits taken out (`Noto Serif` is `NotoSerif`), and each
+face's its subfamily (`SemiBoldItalic`). Regular, Italic, Bold and
+Bold Italic are named `Base`, `Slope`, `Bold` and `BoldSlope`, and
+also `Roman`, `Italic` and `BoldItalic`, the faces lout's packages
+ask for; a family without those names gets them from its faces'
+weights and slopes (URW Bookman's `Light` is its `Base`). A face
+beginning with a digit has the digits moved to its end (Latin
+Modern's `10 Regular` is `Regular10`), since in a font change a
+word beginning with a digit is a size. `@Family` and `@Face` are
+quoted, since a family or face holding a digit (`C059`, Latin
+Modern's) is error 37.12 or 37.13 unquoted, in lout as in polout.
+`@Metrics` is the file's
+absolute path, so no `-F` is needed, and `@Mapping` is
+`LtLatin1.LCM`, or the file `-m` names. Font collections (`.ttc`,
+`.otc`) are left out, and a variable font gives its default instance.
+The tool's first comment says the rest.
+
 ## What is read from the font
 
 The metrics are those an AFM file of the font would give: each

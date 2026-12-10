@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+# mkfontdefs [-o DIR] [-m LCM] [FILE-OR-DIR ...]: write a polout font
+# database (@FontDef file, docs/user/fonts.md) for each family of the
+# OpenType and TrueType fonts given, DIR/<Family>.ld (default DIR the
+# current directory), and say on standard output what it wrote and
+# what it left out. With no FILE-OR-DIR, every font fontconfig knows
+# (fc-list) is read. Directories are searched for .otf and .ttf files.
+#
+# A family is the font's typographic family (name 16), else its family
+# (name 1), with everything but ASCII letters and digits taken out, as
+# a Lout family name must be one word. Each face is named the same way
+# from its typographic subfamily (name 17), else its subfamily (name
+# 2): SemiBoldItalic, Light, with digits it begins with moved to its
+# end, as a face beginning with a digit would be read as a size (Latin
+# Modern's 10 Regular is Regular10). The four faces @I, @B and @BI ask for are
+# named as Lout's own families name them, and their usual other names
+# are given too:
+#
+#   Regular (or Normal, Book, Roman)   Base, and Roman
+#   Italic (or Oblique)                Slope, and Italic
+#   Bold                               Bold
+#   Bold Italic (or Bold Oblique)      BoldSlope, and BoldItalic
+#
+# @Family and @Face are quoted: lout, and polout as it, take an
+# unquoted family or face holding a digit (C059, Italic10) as not
+# matching its @Tag (fatal error 37.12 or 37.13).
+#
+# @Name is the font's PostScript name (name 6), and @Metrics its file,
+# by its absolute path, quoted, so that no -F is needed. Where two
+# files give a family the same face, the first given is kept (with no
+# arguments, files under ~/.fonts and ~/.local/share/fonts first), and
+# the other is listed in the database's comment.
+#
+# Left out, with a note: font collections (.ttc, .otc), which polout
+# cannot read (37.71), and files that are not fonts. A variable font
+# gives its default instance only, which its subfamily names.
+#
+# A family that has none of the names above for one of those four
+# faces (Latin Modern's Regular10, Bookman's Light and Demi) is given
+# it from the faces' OS/2 weight and italic flag: Base the upright face
+# of weight nearest 400, Bold the upright face of weight nearest 700
+# from 600 up, and Slope and BoldSlope the same of the italic faces;
+# a tie goes to the face whose name holds 10 (a design size), then to
+# the first by name.
+#
+# Only Python's standard library is used: the tables read are name and
+# OS/2, and fvar's presence is noted.
+
+import os, struct, subprocess, sys
+
+def read_tables(data):
+    tag = data[:4]
+    if tag in (b'ttcf',):
+        raise ValueError('a font collection')
+    if tag not in (b'\x00\x01\x00\x00', b'OTTO', b'true'):
+        raise ValueError('not an OpenType or TrueType font')
+    n = struct.unpack('>H', data[4:6])[0]
+    tables = {}
+    for i in range(n):
+        t, _, off, ln = struct.unpack('>4sIII', data[12 + 16*i:28 + 16*i])
+        tables[t.decode('latin-1')] = (off, ln)
+    return tables
+
+def names(data, tables):
+    # name id -> string, Windows Unicode English first, then Mac Roman.
+    if 'name' not in tables:
+        return {}
+    off, _ = tables['name']
+    _, count, sto = struct.unpack('>HHH', data[off:off+6])
+    best = {}
+    for i in range(count):
+        p, e, l, nid, ln, o = struct.unpack('>HHHHHH', data[off+6+12*i:off+18+12*i])
+        raw = data[off+sto+o:off+sto+o+ln]
+        if p == 3 and e in (0, 1, 10):
+            rank = 0 if l == 0x409 else 1
+            s = raw.decode('utf-16-be', 'replace')
+        elif p == 1 and e == 0:
+            rank = 2 if l == 0 else 3
+            s = raw.decode('mac-roman', 'replace')
+        elif p == 0:
+            rank = 4
+            s = raw.decode('utf-16-be', 'replace')
+        else:
+            continue
+        if nid not in best or rank < best[nid][0]:
+            best[nid] = (rank, s)
+    return {k: v[1].strip() for k, v in best.items()}
+
+def word(s):
+    return ''.join(c for c in s if c.isascii() and c.isalnum())
+
+FACES = {
+    'regular': ('Base', 'Roman'), 'normal': ('Base', 'Roman'),
+    'book': ('Base', 'Roman'), 'roman': ('Base', 'Roman'),
+    'italic': ('Slope', 'Italic'), 'oblique': ('Slope', 'Italic'),
+    'bold': ('Bold',),
+    'bolditalic': ('BoldSlope', 'BoldItalic'),
+    'boldoblique': ('BoldSlope', 'BoldItalic'),
+}
+# Which of a family's several candidates for Base or Slope wins.
+PREFER = ['regular', 'italic', 'bold', 'bolditalic', 'normal', 'book',
+          'roman', 'oblique', 'boldoblique']
+
+def lout_string(path):
+    return '"' + path.replace('\\', '\\\\').replace('"', '\\"') + '"'
+
+def fc_files():
+    out = subprocess.run(['fc-list', '--format', '%{file}\n'],
+                         capture_output=True, text=True, check=True).stdout
+    home = os.path.expanduser('~')
+    user = (os.path.join(home, '.fonts'), os.path.join(home, '.local/share/fonts'))
+    files = sorted(set(l for l in out.splitlines() if l))
+    return [f for f in files if f.startswith(user)] + \
+           [f for f in files if not f.startswith(user)]
+
+def gather(args):
+    files = []
+    for a in args:
+        if os.path.isdir(a):
+            for root, dirs, fs in os.walk(a):
+                dirs.sort()
+                files += [os.path.join(root, f) for f in sorted(fs)]
+        else:
+            files.append(a)
+    return files
+
+def main():
+    argv = sys.argv[1:]
+    outdir, lcm = '.', 'LtLatin1.LCM'
+    while argv and argv[0].startswith('-'):
+        if argv[0] == '-o' and len(argv) > 1:
+            outdir = argv[1]; argv = argv[2:]
+        elif argv[0] == '-m' and len(argv) > 1:
+            lcm = argv[1]; argv = argv[2:]
+        else:
+            sys.exit('usage: mkfontdefs [-o DIR] [-m LCM] [FILE-OR-DIR ...]')
+    files = gather(argv) if argv else fc_files()
+    families = {}   # word -> {'title': name, 'faces': {face: rec}, 'dups': []}
+    skipped = []
+    seen = set()
+    for f in files:
+        ext = os.path.splitext(f)[1].lower()
+        if ext in ('.ttc', '.otc'):
+            skipped.append((f, 'a font collection, which polout cannot read'))
+            continue
+        if ext not in ('.otf', '.ttf'):
+            continue
+        f = os.path.abspath(f)
+        if f in seen:
+            continue
+        seen.add(f)
+        try:
+            with open(f, 'rb') as fh:
+                data = fh.read()
+            tables = read_tables(data)
+            nm = names(data, tables)
+        except (OSError, ValueError, struct.error) as e:
+            skipped.append((f, str(e) or 'unreadable'))
+            continue
+        fam = nm.get(16) or nm.get(1)
+        sub = nm.get(17) or nm.get(2) or 'Regular'
+        ps = nm.get(6)
+        if not fam or not word(fam) or not ps:
+            skipped.append((f, 'no family or PostScript name'))
+            continue
+        fw = word(fam)
+        weight, italic = 400, False
+        if 'OS/2' in tables:
+            o = tables['OS/2'][0]
+            weight = struct.unpack('>H', data[o+4:o+6])[0]
+            italic = bool(struct.unpack('>H', data[o+62:o+64])[0] & 1)
+        rec = {'weight': weight, 'italic': italic, 'file': f, 'ps': ps.replace(' ', ''),
+               'sub': sub, 'variable': 'fvar' in tables}
+        fd = families.setdefault(fw, {'title': fam, 'faces': {}, 'dups': []})
+        key = word(sub) or 'Regular'
+        # A word that begins with a digit is a size in a font change.
+        d = len(key) - len(key.lstrip('0123456789'))
+        if d:
+            key = (key[d:] or 'Regular') + key[:d]
+        if key in fd['faces']:
+            fd['dups'].append((key, f, fd['faces'][key]['file']))
+        else:
+            fd['faces'][key] = rec
+    os.makedirs(outdir, exist_ok=True)
+    total = 0
+    for fw in sorted(families):
+        fd = families[fw]
+        lout = {}   # Lout face -> (rank, rec)
+        for key, rec in fd['faces'].items():
+            k = key.lower()
+            if k in FACES:
+                for lf in FACES[k]:
+                    r = PREFER.index(k)
+                    if lf not in lout or r < lout[lf][0]:
+                        lout[lf] = (r, rec)
+        guessed = []
+        for lf, ital, lo, target in (('Base', False, 0, 400), ('Slope', True, 0, 400),
+                                     ('Bold', False, 600, 700), ('BoldSlope', True, 600, 700)):
+            if lf in lout:
+                continue
+            cands = sorted((abs(r['weight'] - target), '10' not in k, k)
+                           for k, r in fd['faces'].items()
+                           if r['italic'] == ital and r['weight'] >= lo
+                           and (lo or r['weight'] < 600))
+            if cands:
+                k = cands[0][2]
+                lout[lf] = (50, fd['faces'][k])
+                guessed.append((lf, k))
+                alias = {'Base': 'Roman', 'Slope': 'Italic', 'BoldSlope': 'BoldItalic'}.get(lf)
+                if alias and alias not in lout:
+                    lout[alias] = (50, fd['faces'][k])
+        for key, rec in fd['faces'].items():
+            if key not in lout:
+                lout[key] = (99, rec)
+        path = os.path.join(outdir, fw + '.ld')
+        with open(path, 'w') as out:
+            out.write('# %s: written by polout\'s tools/mkfontdefs.\n' % fd['title'])
+            if any(r['variable'] for r in fd['faces'].values()):
+                out.write('# A variable font gives its default instance only.\n')
+            for lf, k in guessed:
+                out.write('# %s is %s, by its weight and slope.\n' % (lf, k))
+            for key, f, kept in fd['dups']:
+                out.write('# Face %s of %s is also in %s.\n' % (key, kept, f))
+            order = ['Base', 'Slope', 'Bold', 'BoldSlope', 'Roman', 'Italic', 'BoldItalic']
+            for lf in order + sorted(k for k in lout if k not in order):
+                if lf not in lout:
+                    continue
+                rec = lout[lf][1]
+                out.write('\n{ @FontDef\n'
+                          '    @Tag { %s-%s }\n'
+                          '    @Family { "%s" }\n'
+                          '    @Face { "%s" }\n'
+                          '    @Name { %s }\n'
+                          '    @Metrics { %s }\n'
+                          '    @Mapping { %s }\n'
+                          '}\n' % (fw, lf, fw, lf, rec['ps'],
+                                   lout_string(rec['file']), lcm))
+        missing = [lf for lf in ('Base', 'Slope', 'Bold', 'BoldSlope') if lf not in lout]
+        total += 1
+        print('%s.ld: %d faces%s' % (fw, len(lout),
+              ('; no ' + ', '.join(missing)) if missing else ''))
+    for f, why in skipped:
+        print('skipped %s: %s' % (f, why))
+    print('%d families, %d files skipped' % (total, len(skipped)))
+
+main()
