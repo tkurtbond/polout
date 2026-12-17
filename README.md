@@ -85,8 +85,8 @@ it. polout keeps the files those runs write in lout's formats.
 ## Building
 
 It needs `poc` (0.17.0), GNU make, zlib, and the poc libraries
-pounix, Ropes, pounicode, podatetime and polibz installed for `-OC` in
-`~/.local/lib/poc` (`POCLIBDIR`). Then:
+pounix, Ropes, pounicode, podatetime, polibz and pofonts installed for
+`-OC` in `~/.local/lib/poc` (`POCLIBDIR`). Then:
 
     make                  # build/bin/polout, build/bin/poprg2lout
     make test             # unit and case tests; needs no lout
