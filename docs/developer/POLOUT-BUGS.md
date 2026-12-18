@@ -161,3 +161,22 @@ it. Numbers are never reused.
   which pdffonts reads without the message; `pdf-textures` and
   `pdf-textures-bad` were made again, differing only by the new
   object and the renumbering.
+
+## 7. `glyphshow` is not an operator in PDF [fixed 2026-12-17]
+
+- **Found:** 2026-12-17, after decision 51: a `@Graphic` showing a
+  CID-keyed font's glyphs by name, as `CidType3`'s `BuildGlyph` does,
+  could not be drawn in PDF.
+- **What:** the PostScript interpreter that draws `@Graphic` in PDF
+  (Phase 14.2) had no `glyphshow`, for any font, so a graphic that
+  used it was not drawn in full, with warning 50.10.
+- **Fix:** `LoutPS.OpGlyphShow` takes a name or a string and asks the
+  device; `LoutPDFDevice.GlyphShow` shows the glyph by the code the
+  font's mapping gives it, as `show` does (`LoutFonts.GlyphCode`), else,
+  in an OpenType or TrueType font, by its glyph id, kept in the subset
+  and given its name in `ToUnicode` (`LoutPDFWriter.GlyphText`). A
+  glyph the font does not have is warning 50.10 and no advance, where
+  PostScript shows `.notdef`.
+- **Cases:** `pdf-glyphshow` (Times, by code, and a missing glyph) and
+  `otf-pdf-glyphshow` (by code and by glyph id, in a name-keyed and a
+  CID-keyed CFF font), made with polout (`differs`).

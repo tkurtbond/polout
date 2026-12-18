@@ -2743,6 +2743,21 @@ BEGIN
   y := L.Child(L.NextDown(L.NextDown(L.Down(face)))); firstSize := y(N.Word)
 END FaceNames;
 
+(* The first size loaded of a font whose PostScript name is psName,
+   fonts[fnum], and its face; FALSE if none is *)
+PROCEDURE FirstLoaded(psName: ARRAY OF CHAR; VAR fnum: INTEGER; VAR face: Node): BOOLEAN;
+  VAR name, firstSize: N.Word;
+BEGIN
+  fnum := 1;
+  LOOP
+    IF fnum > count THEN RETURN FALSE END;
+    face := L.Parent(L.Up(fonts[fnum].table));
+    FaceNames(face, name, firstSize);
+    IF LS.Equal(name.text^, psName) THEN RETURN TRUE END;
+    INC(fnum)
+  END
+END FirstLoaded;
+
 (* InkBox(psName, s, size, llx, lly, urx, ury, adv): the box of the ink
    of s shown from the origin in the font whose PostScript name is
    psName, at size, from the metrics of the first of its sizes loaded,
@@ -2751,17 +2766,10 @@ END FaceNames;
    charpath and pathbbox *)
 PROCEDURE InkBox*(psName, s: ARRAY OF CHAR; size: INTEGER;
     VAR llx, lly, urx, ury, adv: INTEGER): BOOLEAN;
-  VAR fnum, i, x, xh2, from: INTEGER; face: Node; name, firstSize: N.Word;
+  VAR fnum, i, x, xh2, from: INTEGER; face: Node;
     f: Font; m: Metrics; first: BOOLEAN;
 BEGIN
-  fnum := 1;
-  LOOP
-    IF fnum > count THEN RETURN FALSE END;
-    face := L.Parent(L.Up(fonts[fnum].table));
-    FaceNames(face, name, firstSize);
-    IF LS.Equal(name.text^, psName) THEN EXIT END;
-    INC(fnum)
-  END;
+  IF ~FirstLoaded(psName, fnum, face) THEN RETURN FALSE END;
   f := fonts[fnum]; from := f.table.fontSize; xh2 := f.table.fontXheight2;
   x := 0; first := TRUE; llx := 0; lly := 0; urx := 0; ury := 0;
   i := 0;
@@ -2784,6 +2792,19 @@ BEGIN
   adv := Scale(x, size, from);
   RETURN TRUE
 END InkBox;
+
+(* GlyphCode(psName, glyph): the code that the mapping of the font
+   whose PostScript name is psName (its first size loaded, as InkBox
+   takes) gives the glyph named glyph, if the font has it; 0X if none.
+   For glyphshow in PDF (LoutPDFDevice), which shows a glyph by its
+   name where PDF shows codes *)
+PROCEDURE GlyphCode*(psName, glyph: ARRAY OF CHAR): CHAR;
+  VAR fnum: INTEGER; face: Node; ch: CHAR;
+BEGIN
+  IF ~FirstLoaded(psName, fnum, face) THEN RETURN 0X END;
+  ch := Maps.CharEncoding(glyph, face(N.Word).fontMapping);
+  IF (ch # 0X) & fonts[fnum].Known(ch) THEN RETURN ch ELSE RETURN 0X END
+END GlyphCode;
 
 (* FontPrintAll(fp): the PostScript defining each font *)
 PROCEDURE PrintAll*(fp: LoutIO.File);

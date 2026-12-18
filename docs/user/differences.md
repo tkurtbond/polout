@@ -565,6 +565,11 @@ difference not listed here is a bug (PLAN.md, decision 2).
   - **`@Outline`** outlines its words in PDF, as in PostScript
     (stroked in the colour, filled white); lout's PDF ignores it and
     shows them plainly. Test: `pdf-outline`.
+  - **`glyphshow`** shows a glyph by name, by the code its font's
+    mapping gives it, else, in an OpenType or TrueType font, by its
+    glyph id. A glyph the font does not have is left out with 50.10,
+    where PostScript shows `.notdef`. Tests: `pdf-glyphshow`,
+    `otf-pdf-glyphshow` (polout bug 7, 2026-12-17).
 
   Tests: the `pdf-graphic-` cases (bsf, diag, graph, fig, pie, tab,
   eq, user, loop), `pdf-eps-interp`, `pdf-eps-gs` and `pdf-eps-bad`

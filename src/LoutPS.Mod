@@ -267,6 +267,14 @@ END Paint;
 PROCEDURE (d: Device) Show*(g: GState; s: ARRAY OF CHAR; x, y: REAL);
 END Show;
 
+(* GlyphShow(g, name, x, y, w): the glyph named name shown in g's
+   font, at (x, y) in device space, and its advance, in glyph space,
+   in w; FALSE, with nothing shown, if the device cannot show it *)
+PROCEDURE (d: Device) GlyphShow*(g: GState; name: ARRAY OF CHAR; x, y: REAL;
+    VAR w: REAL): BOOLEAN;
+BEGIN w := 0; RETURN FALSE
+END GlyphShow;
+
 (* MakePattern(p, m): the device's form of pattern dictionary p, whose
    pattern space goes to device space by m, or NIL *)
 PROCEDURE (d: Device) MakePattern*(p: Dict; VAR m: Matrix): Ref;
@@ -3408,6 +3416,27 @@ BEGIN
   END
 END OpShow;
 
+(* name glyphshow: the glyph of that name shown, as show shows a
+   character. A name the device cannot show advances nothing, where
+   PostScript shows .notdef; the device says so. There are no CIDFonts
+   here, whose glyphs glyphshow takes by an integer *)
+PROCEDURE OpGlyphShow;
+  VAR n: Object; b: LS.Buffer; f: Font; fm: Matrix; w, wx, wy, dx, dy: REAL;
+BEGIN
+  IF ~Args(1) OR ~CurrentFont(f, fm) THEN RETURN END;
+  IF (ostack[osp - 1].type # nametype) & (ostack[osp - 1].type # stringtype) THEN
+    Error("typecheck"); RETURN
+  END;
+  IF ~NeedPoint() THEN RETURN END;
+  IF PopAny(n) THEN
+    TextOf(n, b);
+    IF dev.GlyphShow(gs, b.s^, gs.cpx, gs.cpy, w) THEN
+      ApplyD(fm, w, 0, wx, wy); ApplyD(gs.ctm, wx, wy, dx, dy);
+      gs.cpx := LoutLibc.Float(gs.cpx + dx); gs.cpy := LoutLibc.Float(gs.cpy + dy)
+    END
+  END
+END OpGlyphShow;
+
 (* string bool charpath: the string, as text, added to the path *)
 PROCEDURE OpCharPath;
   VAR s: Object; outline: BOOLEAN; b: LS.Buffer; f: Font; fm: Matrix; t: Text;
@@ -3578,7 +3607,7 @@ BEGIN
   Register("makefont", OpMakeFont); Register("setfont", OpSetFont);
   Register("currentfont", OpCurrentFont); Register("definefont", OpDefineFont);
   Register("stringwidth", OpStringWidth); Register("show", OpShow);
-  Register("charpath", OpCharPath)
+  Register("charpath", OpCharPath); Register("glyphshow", OpGlyphShow)
 END Operators;
 
 (* the errors errordict has a procedure for: stop, each *)

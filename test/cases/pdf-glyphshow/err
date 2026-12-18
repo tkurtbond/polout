@@ -1,0 +1,2 @@
+polout file "in.lout":
+    4,58: @Graphic not drawn in full, as PDF cannot (a glyph the font does not have: nosuchglyph)

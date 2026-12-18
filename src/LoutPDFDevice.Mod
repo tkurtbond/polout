@@ -588,21 +588,55 @@ BEGIN
   END
 END Paint;
 
-PROCEDURE (d: Device) Show*(g: PS.GState; s: ARRAY OF CHAR; x, y: REAL);
-  VAR f: PS.Font; fm, t, m, ctm, inv: PS.Matrix; b, res: LS.Buffer; i: INTEGER;
-    font: PS.Object;
+(* Text(g, f, fm, str, x, y): str, a PDF string in font f, whose
+   FontMatrix is fm, shown with g's state at (x, y) in device space *)
+PROCEDURE (d: Device) Text(g: PS.GState; f: PS.Font; VAR fm: PS.Matrix;
+    VAR str: ARRAY OF CHAR; x, y: REAL);
+  VAR t, m, ctm, inv: PS.Matrix; b, res: LS.Buffer; i: INTEGER;
 BEGIN
   d.Inv(inv);
-  font := g.font; ctm := g.ctm;
-  IF ~PS.FontOf(font, f, fm) OR ~d.Colour(g) OR ~d.FontRes(f, res) THEN RETURN END;
+  ctm := g.ctm;
+  IF ~d.Colour(g) OR ~d.FontRes(f, res) THEN RETURN END;
   PS.Concat(fm, ctm, t); t[4] := 0; t[5] := 0;
   FOR i := 0 TO 3 DO t[i] := PS.FMul(t[i], 1000) END;
   PS.Concat(t, inv, m);
   PS.Apply(inv, x, y, m[4], m[5]);
   LS.Clear(b); LS.Append(b, "BT "); LS.Append(b, res.s^); LS.Append(b, " 1 Tf ");
-  Mat(b, m); LS.Append(b, "Tm "); Str(b, s, f); LS.Append(b, " Tj ET"); LS.Char(b, 0AX);
+  Mat(b, m); LS.Append(b, "Tm "); LS.Append(b, str); LS.Append(b, " Tj ET"); LS.Char(b, 0AX);
   d.Flush; d.Out(b.s^)
+END Text;
+
+PROCEDURE (d: Device) Show*(g: PS.GState; s: ARRAY OF CHAR; x, y: REAL);
+  VAR f: PS.Font; fm: PS.Matrix; b: LS.Buffer; font: PS.Object;
+BEGIN
+  font := g.font;
+  IF ~PS.FontOf(font, f, fm) THEN RETURN END;
+  LS.Clear(b); Str(b, s, f); d.Text(g, f, fm, b.s^, x, y)
 END Show;
+
+(* GlyphShow(g, name, ...): the code the font's mapping gives the
+   glyph, shown as show shows it; else, in an OpenType or TrueType
+   font, the glyph by its id (LoutPDFWriter.GlyphText); else nothing,
+   noted, where PostScript would show .notdef *)
+PROCEDURE (d: Device) GlyphShow*(g: PS.GState; name: ARRAY OF CHAR; x, y: REAL;
+    VAR w: REAL): BOOLEAN;
+  VAR f: PS.Font; fm: PS.Matrix; b: LS.Buffer; font: PS.Object;
+    s: ARRAY 2 OF CHAR;
+BEGIN
+  w := 0;
+  font := g.font;
+  IF ~PS.FontOf(font, f, fm) THEN RETURN FALSE END;
+  LS.Clear(b);
+  s[0] := Fonts.GlyphCode(f.name^, name); s[1] := 0X;
+  IF s[0] # 0X THEN
+    Str(b, s, f);
+    IF ~d.Width(f, s, w) THEN w := 0 END
+  ELSIF ~W.GlyphText(f.name^, name, b, w) THEN
+    Note("a glyph the font does not have: ", name); RETURN FALSE
+  END;
+  d.Text(g, f, fm, b.s^, x, y);
+  RETURN TRUE
+END GlyphShow;
 
 (* ---------------------------------------------------------------- *)
 (* Fonts: Lout's metrics, by PostScript name *)

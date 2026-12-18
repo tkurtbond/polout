@@ -1,0 +1,5 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP { Times Base } @Font 24p @Font { 6c @Wide 1c @High { "0 0 moveto /W glyphshow /eacute glyphshow (fi) glyphshow (x) show" } @Graphic {} }
+@PP { Times Base } @Font 24p @Font { 6c @Wide 1c @High { "0 0 moveto /W glyphshow /nosuchglyph glyphshow (x) show" } @Graphic {} }
+@End @Text

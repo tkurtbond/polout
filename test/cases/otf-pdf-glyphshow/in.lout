@@ -1,0 +1,6 @@
+@Database @FontDef { otfonts }
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP { PTCid Base } @Font 24p @Font { 6c @Wide 1c @High { "0 0 moveto /W glyphshow /a glyphshow /v glyphshow /e glyphshow /fi glyphshow /eacute glyphshow" } @Graphic {} }
+@PP { PTSerif Base } @Font 24p @Font { 6c @Wide 1c @High { "0 0 moveto /W glyphshow /fi glyphshow /fl glyphshow (x) show" } @Graphic {} }
+@End @Text

@@ -833,6 +833,28 @@ BEGIN
   RETURN TRUE
 END Text;
 
+(* GlyphText(psName, glyph, b, w): if the font named psName is an open
+   font that has a glyph named glyph, other than .notdef, that glyph's
+   id as a string appended to b, parentheses and all, its advance in
+   thousandths of an em in w, and TRUE; else FALSE. For glyphshow in
+   PDF (LoutPDFDevice), of a glyph no code of the font's mapping gives:
+   the glyph is kept in the subset, with a width in /W, and in
+   ToUnicode under its own name if no code gave it one *)
+PROCEDURE GlyphText*(psName, glyph: ARRAY OF CHAR; VAR b: LS.Buffer;
+                     VAR w: REAL): BOOLEAN;
+  VAR e: FontEntry; g: LONGINT;
+BEGIN
+  e := ByName(psName);
+  IF (e = NIL) OR (e.embed = NIL) THEN RETURN FALSE END;
+  g := OT.GlyphByName(e.info.open, glyph);
+  IF (g <= 0) OR (g >= LEN(e.embed.used^)) THEN RETURN FALSE END;
+  e.embed.used[g] := TRUE;
+  IF e.embed.names[g] = NIL THEN e.embed.names[g] := LS.New(glyph) END;
+  LS.Char(b, "("); GidByte(b, g DIV 256); GidByte(b, g MOD 256); LS.Char(b, ")");
+  w := OT.Thousandths(e.info.open, OT.Advance(e.info.open, g), 0);
+  RETURN TRUE
+END GlyphText;
+
 (* Text *)
 
 PROCEDURE OpenString;

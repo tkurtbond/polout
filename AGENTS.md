@@ -264,6 +264,14 @@ was warning 49.24 (cases `otf-cid`, `otf-pdf-cid`,
 `otf-postscript-name`, with fonts from `tools/mkcidfont`); 255 cases,
 passing `make test` and `make valgrind` on atla, and `gmake test` on
 alerik, artos, yishana, jherek and cymoril (249 cases, 6 skipped).
+Polout bug 7 (2026-12-17): the PostScript interpreter that draws
+`@Graphic` in PDF has `glyphshow`, showing a glyph by its code in the
+font's mapping, else, in an OpenType or TrueType font, by its glyph id
+(cases `pdf-glyphshow`, `otf-pdf-glyphshow`); pofonts has a test of
+`OpenTypePS` (`OpenTypePSTest`, its Phase 3); 257 cases, passing
+`make test` and `make valgrind` on atla, and `gmake test` (with
+pofonts' own) on alerik, artos, yishana, jherek and cymoril (251
+cases, 6 skipped).
 Decisions 1–46 and 51 are answered; 47 (bidirectional text, Phase 14.8),
 48 (Hebrew and Arabic, Phase 14.9), 49 (Chinese, Japanese and Korean,
 Phase 14.10) and 50 (vertical text, Phase 14.11) are open
