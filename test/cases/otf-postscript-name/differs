@@ -1,0 +1,1 @@
+A TrueType font whose first PostScript name has spaces and whose Windows one has parentheses, so that only the Macintosh one is allowed (decision 51), which lout cannot read (PLAN.md, 14.3.4)

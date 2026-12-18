@@ -684,6 +684,40 @@ record the answer here with its date.
     displays first, whole documents later, one package at a time.
     (4) Whether ruby (furigana) is in it. Recommended: not; a phase
     of its own if wanted.
+51. **What pofonts' Phase 2 brings to polout** (decided 2026-12-17,
+    the user's choices #1a #2b). pofonts, for poroff's dpdf, added
+    `OpenType.PostScriptName`, `OpenTypeCff.FontName` and
+    `OpenTypeCff.Cid` (pofonts' PLAN.md, Phase 2). (1) polout's own
+    `ReadPSName`, which took Windows's name ID 6, keeping only its
+    ASCII, else Macintosh's, gives way to `PostScriptName`: the first
+    record in the table's order of platform 1 encoding 0, or platform
+    0 or 3, of 1 to 63 printable ASCII characters with none of
+    `[](){}<>/%`. polout uses the name only for warning 37.31 and to
+    hash a subset's tag; no case changed (252 of 252, 2026-12-17).
+    The other choice was to keep polout's rule. Test:
+    `otf-postscript-name`, with `test/fonts/PoloutTestNames.ttf`,
+    whose platform 0 name has spaces and whose Windows name has
+    parentheses, so 37.31 names the Macintosh one. (2) A CID-keyed CFF
+    font, which was not embedded in PostScript (warning 49.24), is
+    embedded now, apart from Phase 14.10's CID fonts: its subset as
+    a CIDFont (`FontSetInit`'s `StartData`), under a FontType 3 font
+    of the `@Name` whose `BuildGlyph` shows a glyph's CID by its name
+    (`OpenTypePS.CidType3`, pofonts' Phase 3). Being keyed by name,
+    the font takes Lout's re-encoding, `@Outline`'s `charpath` and
+    `glyphshow` by name as the other fonts do; it needs LanguageLevel
+    3. 49.24 is left for a subset that cannot be made. The other
+    choices were to leave it to 14.10, or to keep the warning. Tests:
+    `otf-cid` and `otf-pdf-cid`, with
+    `test/fonts/PoloutTestSerifCid.otf` (`tools/mkcidfont`: the
+    serif made CID-keyed, `Adobe-Identity-0`, CID 2g+3, its glyphs
+    in two FDs by FDSelect format 3), made by polout and checked by
+    hand: the PostScript renders in gs as the PDF does (at 300 dpi,
+    371 pixels on glyph edges differ, of 8.7 million), text, the
+    ligatures and `@Outline`; `ps2pdf` takes it; the PDF passes
+    `qpdf --check`, and `pdftotext` gives its text. 255 cases, passing
+    `make test` and `make valgrind` on atla (poc 0.21.0), and `gmake
+    test` on alerik, artos, yishana, jherek and cymoril (249 cases, 6
+    skipped) with this pofonts installed, 2026-12-17.
 
 ## Design
 
@@ -3940,7 +3974,10 @@ given a font file's bytes and do no input or output of their own.
    when no temporary file can be made; the font is then needed, as
    an AFM font. No case shows either: fontforge 20251009 spun
    without end converting the test serif to CID-keyed, and the
-   others cannot be caused from a test.
+   others cannot be caused from a test. Since decision 51
+   (2026-12-17) a CID-keyed font is embedded (`otf-cid`, its font
+   made by `tools/mkcidfont`), and 49.24 is only for a subset that
+   cannot be made.
 
    Found here: a glyph whose charstring cannot be run (37.72) was
    made a bare `endchar` in the CFF subset, so in PostScript it
@@ -4741,7 +4778,9 @@ line breaks. Decision 49's questions are to be answered first.
    and in PostScript a CIDFont (CIDFontType 0 or 2) with an
    `Identity-H` CMap, so a document's thousands of characters need
    one font per face, its subset keeping glyph ids as now. Words are
-   drawn in 2-byte codes, their glyph ids.
+   drawn in 2-byte codes, their glyph ids. (A CID-keyed CFF font is
+   already embedded in PostScript as a CIDFont since decision 51, but
+   under a FontType 3 font of 1-byte codes, shown by name.)
 6. **Punctuation width**: the font's `halt` and `chws` features (or
    `palt`), where it has them, so that a run of CJK punctuation is
    not two full ems of space, as decision 49 may choose.

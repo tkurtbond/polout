@@ -255,7 +255,16 @@ unaccented form's metrics only if the font has that form, else it is
 a space with warning 37.60 (case `afm-unaccented-missing`); 252
 cases, passing `make test` and `make valgrind` on atla, and `gmake
 test` on the six BSD hosts (246 cases, 6 skipped).
-Decisions 1–46 are answered; 47 (bidirectional text, Phase 14.8),
+Decision 51 (2026-12-17, the user's choices, after pofonts' Phase 2):
+a font file's PostScript name is pofonts' `OpenType.PostScriptName`,
+the first the specification allows, in place of polout's own; a
+CID-keyed CFF font is embedded in PostScript, as a CIDFont under a
+FontType 3 font (`OpenTypePS.CidType3`, pofonts' Phase 3), where it
+was warning 49.24 (cases `otf-cid`, `otf-pdf-cid`,
+`otf-postscript-name`, with fonts from `tools/mkcidfont`); 255 cases,
+passing `make test` and `make valgrind` on atla, and `gmake test` on
+alerik, artos, yishana, jherek and cymoril (249 cases, 6 skipped).
+Decisions 1–46 and 51 are answered; 47 (bidirectional text, Phase 14.8),
 48 (Hebrew and Arabic, Phase 14.9), 49 (Chinese, Japanese and Korean,
 Phase 14.10) and 50 (vertical text, Phase 14.11) are open
 (2026-12-09).

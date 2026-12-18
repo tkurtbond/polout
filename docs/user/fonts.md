@@ -41,7 +41,9 @@ own, which the document names with `@Database @FontDef`:
 - `@Name` is the name the output gives the font. The font is
   embedded under it, so it need not be the font's own PostScript
   name, but if the two differ polout warns (37.31), as it does when
-  an AFM file's `FontName` differs.
+  an AFM file's `FontName` differs. The font's PostScript name is the
+  first in its `name` table that the OpenType specification allows:
+  1 to 63 printable ASCII characters, none of `[](){}<>/%`.
 - `@Mapping` is the character map (LCM file), which says which glyph
   name each of the 256 input codes shows. `LtLatin1.LCM` gives
   Latin-1. A code shows the glyph of that name, found by the font's
@@ -131,7 +133,9 @@ such as a font collection (`.ttc`), is fatal error 37.71.
   as a FontType 2 font. Its subset keeps every glyph its mappings
   name, so that PostScript in `@Graphic` may show any of them. A CFF
   font makes the document LanguageLevel 3. A CID-keyed CFF font, whose
-  glyphs have no names, is not embedded (warning 49.24), and must be
+  glyphs have no names, is embedded as a CIDFont, under a FontType 3
+  font of its `@Name` that shows each glyph by name. A font whose
+  subset cannot be made is not embedded (warning 49.24), and must be
   supplied to the printer as an AFM font's is.
 - **Plain text**: only the metrics are used.
 

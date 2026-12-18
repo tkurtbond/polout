@@ -25,8 +25,9 @@ MODULE LoutOpenType;
    - a glyph's box is its outline's: the curves' own, extrema
      included, for TrueType as for CFF (OpenTypeCff, which runs the
      charstrings), not glyf's headers' box of the points;
-   - the PostScript name is name's nameID 6, Windows's (of which only
-     ASCII is kept) else Macintosh's.
+   - the PostScript name is the first nameID 6 the specification
+     allows (OpenType.PostScriptName; decision 51), which once was
+     Windows's, of which only ASCII was kept, else Macintosh's.
 
    Values are in the font's units (unitsPerEm to the em); Thousandths
    turns them into an AFM file's.
@@ -56,7 +57,7 @@ TYPE
   Font* = POINTER TO FontDesc;
   FontDesc* = RECORD (OT.FontDesc)
     hasOS2-: BOOLEAN;               (* OS/2's fields are given *)
-    psName-: ARRAY 128 OF CHAR;     (* nameID 6, or "" *)
+    psName-: ARRAY 128 OF CHAR;     (* nameID 6, as PostScriptName finds it, or "" *)
     cmap4, cmap12: LONGINT;         (* the subtables' offsets, or -1 *)
     kernTab: BOOLEAN;               (* the kern table is used *)
     kernLookups, ligaLookups: Ints; (* the lookups' offsets *)
@@ -516,42 +517,6 @@ BEGIN
   IF f.cffFont.bad THEN OT.MarkBad(f, f.cffOff) END
 END ReadCffNames;
 
-(* name's PostScript name (nameID 6): Windows's, in UTF-16, of which
-   only ASCII is kept, else Macintosh's *)
-PROCEDURE ReadPSName(f: Font);
-  VAR i, best, plat, enc, lang, id, ln, o, k, j, bo, bn: LONGINT;
-BEGIN
-  f.psName := "";
-  best := -1; bo := 0; bn := 0;
-  FOR i := 0 TO f.nameCount - 1 DO
-    OT.NameRecord(f, i, plat, enc, lang, id, o, ln);
-    IF id = 6 THEN
-      IF (plat = 3) & (best # 3) OR (plat = 1) & (best < 0) THEN
-        best := plat; bo := o; bn := ln
-      END
-    END
-  END;
-  IF best < 0 THEN RETURN END;
-  k := 0; j := 0;
-  IF best = 3 THEN
-    WHILE (j + 1 < bn) & (k < LEN(f.psName) - 1) DO
-      IF (OT.U8(f, bo + j) = 0) & (OT.U8(f, bo + j + 1) > 32)
-          & (OT.U8(f, bo + j + 1) < 127) THEN
-        f.psName[k] := CHR(OT.U8(f, bo + j + 1)); INC(k)
-      END;
-      INC(j, 2)
-    END
-  ELSE
-    WHILE (j < bn) & (k < LEN(f.psName) - 1) DO
-      IF (OT.U8(f, bo + j) > 32) & (OT.U8(f, bo + j) < 127) THEN
-        f.psName[k] := CHR(OT.U8(f, bo + j)); INC(k)
-      END;
-      INC(j)
-    END
-  END;
-  f.psName[k] := 0X
-END ReadPSName;
-
 (* cmap's Unicode subtables: format 12 (Windows UCS-4, or Unicode),
    format 4 (Windows BMP, or Unicode) *)
 PROCEDURE ReadCmap(f: Font);
@@ -619,7 +584,9 @@ BEGIN
     END
   END;
 
-  IF OT.ReadName(f, e) THEN ReadPSName(f) END;
+  (* the PostScript name the specification allows, which may not be
+     the first (decision 51) *)
+  IF OT.ReadName(f, e) & OT.PostScriptName(f, f.psName) THEN END;
   IF OT.ReadCmap(f, e) THEN ReadCmap(f) END;
 
   IF f.outlines = trueType THEN

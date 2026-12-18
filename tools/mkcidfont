@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""mkcidfont SERIF SANS DIR
+
+Writes two test fonts into DIR (PLAN.md, decision 51), made over from
+polout's own test fonts, which fontforge could not do (it spun without
+end converting the serif to CID-keyed, PLAN.md, 14.3.7):
+
+  PoloutTestSerifCid.otf  SERIF (test/fonts/PoloutTestSerif.otf) with
+      its CFF made CID-keyed, as CJK fonts are: ROS Adobe-Identity-0,
+      glyph g's CID 2g + 3, so that CIDs are not glyph ids, and two
+      font DICTs, the even glyphs in the first, the odd in the second
+      (FDSelect format 3), each with a copy of the private DICT and
+      its subroutines. The glyphs lose their names; post is format 3,
+      so polout finds them by cmap.
+  PoloutTestNames.ttf     SANS (test/fonts/PoloutTestSans.ttf) with
+      its name table's PostScript names (name ID 6) made three, in
+      the table's order: a Unicode one (platform 0) with spaces, a
+      Macintosh one that is good, PoloutTestNames, and a Windows one
+      with parentheses. The specification forbids spaces and
+      parentheses, so polout must take the Macintosh one
+      (OpenType.PostScriptName), where it once took the Windows one,
+      parentheses and all.
+
+Both are renamed, as their licences ask of a modified font, and are
+under the licences of the fonts they come from (test/fonts/README).
+
+New code for polout, under the GNU General Public License, version 3
+or later (COPYING).
+"""
+
+import struct, sys
+
+# sfnt
+
+def tables(d):
+    n = struct.unpack('>H', d[4:6])[0]
+    t = {}
+    for i in range(n):
+        tag, _, off, ln = struct.unpack('>4sIII', d[12 + 16 * i:28 + 16 * i])
+        t[tag] = d[off:off + ln]
+    return d[:4], t
+
+def checksum(b):
+    b = b + b'\0' * (-len(b) % 4)
+    return sum(struct.unpack('>%dI' % (len(b) // 4), b)) & 0xFFFFFFFF
+
+def sfnt(version, t):
+    tags = sorted(t)
+    n = len(tags)
+    es = max(k for k in range(16) if 1 << k <= n)
+    head = version + struct.pack('>4H', n, 16 << es, es, 16 * n - (16 << es))
+    if b'head' in t:   # checkSumAdjustment 0 while summing
+        t[b'head'] = t[b'head'][:8] + b'\0\0\0\0' + t[b'head'][12:]
+    off = 12 + 16 * n
+    dirs, body = b'', b''
+    for tag in tags:
+        b = t[tag]
+        dirs += struct.pack('>4sIII', tag, checksum(b), off + len(body), len(b))
+        body += b + b'\0' * (-len(b) % 4)
+    out = bytearray(head + dirs + body)
+    if b'head' in t:
+        adj = (0xB1B0AFBA - checksum(bytes(out))) & 0xFFFFFFFF
+        # head's offset, from the directory
+        for i, tag in enumerate(tags):
+            if tag == b'head':
+                h = struct.unpack('>I', out[12 + 16 * i + 8:12 + 16 * i + 12])[0]
+        out[h + 8:h + 12] = struct.pack('>I', adj)
+    return bytes(out)
+
+def name_table(records):
+    """records: (platform, encoding, language, id, bytes), in order"""
+    strings, recs = b'', b''
+    for p, e, l, i, s in records:
+        recs += struct.pack('>6H', p, e, l, i, len(s), len(strings))
+        strings += s
+    return struct.pack('>3H', 0, len(records), 6 + len(recs)) + recs + strings
+
+def read_names(b):
+    _, n, so = struct.unpack('>3H', b[:6])
+    out = []
+    for k in range(n):
+        p, e, l, i, ln, of = struct.unpack('>6H', b[6 + 12 * k:18 + 12 * k])
+        out.append((p, e, l, i, b[so + of:so + of + ln]))
+    return out
+
+def renamed(records, old, new):
+    """each record with old's two spellings made new's, in its encoding"""
+    out = []
+    for p, e, l, i, s in records:
+        enc = 'utf-16-be' if p in (0, 3) else 'latin-1'
+        t = s.decode(enc)
+        t = t.replace(old.replace(' ', ''), new.replace(' ', ''))
+        t = t.replace(old, new)
+        out.append((p, e, l, i, t.encode(enc)))
+    return out
+
+# CFF
+
+def index(c, i):
+    """an INDEX at i: its entries and where it ends"""
+    n = struct.unpack('>H', c[i:i + 2])[0]
+    if n == 0:
+        return [], i + 2
+    os_ = c[i + 2]
+    offs = [int.from_bytes(c[i + 3 + k * os_:i + 3 + (k + 1) * os_], 'big')
+            for k in range(n + 1)]
+    base = i + 2 + (n + 1) * os_
+    return [c[base + offs[k]:base + offs[k + 1]] for k in range(n)], base + offs[n]
+
+def put_index(items):
+    if not items:
+        return b'\0\0'
+    offs = [1]
+    for it in items:
+        offs.append(offs[-1] + len(it))
+    os_ = 1 if offs[-1] < 0x100 else 2 if offs[-1] < 0x10000 else \
+        3 if offs[-1] < 0x1000000 else 4
+    return (struct.pack('>HB', len(items), os_)
+            + b''.join(o.to_bytes(os_, 'big') for o in offs) + b''.join(items))
+
+def dict_items(b):
+    """a DICT's (operator, operand bytes, operand values)"""
+    out, i, start, vals = [], 0, 0, []
+    while i < len(b):
+        v = b[i]
+        if v <= 21:
+            op = v if v != 12 else 1200 + b[i + 1]
+            i += 1 if v != 12 else 2
+            out.append((op, b[start:i - (1 if op < 1200 else 2)], vals))
+            start, vals = i, []
+        elif v == 28:
+            vals.append(struct.unpack('>h', b[i + 1:i + 3])[0]); i += 3
+        elif v == 29:
+            vals.append(struct.unpack('>i', b[i + 1:i + 5])[0]); i += 5
+        elif v == 30:
+            i += 1
+            while True:
+                x = b[i]; i += 1
+                if x & 0xF == 0xF or x >> 4 == 0xF:
+                    break
+            vals.append(None)
+        elif v <= 246:
+            vals.append(v - 139); i += 1
+        elif v <= 250:
+            vals.append((v - 247) * 256 + b[i + 1] + 108); i += 2
+        elif v <= 254:
+            vals.append(-(v - 251) * 256 - b[i + 1] - 108); i += 2
+        else:
+            raise SystemExit('mkcidfont: a DICT operand %d' % v)
+    return out
+
+def num(v):      # 5 bytes, so that offsets may be laid out before known
+    return b'\x1d' + struct.pack('>i', v)
+
+def op(o):
+    return bytes([o]) if o < 1200 else bytes([12, o - 1200])
+
+def cid_keyed(c, name):
+    names, i = index(c, c[2])
+    tops, i = index(c, i)
+    strings, i = index(c, i)
+    gsubrs, _ = index(c, i)
+    top = dict_items(tops[0])
+    t = {o: vals for o, _, vals in top}
+    charstrings, _ = index(c, t[17][0])
+    n = len(charstrings)
+    psize, poff = t[18]
+    private = dict_items(c[poff:poff + psize])
+    subrs = []
+    for o, _, vals in private:
+        if o == 19:
+            subrs, _ = index(c, poff + vals[0])
+
+    nstd = 391
+    sid = {}
+    def string(s):
+        if s not in sid:
+            sid[s] = nstd + len(strings); strings.append(s)
+        return sid[s]
+    adobe, identity = string(b'Adobe'), string(b'Identity')
+    fdnames = [string(name + b'-' + x) for x in (b'Even', b'Odd')]
+
+    priv = b''.join(ops + op(o) for o, ops, _ in private if o != 19)
+    if subrs:
+        priv += num(len(priv) + 6) + op(19)
+    privblock = priv + (put_index(subrs) if subrs else b'')
+
+    cids = [0] + [2 * g + 3 for g in range(1, n)]
+    charset = b'\0' + b''.join(struct.pack('>H', x) for x in cids[1:])
+    # format 3: ranges of glyphs alternating between the two DICTs
+    ranges = [(g, g % 2) for g in range(n)]
+    fdselect = (b'\x03' + struct.pack('>H', len(ranges))
+                + b''.join(struct.pack('>HB', g, fd) for g, fd in ranges)
+                + struct.pack('>H', n))
+
+    def layout(cs_at, charset_at, fdsel_at, fdarr_at, priv_at):
+        td = (num(adobe) + num(identity) + num(0) + op(1230)
+              + b''.join(ops + op(o) for o, ops, _ in top
+                         if o not in (15, 16, 17, 18))
+              + num(max(cids) + 1) + op(1234)
+              + num(charset_at) + op(15) + num(cs_at) + op(17)
+              + num(fdarr_at) + op(1236) + num(fdsel_at) + op(1237))
+        fds = [num(fdnames[k]) + op(1238)
+               + num(len(priv)) + num(priv_at[k]) + op(18) for k in (0, 1)]
+        return put_index([td]), put_index(fds)
+
+    head = b'\x01\x00\x04\x04' + put_index([name])
+    strx, gsx, csx = put_index(strings), put_index(gsubrs), put_index(charstrings)
+    topx, fdx = layout(0, 0, 0, 0, [0, 0])
+    at = len(head) + len(topx) + len(strx) + len(gsx)
+    charset_at = at; at += len(charset)
+    fdsel_at = at; at += len(fdselect)
+    cs_at = at; at += len(csx)
+    fdarr_at = at; at += len(fdx)
+    priv_at = [at, at + len(privblock)]
+    topx2, fdx2 = layout(cs_at, charset_at, fdsel_at, fdarr_at, priv_at)
+    assert len(topx2) == len(topx) and len(fdx2) == len(fdx)
+    return (head + topx2 + strx + gsx + charset + fdselect + csx + fdx2
+            + privblock + privblock)
+
+def main():
+    if len(sys.argv) != 4:
+        sys.exit('usage: mkcidfont SERIF SANS DIR')
+    serif, sans, d = sys.argv[1:]
+
+    v, t = tables(open(serif, 'rb').read())
+    t[b'CFF '] = cid_keyed(t[b'CFF '], b'PoloutTestSerifCid')
+    t[b'name'] = name_table(renamed(read_names(t[b'name']),
+                                    'Polout Test Serif', 'Polout Test Serif Cid'))
+    t.pop(b'FFTM', None)    # fontforge's dates
+    open(d + '/PoloutTestSerifCid.otf', 'wb').write(sfnt(v, t))
+
+    v, t = tables(open(sans, 'rb').read())
+    recs = [r for r in renamed(read_names(t[b'name']),
+                               'Polout Test Sans', 'Polout Test Names')
+            if r[3] != 6]
+    recs += [(0, 3, 0, 6, 'Polout Test Names'.encode('utf-16-be')),
+             (1, 0, 0, 6, b'PoloutTestNames'),
+             (3, 1, 0x409, 6, 'PoloutTest(Names)'.encode('utf-16-be'))]
+    t[b'name'] = name_table(sorted(recs, key=lambda r: r[:4]))
+    t.pop(b'FFTM', None)
+    open(d + '/PoloutTestNames.ttf', 'wb').write(sfnt(v, t))
+
+main()

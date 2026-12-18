@@ -9,10 +9,11 @@ MODULE LoutPSFonts;
    a code of the mapping of a face of that name gives, not only those
    the pages show: PostScript's @Graphic may show any of them, and
    what it shows is not known. Faces of one name whose metrics files
-   differ are taken to be the first's. A font that cannot be embedded,
-   a CID-keyed CFF font, whose glyphs have no names to be shown by, or
-   a damaged one, is warned of and left needed, as an AFM file's font
-   is.
+   differ are taken to be the first's. A CID-keyed CFF font, whose
+   glyphs have no names to be shown by, is embedded as a CIDFont under
+   a FontType 3 font that shows them by name (decision 51). A font that
+   cannot be embedded, a damaged one, is warned of and left needed, as
+   an AFM file's font is.
 
    New code for polout, under the GNU General Public License, version 3
    or later (COPYING). *)
@@ -110,13 +111,13 @@ BEGIN
   Fonts.EachFace(Face);
   m := embeds;
   WHILE m # NIL DO
-    IF (m.font.outlines = OT.cff) & m.font.cffFont.cid THEN
-      ok := FALSE; COPY("a CID-keyed CFF font", why)
-    ELSE
-      ok := Subset.Subset(m.font, m.keep, m.name^, m.names, sub, subLen, why)
-    END;
+    ok := Subset.Subset(m.font, m.keep, m.name^, m.names, sub, subLen, why);
     IF ok THEN
-      IF m.font.outlines = OT.trueType THEN
+      IF (m.font.outlines = OT.cff) & m.font.cffFont.cid THEN
+        ok := PSF.CidType3(m.font, sub, subLen, m.name^, m.enc, m.glyphs, m.n,
+          m.res, m.len, why);
+        IF ok THEN level3 := TRUE END
+      ELSIF m.font.outlines = OT.trueType THEN
         ok := PSF.Type42(m.font, sub, subLen, m.name^, m.enc, m.glyphs, m.n,
           m.res, m.len, why)
       ELSE
@@ -152,7 +153,7 @@ BEGIN
 END Any;
 
 (* Whether a font embedded needs LanguageLevel 3: a CFF font's
-   FontSet resource *)
+   FontSet resource, and a CIDFont *)
 PROCEDURE Level3*(): BOOLEAN;
 BEGIN RETURN level3
 END Level3;

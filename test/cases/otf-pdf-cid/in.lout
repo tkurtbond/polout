@@ -1,0 +1,8 @@
+@Database @FontDef { otfonts }
+@SysInclude { doc }
+@Doc @Text @Begin
+@PP { PTCid Base } @Font 12p @Font {
+Affine office fjord Wave AVATAR caf{@Char eacute} {@Char germandbls}
+}
+@PP { PTCid Base } @Font 18p @Font @Outline { Outlined Wave }
+@End @Text

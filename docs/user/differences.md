@@ -216,11 +216,15 @@ difference not listed here is a bug (PLAN.md, decision 2).
   2 font, which makes the document LanguageLevel 3. Its subset keeps
   every glyph the font's mapping gives, as `@Graphic` may show any.
   The trailer lists it as a supplied resource, not a needed one; the
-  pages are as before. New warning 49.24 when it cannot be embedded
-  (a CID-keyed CFF font, or a subset that cannot be made) and 49.25
-  when no temporary file can be made to hold the output back; the
-  font is then needed, as an AFM font is. Tests: `otf-latin1`,
-  `otf-name-differs`, `otf-bad-glyph`, `otf-graphic`.
+  pages are as before. A CID-keyed CFF font is embedded as a CIDFont
+  under a FontType 3 font of the `@Name` (decision 51). New warning
+  49.24 when a font cannot be embedded (a subset that cannot be made)
+  and 49.25 when no temporary file can be made to hold the output
+  back; the font is then needed, as an AFM font is. Tests:
+  `otf-latin1`, `otf-name-differs`, `otf-bad-glyph`, `otf-graphic`,
+  `otf-cid`, `otf-pdf-cid`. A font's PostScript name, which warning
+  37.31 compares with `@Name`, is the first the OpenType
+  specification allows (decision 51; `otf-postscript-name`).
 - **UTF-8 input under `-8`** (PLAN.md, Phase 14.4, decisions 29 to
   34), polout's own: the document's files are read as UTF-8, and
   each character is turned into its font's code when its word is
