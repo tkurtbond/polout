@@ -84,7 +84,7 @@ it. polout keeps the files those runs write in lout's formats.
 
 ## Building
 
-It needs [`poc`](https://github.com/tkurtbond/peaseblossom) (0.21.0, the
+It needs [`poc`](https://github.com/tkurtbond/peaseblossom) (0.22.0, the
 version it is tested with), GNU make, zlib, and these poc libraries, at
 these versions or later, installed for `-OC` in `~/.local/lib/poc`
 (`POCLIBDIR`), pounicode before Ropes. A library works only with the poc
