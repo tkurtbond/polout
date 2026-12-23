@@ -345,7 +345,7 @@ they already settled:
 | The reference build | `REFERENCE` in `local.mk` names its `bin`: `bin/lout`, `bin/prg2lout`, data in `lout.lib/` (`include`, `data`, `font`, `maps`, `hyph`, `locale`), `lout.man/`, `lout.doc/`. Not on `PATH`; Fedora's own `lout` package is a different build |
 | The compressing reference | `REFERENCEZ` in `local.mk` names its `bin`: `lout` and `prg2lout` built with `PDF_COMPRESSION = 1` and linked with the system's `libz.so.1` (zlib-ng-compat), using 3.41's `lout.lib` (PLAN.md, decision 8) |
 | Lout's manuals | `lout.doc/` above: `design/lout-design.pdf` (the design paper), `expert/lout-expert.pdf` (the language), `user/lout-user.pdf` (the packages), `slides/lout-slides.pdf`, each with its Lout source and `outfile.ps`. The installed sources hold the leftovers of runs (`lout.li`, `.ld` files); the corpus uses `manuals/`, a copy of the upstream tree's pristine `doc/`, instead |
-| poc | 0.21.0; Peaseblossom's `doc/users-guide.md`, `reference-guide.md` |
+| poc | 0.22.0; Peaseblossom's `doc/users-guide.md`, `reference-guide.md` |
 | Oberon-2 report | H. Moessenboeck and N. Wirth, "The Programming Language Oberon-2" |
 
 Both reference programs say they are older than they are: `lout -V`
