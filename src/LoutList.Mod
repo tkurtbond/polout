@@ -110,9 +110,10 @@ BEGIN
   RETURN x
 END Reused;
 
-(* New(x, kind): a node of the layout kind has, alone on its lists.
+(* NewLen(kind, len): a node of the layout kind has, alone on its lists,
+   and if it is a word, with an empty text with room for len characters.
    The layouts are z31.c's MemInit's sizes. *)
-PROCEDURE New*(kind: INTEGER): Node;
+PROCEDURE NewLen(kind: INTEGER; len: LONGINT): Node;
   VAR x: Node; l: N.Link; g: N.GapObj; s: N.Symbol; c: N.CrossRef;
     e: N.ExtGalley; w: N.Word; h: N.Head; o: N.Object; lay: INTEGER;
 BEGIN
@@ -141,12 +142,17 @@ BEGIN
     END
   END;
   IF lay = wordLayout THEN
-    w := x(N.Word); NEW(w.text, 1); w.text[0] := 0X
+    w := x(N.Word); NEW(w.text, len + 1); w.text[0] := 0X
   END;
   x.kind := kind; x.layout := SHORT(lay);
   x.pred[N.child] := x; x.succ[N.child] := x;
   x.pred[N.parent] := x; x.succ[N.parent] := x;
   RETURN x
+END NewLen;
+
+(* New(x, kind): a node of kind, a word's text with room for none *)
+PROCEDURE New*(kind: INTEGER): Node;
+BEGIN RETURN NewLen(kind, 0)
 END New;
 
 (* NewWord(x, kind, len, pos): a word with room for len characters,
@@ -157,8 +163,7 @@ PROCEDURE NewWord*(kind: INTEGER; len: LONGINT): N.Word;
   VAR x: Node; w: N.Word;
 BEGIN
   ASSERT(N.IsWord(kind), broken);
-  x := New(kind); w := x(N.Word);
-  NEW(w.text, len + 1); w.text[0] := 0X;
+  x := NewLen(kind, len); w := x(N.Word);
   RETURN w
 END NewWord;
 
