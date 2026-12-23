@@ -8,13 +8,12 @@ listed at the end, under "Open questions".
 
 Most of what follows was checked against the source rather than taken
 from the documentation. The source is the tarball
-`/usr/local/sw/src/doctools/lout-2023_06_19` (since 2026-12-05,
-`/usr/local/sw/src/doctools/lout/lout-2023_06_19`), measured with `wc`,
+`lout-2023_06_19`, measured with `wc`,
 `grep` and short scripts. The documentation is the four manuals in
-`/usr/local/sw/versions/lout/3.41/lout.doc`: the design paper, the
+the reference build's `lout.doc`: the design paper, the
 Expert's Guide, the User's Guide and the slides. Facts about poc come
-from `~/Repos/Oberon/Peaseblossom/doc/users-guide.md`,
-`reference-guide.md` and its `rtl/llvm` sources (poc 0.15.0 on atla).
+from Peaseblossom's `doc/users-guide.md`,
+`reference-guide.md` and its `rtl/llvm` sources (poc 0.15.0 on Fedora).
 
 ## Summary
 
@@ -570,10 +569,9 @@ first.
 
 ### The reference
 
-The reference is lout 3.41 built on atla in
-`/usr/local/sw/versions/lout/3.41`, with the shipped settings (see
+The reference is lout 3.41 built on Fedora, with the shipped settings (see
 "State upstream"). The BSD hosts have older or no lout packages (not
-checked), so exact comparison is done on atla only, as in poroff.
+checked), so exact comparison is done on Fedora only, as in poroff.
 
 ### Comparing outputs
 

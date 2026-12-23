@@ -20,7 +20,7 @@ fi
 bindir=$1 case=${2%/}
 tools=$(cd "$(dirname "$0")" && pwd)
 [ -f "$case/fonts" ] || { echo "otfref: $case has no fonts file" >&2; exit 2; }
-tmp=$(mktemp -d "${TMPDIR:-/usr/local/sw/tmp}/otfref.XXXXXX")
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/otfref.XXXXXX")
 trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
 
 # the case again, with AFM files for its fonts

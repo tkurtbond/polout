@@ -18,8 +18,8 @@ page". The others are `SOURCE_DATE_EPOCH` and `--help` and
 
 | What | Where |
 |---|---|
-| Kingston's Lout 3.41 (the reference) | `/usr/local/sw/src/doctools/lout/lout-2023_06_19`, a tarball with no version control, downloaded from Kingston's page <http://jeffreykingston.id.au/lout/> as <http://jeffreykingston.id.au/lout/lout-3.41.tar.gz> |
-| Bader's fork | `/usr/local/sw/src/doctools/lout/lout`, a clone of <https://github.com/william8000/lout> (`git@github.com:william8000/lout.git`), at c8caec6 (2026-10-30), tag 3.43.5 |
+| Kingston's Lout 3.41 (the reference) | `lout-2023_06_19`, a tarball with no version control, downloaded from Kingston's page <http://jeffreykingston.id.au/lout/> as <http://jeffreykingston.id.au/lout/lout-3.41.tar.gz> |
+| Bader's fork | <https://github.com/william8000/lout>, at c8caec6 (2026-10-30), tag 3.43.5 |
 | Lout's project page | <http://savannah.nongnu.org/projects/lout>, which the fork's GitHub page points to |
 
 **Kingston's 3.41** is dated June 2023; its files are dated 2023-06-16

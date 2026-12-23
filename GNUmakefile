@@ -20,6 +20,8 @@
 # if the case has a file "compressed", and `make compare`
 # runs polout and the reference over test/corpus.txt, keeping what each
 # wrote, and the differences, in $(BUILD)/compare (tools/compare).
+# There are no defaults for them: give them on the command line or in
+# local.mk, which is read if it is there and is not in the repository.
 #
 # `make install` puts the programs in $(BINDIR) and the library in
 # $(LIBDIR), under $(PREFIX), ~/.local by default (decision 4), or
@@ -27,7 +29,8 @@
 # `make clean` removes build/.
 #
 # A release (AGENTS.md, "Making a release"): `make set-version NEW=x.y.z`
-# writes the version into both programs; `make dist` writes
+# writes the version into both programs and dates NEWS.md's "Unreleased"
+# section; `make dist` writes
 # $(BUILD)/dist/polout-<version>.tar.gz, HEAD's tracked files with
 # COMMIT, the four manuals in PDF (make manuals), and SHA256SUMS, their
 # sums; `make distcheck` makes it, then
@@ -69,7 +72,7 @@
 # $(BUILD)/install/gen's names $(LIBDIR), and `make install` installs
 # programs built with it, in $(BUILD)/install.
 #
-# The libraries polout uses (pounix, Ropes, podatetime, polibz) are found
+# The libraries polout uses (pounix, Ropes, pounicode, podatetime, polibz, pofonts) are found
 # in $(POCLIBDIR), ~/.local/lib/poc by default, where their own makefiles
 # install them. It does not follow PREFIX.
 
@@ -80,8 +83,9 @@ BINDIR ?= $(PREFIX)/bin
 LIBDIR ?= $(PREFIX)/lib/polout
 DOCDIR ?= $(PREFIX)/share/doc/polout
 BUILD := build
-REFERENCE ?= /usr/local/sw/versions/lout/3.41/bin
-REFERENCEZ ?= /usr/local/sw/versions/lout/3.41-zlib/bin
+# where the references are, on this machine only (see `make compare` above)
+-include local.mk
+need = $(if $($(1)),,$(error $(1) is not set: see the top of GNUmakefile))
 # A NEW that finds no memory stops the program with "heap exhausted"
 # (trap 11): always, since poc 0.16.0, which removed -trap-heap-exhausted.
 # -lto: inlining across modules, as poroff found worth having.
@@ -202,6 +206,7 @@ $(BUILD)/cases.passed: $(PROGRAMS:%=$(BUILD)/bin/%) $(LIB_STAMP) \
 	touch $@
 
 compare: $(PROGRAMS:%=$(BUILD)/bin/%) $(LIB_STAMP)
+	$(call need,REFERENCE)$(call need,REFERENCEZ)
 	tools/compare $(REFERENCE) $(REFERENCEZ) $(BUILD)/bin $(BUILD)/compare \
 	  test/corpus.txt
 
@@ -231,6 +236,7 @@ valgrind: $(PROGRAMS:%=$(BUILD)/bin/%) $(LIB_STAMP) \
 
 case:
 	@if [ -z "$(NAME)" ]; then echo "usage: make case NAME=<name>" >&2; exit 2; fi
+	$(call need,REFERENCE)$(call need,REFERENCEZ)
 	@mkdir -p $(BUILD)/tmp
 	TMPDIR=$(CURDIR)/$(BUILD)/tmp tools/mkcase \
 	  $(if $(wildcard test/cases/$(NAME)/compressed),$(REFERENCEZ),$(REFERENCE)) \
@@ -319,13 +325,14 @@ DIST_DIR := $(BUILD)/dist
 DIST_TARBALL := $(DIST_DIR)/$(DIST_NAME).tar.gz
 DISTCHECK_DIR := $(BUILD)/distcheck
 # GNU coreutils' format, which FreeBSD's sha256sum and NetBSD's cksum -a sha256
-# also check; a release is made on a machine that has sha256sum (atla)
+# also check; a release is made on a machine that has sha256sum (Fedora)
 SHA256 ?= sha256sum
 
 # make set-version NEW=x.y.z: the version both programs say, and the
 # version in the first line of the cases' database indexes written by
 # polout, which a polout of another version would take as not its own
 # and write again (db-index-no-newline, db-index-unknown-symbol)
+DATE ?= $(shell date +%Y-%m-%d)
 set-version:
 	@case '$(NEW)' in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "set-version: give NEW=x.y.z"; exit 1 ;; esac
 	sed -i.bak 's/"polout Version [^ ]* /"polout Version $(NEW) /' src/LoutCommand.Mod
@@ -333,7 +340,8 @@ set-version:
 	for f in $$(grep -l '^00 polout Version ' test/cases/*/*.li); do \
 	  sed -i.bak '1s/^00 polout Version [^ ]* /00 polout Version $(NEW) /' $$f && rm -f $$f.bak || exit 1; \
 	done
-	rm -f src/LoutCommand.Mod.bak src/poprg2lout.Mod.bak
+	sed -i.bak 's/^## Unreleased$$/## $(NEW) ($(DATE))/' NEWS.md
+	rm -f src/LoutCommand.Mod.bak src/poprg2lout.Mod.bak NEWS.md.bak
 	@grep -n 'Version $(NEW) ' src/LoutCommand.Mod src/poprg2lout.Mod test/cases/*/*.li
 
 dist:

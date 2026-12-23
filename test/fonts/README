@@ -1,5 +1,5 @@
 polout's test fonts (PLAN.md, Phase 14.3.1), written by
-tools/mktestfonts with fontforge 20251009 on atla (Fedora 44), from:
+tools/mktestfonts with fontforge 20251009 on Fedora 44, from:
 
   PoloutTestSans.ttf    DejaVu Sans 2.37 (dejavu-sans-fonts-2.37-29.fc44)
   PoloutTestSansK.ttf   the same

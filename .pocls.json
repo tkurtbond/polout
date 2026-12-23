@@ -1,4 +1,4 @@
 {
-  "importPath": ["src", "test", "build/gen", "~/Repos/Oberon/poDateTime/src", "~/Repos/Oberon/poDateTime/src/llvm", "~/Repos/Oberon/pofonts/src", "~/Repos/Oberon/pounicode/src", "~/Repos/Oberon/pounix/src", "~/Repos/Oberon/polibz/src", "~/Repos/Oberon/Peaseblossom/rtl/llvm"],
+  "importPath": ["src", "test", "build/gen", "../poDateTime/src", "../poDateTime/src/llvm", "../pofonts/src", "../pounicode/src", "../pounix/src", "../polibz/src", "../Peaseblossom/rtl/llvm"],
   "arguments": ["-OC"]
 }

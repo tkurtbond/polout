@@ -1,6 +1,6 @@
 #!/bin/sh
 # mktestfonts DIR: write polout's test fonts (PLAN.md, Phase 14.3.1)
-# into DIR, from free fonts on atla, with fontforge. They are small
+# into DIR, from free fonts on Fedora, with fontforge. They are small
 # subsets, renamed as their licences ask, so that every host can run
 # the cases that read OpenType and TrueType fonts:
 #

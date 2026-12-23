@@ -11,7 +11,7 @@
 # with the differences, and exits 1 if any failed.
 #
 # A case with a locale other than C (a collation case) was made with the
-# reference on atla, by glibc's strcoll; where the C library collates
+# reference on Fedora, by glibc's strcoll; where the C library collates
 # otherwise in that locale its expected order can't come out: NetBSD's
 # and OpenBSD's strcoll is strcmp there, FreeBSD's counts spaces, which
 # glibc's passes over at first (so "10 a" before "1 b", which lout.li's
@@ -22,7 +22,7 @@
 #
 # A case with a compressed file writing PDF (-PDF or -pdf in its args)
 # was made with the compressing reference
-# on atla, whose zlib is zlib-ng's compatible library; another zlib (the
+# on Fedora, whose zlib is zlib-ng's compatible library; another zlib (the
 # BSDs' own) compresses the same text into other bytes, valid but not
 # the same, and the PDF's lengths and offsets follow them. Such a case
 # is skipped, with a "skip - " line, unless the libz polout is linked
@@ -53,7 +53,7 @@ collates() {
     LC_ALL=$1 sort | tr '\n' '|')" = "10 a|1 b|aardvark|alpha|beta|Beta|Zebra|" ]
 }
 
-# whether polout's libz is zlib-ng's, as the reference's on atla is;
+# whether polout's libz is zlib-ng's, as the reference's on Fedora is;
 # under make valgrind, BINDIR's polout is tools/vgrun, and the program
 # it runs is in VG_BINDIR
 zlibng() {

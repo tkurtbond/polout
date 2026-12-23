@@ -12,7 +12,7 @@ The research behind this plan, and the reasons for its choices, are in
 "the research" below. Its open questions and the user's answers are
 recorded under "Decisions".
 
-Each phase ends with its tests passing on atla, under valgrind where
+Each phase ends with its tests passing on Fedora, under valgrind where
 the phase says so, and with a commit when the user asks for one. A
 phase is marked `[done]` in its heading when it is done, with what was
 verified written under it.
@@ -26,8 +26,8 @@ verified written under it.
   - the library data, taken from upstream unchanged except for the
     command name in the program-text packages (decision 12):
     `include`, `data`, `font`, `maps` and `hyph`.
-- **The reference** is lout 3.41 built on atla in
-  `/usr/local/sw/versions/lout/3.41` with the makefile's shipped
+- **The reference** is lout 3.41 built on Fedora
+  with the makefile's shipped
   settings (the research, "State upstream"). Output is compared with
   it byte for byte (decision 2).
 - **After the port** (Phase 14), each step by the user's decision but
@@ -121,7 +121,7 @@ record the answer here with its date.
    with `PDF_COMPRESSION = 1`: page streams are deflated at
    `Z_DEFAULT_COMPRESSION` and marked `/FlateDecode`, through the
    zlib binding polibz (decision 13), linked with the system's zlib.
-   - **Which zlib** (checked 2026-11-23): atla has only zlib-ng's
+   - **Which zlib** (checked 2026-11-23): Fedora has only zlib-ng's
      compatible library (`zlib-ng-compat` 2.3.3, whose `zlib.h` says
      "1.3.1.zlib-ng"); Fedora 44 packages no zlib itself. The BSDs'
      base systems have zlib 1.3.2 (FreeBSD 15.1, OpenBSD 7.9) and
@@ -130,14 +130,14 @@ record the answer here with its date.
    - **Deflate's bytes depend on the library**: on the slides, zlib
      1.4 and zlib-ng 2.3.3 gave PDFs of 55,057 and 55,201 bytes with
      the same text (2026-11-23). So compressed PDF is compared byte
-     for byte only on atla, where polout and the reference load the
+     for byte only on Fedora, where polout and the reference load the
      same `libz.so.1`.
    - **The compressing reference** (built 2026-11-23, by the user's
      decision): the upstream tree's makefile was changed to
      `PDF_COMPRESSION = 1` and `ZLIB = -lz` (the original is kept as
      `makefile.orig`), built with `PREFIX` set to the reference's, and
      its `lout` and `prg2lout` installed in
-     `/usr/local/sw/versions/lout/3.41-zlib/bin`. They use the
+     a directory of their own. They use the
      3.41 reference's library. Two runs of it and a test build linked
      the same way gave the same PDF but for its date. (zlib 1.4 was
      first fetched, verified by its signature, and unpacked in the
@@ -194,7 +194,7 @@ record the answer here with its date.
       polout to another library.
     - The version strings are decision 6.
 13. **The zlib binding** (decided 2026-11-23): a separate library,
-    **polibz** (`~/Repos/Oberon/polibz`), binding the standard zlib
+    **polibz**, binding the standard zlib
     API (`zlib.h`, linked `-lz`), on polibtls's and polibfyaml's
     model. It deflates and inflates, in zlib, raw and gzip formats,
     and computes Adler-32 and CRC-32.
@@ -203,13 +203,13 @@ record the answer here with its date.
       images and embedded fonts (the research, "Beyond the port"),
       and other projects can use it.
     - The standard API, not zlib-ng's native one (`zlib-ng.h`, `zng_`
-      names), because it is the one every host has: atla's zlib-ng
+      names), because it is the one every host has: Fedora's zlib-ng
       through its compatible library, the BSDs' base zlib. OpenBSD
       7.9 has no zlib-ng package (checked 2026-11-23).
     - polout's PDF back end reaches it through one module
       (`LoutDeflate`).
     - State, 2026-11-23: written, and `make test` (105 checks, 9 halt
-      tests, an example) and `make valgrind` pass on atla (poc 0.15.0,
+      tests, an example) and `make valgrind` pass on Fedora (poc 0.15.0,
       zlib-ng-compat 2.3.3); `gmake test` passes on the six BSD hosts
       against their base zlib; installed in `~/.local/lib/poc` on all
       seven. Its own PLAN.md has the design and findings.
@@ -238,7 +238,7 @@ record the answer here with its date.
     off, so a difference between the two shows such a use.
     (2026-12-03: the measurement needs the corpus, which first runs
     in Phase 8, so it is made there; see decision 17.)
-    **Measured and kept** (2026-12-03, poc 0.16.0, atla): free lists
+    **Measured and kept** (2026-12-03, poc 0.16.0, Fedora): free lists
     make polout 2.4 to 3 times faster on the manuals (Phase 8, State).
     The switch is the environment variable `POLOUT_NO_FREE_LISTS`, not
     a `-d` flag, since the release C warns of any `-d`.
@@ -572,7 +572,7 @@ record the answer here with its date.
     keep the dates it would replace), `option-help`,
     `option-version`, and the cases that print the usage message,
     remade by polout (`differs`). 245 cases; `make test` and `make
-    valgrind` pass on atla, and `gmake test` on the six BSD hosts
+    valgrind` pass on Fedora, and `gmake test` on the six BSD hosts
     (2026-12-05).
 45. **The font modules become a library shared with poroff**
     (decided 2026-12-07, the first choice, carrying out decision 27).
@@ -595,17 +595,17 @@ record the answer here with its date.
     Carried out from 2026-12-07: all five modules moved, keeping their
     names, with `OpenTypeSubsetTest` and `tools/mkglyphlist` (poroff's
     choices at its 5.3); polout takes them from the installed library,
-    and passes `make test` (247 cases and every unit test) on atla with
+    and passes `make test` (247 cases and every unit test) on Fedora with
     it, poc 0.17.0, 2026-12-07. Its rules came back on 2026-12-07 into
     a module of its own, `LoutOpenType` (GPL 3), built on what pofonts'
     `OpenType` exports: its font record extends the library's, and it
     keeps its messages, which `OpenTypeTest` (unchanged in its expected
     output) checks. polout passes `make test` (247 cases and every unit
-    test) on atla with it, poc 0.17.0, 2026-12-07 (pofonts' PLAN.md,
+    test) on Fedora with it, poc 0.17.0, 2026-12-07 (pofonts' PLAN.md,
     Phase 1.3).
 46. **A glyph shared by several codes, and a font's ligatures without
     limit** (decided 2026-12-09, the user's choices, after setting a
-    document in each of atla's 208 font faces with
+    document in each of Fedora's 208 font faces with
     `tools/mkfontdefs`). (1) In a font file, a code gets the glyph its
     `@Mapping` name finds even when an earlier code has that glyph,
     where 14.3.4 had followed an AFM file, which has one `C` line for
@@ -715,9 +715,19 @@ record the answer here with its date.
     371 pixels on glyph edges differ, of 8.7 million), text, the
     ligatures and `@Outline`; `ps2pdf` takes it; the PDF passes
     `qpdf --check`, and `pdftotext` gives its text. 255 cases, passing
-    `make test` and `make valgrind` on atla (poc 0.21.0), and `gmake
-    test` on alerik, artos, yishana, jherek and cymoril (249 cases, 6
+    `make test` and `make valgrind` on Fedora (poc 0.21.0), and `gmake
+    test` on the five x86 BSD hosts (249 cases, 6
     skipped) with this pofonts installed, 2026-12-17.
+52. **Nothing tracked names a person's machine** (2026-12-22, the user's
+    choice, as for poroff before its first release). The tracked files,
+    this plan and AGENTS.md included, have no local paths or host
+    names: each machine is called by its system. `REFERENCE` and
+    `REFERENCEZ` have no defaults, and `make compare` and `make case`
+    stop with a message without them; the makefile reads them from
+    `local.mk`, and AGENTS.md's particulars are in `AGENTS.local.md`,
+    both untracked. The `tools/mk*` scripts make their temporary
+    directories in `TMPDIR`, or `/tmp`. Commits before this one still
+    have the names.
 
 ## Design
 
@@ -923,7 +933,7 @@ and listed here and in AGENTS.md. Bad input never halts.
     Guide's run).
 
   PDF cases committed for every host run with compression off
-  (decision 8); compressed PDF is compared on atla only, against the
+  (decision 8); compressed PDF is compared on Fedora only, against the
   reference built with compression.
 
   Dates printed by `@Date` and `@Moment` are not normalized. Cases
@@ -934,7 +944,7 @@ and listed here and in AGENTS.md. Bad input never halts.
   the symbol table, AFM reading, hyphenation, real formatting):
   `test/<Name>Test.Mod`, printing `ok   - ` and `FAIL - `, as in the
   sibling projects.
-- **`make compare`** runs on atla only, where the reference is. It
+- **`make compare`** runs on Fedora only, where the reference is. It
   runs polout and the reference side by side over a corpus too large
   to commit as expected files:
   - the four manuals, from upstream's source tree's `doc/` (since
@@ -1784,14 +1794,12 @@ is raised with the user before it goes here.
 
 Checked 2026-12-05. polout ports, and is compared with, Jeffrey
 Kingston's Lout 3.41 of June 2023
-(`/usr/local/sw/src/doctools/lout/lout-2023_06_19`), downloaded from
+(`lout-2023_06_19`), downloaded from
 his page <http://jeffreykingston.id.au/lout/> as
 <http://jeffreykingston.id.au/lout/lout-3.41.tar.gz>, whose whatsnew
 says it changes no function over 3.40, only what the current C
 compiler warned of. William Bader keeps a fork at
-github.com/william8000/lout (cloned in
-`/usr/local/sw/src/doctools/lout/lout`, 3.43.5 at c8caec6,
-2026-10-30). Its tag 3.41 (2020) is 3.40 with two CVE fixes, a
+github.com/william8000/lout (3.43.5 at c8caec6, 2026-10-30). Its tag 3.41 (2020) is 3.40 with two CVE fixes, a
 different 3.41 from Kingston's, and it has merged Kingston's June 2023
 changes since. Its C was compared with the tarball's, change by
 change, for what alters behaviour. The reference stays Kingston's
@@ -1835,7 +1843,7 @@ lout's project page is <http://savannah.nongnu.org/projects/lout>.
 - **Taken: `SOURCE_DATE_EPOCH`, `--help` and `--version`** (decision
   44), as the fork has them, but that polout's PDF creation date
   honours `SOURCE_DATE_EPOCH` too. Tests `epoch-ps`, `epoch-pdf`,
-  `option-help`, `option-version`; `make test` passes on atla (245
+  `option-help`, `option-version`; `make test` passes on Fedora (245
   cases, 2026-12-05).
 - **Taken, in polout's own form: an object too high for any page**
   (decision 43). A component of a forcing galley (`@Display` in a
@@ -1866,7 +1874,7 @@ lout's project page is <http://savannah.nongnu.org/projects/lout>.
   lout's plain text, and polout's until decision 43, stopped after 264
   lines, in its table of contents; polout's now runs to the end of the index, 28,979 lines. The
   manuals' PostScript and PDF, and the other manuals' plain text, are
-  as they were (`make compare`, 2026-12-05). `make test` passes on atla
+  as they were (`make compare`, 2026-12-05). `make test` passes on Fedora
   (241 cases) and `gmake test` on the six BSD hosts (2026-12-05).
 
 ## Phase 1: The repository, the harness and the spikes [done]
@@ -1914,20 +1922,20 @@ lout's project page is <http://savannah.nongnu.org/projects/lout>.
     upstream wrote them. `diff -r` against upstream shows those 26
     lines only.
 - Check that the libraries used (pounix, Ropes, podatetime) are
-  installed for `-OC` on atla and the six BSD hosts, and record it
+  installed for `-OC` on Fedora and the six BSD hosts, and record it
   in AGENTS.md. zlib's version on each host is known (decision 8).
   (Done 2026-11-23: a program importing `UnixProcesses`, `UnixFiles`,
-  `Ropes`, `Instants` and `Zlib` built under `-OC` and ran on atla
+  `Ropes`, `Instants` and `Zlib` built under `-OC` and ran on Fedora
   and all six hosts, each with poc 0.15.0 (39d2137).)
-- polibz, the zlib binding (decision 13), built and tested on atla
+- polibz, the zlib binding (decision 13), built and tested on Fedora
   and the six hosts (done 2026-11-23) and installed in `~/.local/lib/poc` before
   Phase 11 needs it.
 
 ### Phase 1.2: The reference and the harness [done]
 
-- `REFERENCE` (default `/usr/local/sw/versions/lout/3.41/bin`) in the
-  makefile (done 2026-11-23).
-- `REFERENCEZ` (default `/usr/local/sw/versions/lout/3.41-zlib/bin`),
+- `REFERENCE` in the makefile (done 2026-11-23; since 2026-12-22 it has
+  no default, and comes from `local.mk`, not in git).
+- `REFERENCEZ`, likewise,
   the compressing reference (decision 8; built 2026-11-23) (done
   2026-11-23).
 - `tools/runcase`, `tools/runcases`, `tools/mkcase`,
@@ -1947,7 +1955,7 @@ lout's project page is <http://savannah.nongnu.org/projects/lout>.
     standing in for polout, finds all 12 runs the same, in 1 min 54 s.
     A fake whose PDF has one xref offset a byte out is caught by
     `qpdf --check`, though the normalized bytes are the same.
-- Measure the manuals (done 2026-11-23, reference 3.41, on atla), each
+- Measure the manuals (done 2026-11-23, reference 3.41, on Fedora), each
   in a fresh copy of upstream's `doc/`, under `LC_ALL=C`:
 
   | Manual | Runs (README) | Settles at | PostScript | `-p` | `-PDF` |
@@ -1981,14 +1989,14 @@ lout's project page is <http://savannah.nongnu.org/projects/lout>.
 
 ### Phase 1.3: Spikes for the risks [done]
 
-Each spike is a throwaway program under `/usr/local/sw/tmp`. The
+Each spike is a throwaway program. The
 result is written here.
 
 - **Reals.** Format every `%.2f`, `%.3f` and `%.4f` value the
   reference writes for the corpus with `RealDigits.Fixed` and with
   `snprintf` through a C part, from the same `REAL`. Count the
   differences.
-  - Result (2026-11-23, poc 0.15.0, glibc on atla): **`RealDigits.Fixed`
+  - Result (2026-11-23, poc 0.15.0, glibc on Fedora): **`RealDigits.Fixed`
     gives `printf`'s text for every value tried but negative zero.**
   - The C formats fixed-point reals with `%.1f` (messages, z17's gap
     echo, z19), `%.2f` (z13 and z23 messages, z38, z51, z50's and
@@ -2017,7 +2025,7 @@ result is written here.
     change. The user chose to import it anyway (decision 14).
   - Not tested: reading reals (`sscanf("%f")`, z17, z37, z48), and
     i386, whose x87 arithmetic may differ (exact comparisons are made
-    on atla only).
+    on Fedora only).
   - i386 did differ (found 2026-11-24, Phase 5): see Phase 5's
     `LoutLibc.Float`.
 - **Sorting.** Check whether any two lines of the corpus's `.li` and
@@ -2061,7 +2069,7 @@ result is written here.
   and a toy `Manifest` that `CASE`s on kinds. Compile under `-OC
   -lto`, and measure allocation of a few million nodes against the
   C's allocator.
-  - Result (2026-11-23, poc 0.15.0, atla): **the design compiles and
+  - Result (2026-11-23, poc 0.15.0, Fedora): **the design compiles and
     works as planned, but the node churn is 4.3 times the C's time
     under the collector alone, and 2 times with free lists.**
   - The spike had `Node` (`kind`, `pred` and `succ` by dimension), the
@@ -2076,7 +2084,7 @@ result is written here.
     (groups of 50 words and gaps under `ACAT`s, all through links),
     manifest it, dispose of it. That is 16 million C records, or 20
     million Oberon blocks, since a word's text is a block of its own.
-  - Times, the best of three on atla, built with `-OC -lto
+  - Times, the best of three on Fedora, built with `-OC -lto
     -trap-heap-exhausted`, and the C with `cc -O2`:
 
     | Version | Time | Peak memory |
@@ -2105,7 +2113,7 @@ result is written here.
 - **Hooks and module size.** A skeleton of the layers with
   `LoutHooks`, to show poc's handling of one large galley module
   (about 6,000 lines from z18–z22).
-  - Result (2026-11-23, poc 0.15.0, atla): **no trouble.** The
+  - Result (2026-11-23, poc 0.15.0, Fedora): **no trouble.** The
     skeleton was the spike's `LoutList`, a `LoutHooks` of two
     procedure variables (`Manifest`, `FlushGalley`), and a generated
     `LoutGalley` of 8,855 lines: 150 procedures that walk the graph,
@@ -2119,7 +2127,7 @@ result is written here.
     shows.
 - **Running a filter.** `system()`'s semantics through pounix
   (`/bin/sh -c`, exit status, the files left).
-  - Result (2026-11-23, poc 0.15.0, pounix as installed, atla):
+  - Result (2026-11-23, poc 0.15.0, pounix as installed, Fedora):
     **`UnixProcesses` does it.** Its command is
     `NewCommand("sh")` with the arguments `-c` and the command, every
     stream inherited. Then `Start`, `Wait`, and the status `system()`
@@ -2168,14 +2176,13 @@ result is written here.
 
 ## Phase 2: Foundations [done]
 
-State, 2026-11-23 (poc 0.15.0, atla): `LoutLibc` (and `LoutLibc.c`),
+State, 2026-11-23 (poc 0.15.0, Fedora): `LoutLibc` (and `LoutLibc.c`),
 `LoutIO`, `LoutStrings`, `LoutDiag`, `LoutKeywords`, `LoutNodes` and
 `LoutList`, `LoutFiles`, `LoutCommand` and `polout` written; `make
 test` passes their unit tests (`LoutIOTest`, `LoutStringsTest`,
 `LoutDiagTest`, `LoutListTest`, `LoutFilesTest`) and 25 case tests
 of the command line, made with the reference (`-V` with the
-compressing one). The same `gmake test` passed on the six BSD hosts
-(alerik, rackhir, artos, yishana, jherek, cymoril), 2026-11-23, poc
+compressing one). The same `gmake test` passed on the six BSD hosts, 2026-11-23, poc
 0.15.0. `LoutStrings.Fixed` gives glibc's `%.2f` for the
 values tried, negative zero included. Fatal messages are left for the
 cases, since they end the run.
@@ -2314,7 +2321,7 @@ Open items from the node graph:
 
 ## Phase 3: Reading Lout [done]
 
-State, 2026-11-23 (poc 0.15.0, atla): `LoutChars`, `LoutSymbols`,
+State, 2026-11-23 (poc 0.15.0, Fedora): `LoutChars`, `LoutSymbols`,
 `LoutTokens`, `LoutTidy`, `LoutHooks`, `LoutLex`, `LoutEnv`,
 `LoutDefs`, `LoutParser` and `LoutPredef` written, and `polout` reads
 its source files: it loads the predefined symbols, parses the
@@ -2323,8 +2330,7 @@ document and stops, writing nothing. `make test` passes the unit tests
 with the reference (errors in definitions, macros, `@Database`,
 `@PrependGraphic`, `@Include`, braces, unknown symbols and lines too
 long) and four `differs` cases (upstream bugs 11 to 14). The same `gmake
-test` passed on the six BSD hosts (alerik, rackhir, artos, yishana,
-jherek, cymoril), 2026-11-23, poc 0.15.0.
+test` passed on the six BSD hosts, 2026-11-23, poc 0.15.0.
 
 - **The library and the manuals parse.** `make lib` (`polout -x` over
   the library) succeeds, and the slides, the design paper and the
@@ -2433,7 +2439,7 @@ Still to do: nothing.
   library moves to Phase 9, since `-x` writes the databases' index
   files. It is `init-library` there, on a small library of its own.
 
-State, 2026-11-24 (poc 0.15.0, atla):
+State, 2026-11-24 (poc 0.15.0, Fedora):
 
 - **Character maps** (`LoutMaps`, z38's `MapLoad` and the lookups)
   and **fonts** (`LoutFonts`, z37, and z38's `MapSmallCaps`, which
@@ -2483,7 +2489,7 @@ State, 2026-11-24 (poc 0.15.0, atla):
   marked `differs` (`hyph-pack`, bug 36; `langdef-too-many`, bug 37).
 - poc gives no `NEW` of an array of 0 elements (a runtime error), so
   the packed trie's nodes are allocated one more than read.
-- **Reals on 32-bit x86** (found 2026-11-24 on yishana and cymoril).
+- **Reals on 32-bit x86** (found 2026-11-24 on NetBSD i386 and OpenBSD i386).
   poc's `REAL` arithmetic there is the x87's, whose registers keep
   more precision than a float, and a `REAL` result widened to
   `LONGREAL` (for `LoutLibc.Int`, or printing) keeps it: `0.7f` of
@@ -2501,7 +2507,7 @@ State, 2026-11-24 (poc 0.15.0, atla):
   truncated or printed must round each operation to a double
   (`LoutLibc.Double`): `RotateSize` did not, and gave `@Rotate`
   sizes a unit apart on i386 (POLOUT-BUGS.md, bug 3, fixed
-  2026-12-05). `make test` passes on atla and the six
+  2026-12-05). `make test` passes on Fedora and the six
   BSD hosts (poc 0.15.0, 2026-11-24).
 - `make test` passes: the unit tests and the 63 cases.
 
@@ -2517,7 +2523,7 @@ Still to do: nothing.
 - A case of error 36.17: a packed hyphenation file cut short, read
   when a word is hyphenated (Phase 5). Moved to Phase 7 (below).
 
-State, 2026-12-03 (poc 0.16.0, atla):
+State, 2026-12-03 (poc 0.16.0, Fedora):
 
 - **Size constraints, adjustment and rotation** (`LoutConstraints`:
   z15, z16 and z34, which call each other, in one module), **object
@@ -2559,7 +2565,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
   written, so no document can be printed yet, even one page under
   `-EPS`. The cases of this phase,
   and 36.17's, are made with Phase 7's first output.
-- `make test` passes: the unit tests and the 63 cases, on atla and
+- `make test` passes: the unit tests and the 63 cases, on Fedora and
   the six BSD hosts (poc 0.16.0, 2026-12-03).
 
 Still to do: nothing.
@@ -2588,7 +2594,7 @@ Still to do: nothing.
   and fill; and error 36.17, a packed hyphenation file cut short,
   read when a word is hyphenated.
 
-State, 2026-12-03 (poc 0.16.0, atla):
+State, 2026-12-03 (poc 0.16.0, Fedora):
 
 - **Galleys** (`LoutGalleys`: z18 to z22 and z44), **the galley
   printer** (`LoutPrint`: z23, with z24's print service), **the back
@@ -2615,8 +2621,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
   `@IncludeGraphicRepeated` form (`Lout_Marker_<date>`). The makefile leaves out of `cases.passed`'s
   prerequisites a case file whose name has a space, which make would
   split.
-- `gmake test` passes, 79 of 79 cases, on the six BSD hosts
-  (alerik, rackhir, artos, yishana, jherek, cymoril), poc 0.16.0,
+- `gmake test` passes, 79 of 79 cases, on the six BSD hosts, poc 0.16.0,
   2026-12-03, after pounix, argparser, ropes, podatetime and polibz
   were rebuilt there with 0.16.0 (each after its own tests passed),
   since poc 0.16.0 refuses a library 0.15.0 wrote.
@@ -2631,7 +2636,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
   floats, columns and running headers.
 - The manuals in `make compare`, with `-s` (no cross references).
 
-State, 2026-12-03 (poc 0.16.0, atla):
+State, 2026-12-03 (poc 0.16.0, Fedora):
 
 - **Optimal galleys** (`LoutOptimize`: z46's FindOptimize,
   SetOptimize, GazumpOptimize and CalculateOptimize, set into
@@ -2682,7 +2687,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
 - **Halt codes**: `LoutSymbols`' scope-stack asserts halted with 106,
   the code for unported operations; they now halt with 105, as the
   other modules' asserts do.
-- `make test` passes, 83 of 83 cases, on atla and on the six BSD
+- `make test` passes, 83 of 83 cases, on Fedora and on the six BSD
   hosts (2026-12-03, poc 0.16.0).
 
 ## Phase 9: Cross references and databases [done]
@@ -2697,7 +2702,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
   this phase, the User's Guide's five runs should match.
 - Collation cases under a UTF-8 locale.
 
-State, 2026-12-03 (poc 0.16.0, atla):
+State, 2026-12-03 (poc 0.16.0, Fedora):
 
 - **Compared after every run.** A case of several runs keeps, in
   `run<i>/`, what each run before the last left (Testing), and
@@ -2722,7 +2727,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
   `.lp` polout's, bug 36).
 - **Collation cases** are skipped where `sort` shows the C library
   doesn't collate as glibc does (Testing): on the six BSD hosts.
-- `make test` passes (91 of 91) on atla, and on the six BSD hosts (88
+- `make test` passes (91 of 91) on Fedora, and on the six BSD hosts (88
   of 88, 3 skipped), 2026-12-03.
 
 ## Phase 10: Plain text [done]
@@ -2731,7 +2736,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
   sizes.
 - Cases from the User's Guide, section 3.6 and its tables.
 
-State, 2026-12-03 (poc 0.16.0, atla):
+State, 2026-12-03 (poc 0.16.0, Fedora):
 
 - **`LoutPlain`** is z51's real back end: a page of characters, each
   word written where it falls, printed top line first without
@@ -2769,7 +2774,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
   reference's; the design and expert manuals' text is the same, and
   their messages differ only by bugs 56 and 57; the User's Guide
   halts (106) at its first `@Filter` (Phase 12).
-- `make test` passes (102 of 102) on atla, and on the six BSD hosts
+- `make test` passes (102 of 102) on Fedora, and on the six BSD hosts
   (99 of 99, 3 skipped), 2026-12-03.
 
 ## Phase 11: PDF [done]
@@ -2782,7 +2787,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
   `pdftotext`.
 - Upstream bug 2: PDF written to a pipe, fixed, with its case.
 
-State, 2026-12-03 (poc 0.16.0, atla):
+State, 2026-12-03 (poc 0.16.0, Fedora):
 
 - **`LoutPDFWriter`** is z48: the PDF file's objects, its fonts and
   pages, the page's text and graphics state, the graphics
@@ -2803,7 +2808,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
   it from the reference's arguments. The committed PDF cases use it
   and are compared with the uncompressed reference, but for
   `pdf-compressed`, which has a `compressed` file and is made and
-  compared with the compressing one. Its bytes are zlib-ng's (atla's
+  compared with the compressing one. Its bytes are zlib-ng's (Fedora's
   zlib); the BSDs' zlib compresses the same text into other bytes, so
   `tools/runcases` skips a compressed PDF case, with a "skip - " line,
   unless polout's libz is zlib-ng's. (`version` has a `compressed` file
@@ -2832,7 +2837,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
   as z50's are (its "still to do"); links come from the graphics
   interpreter's keywords. The pie package writes PostScript into a
   PDF graphic, which neither program draws.
-- `make test` passes (112 of 112) on atla, and on the six BSD hosts
+- `make test` passes (112 of 112) on Fedora, and on the six BSD hosts
   (108 of 108, 4 skipped: the 3 collation cases and `pdf-compressed`),
   2026-12-03.
 
@@ -2844,7 +2849,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
   `@Eiffel` and the rest.
 - The User's Guide's chapter 12 examples.
 
-State, 2026-12-03 (poc 0.16.0, atla):
+State, 2026-12-03 (poc 0.16.0, Fedora):
 
 - **`LoutFilter`** is z40: a filtered parameter copied into
   `louti<n>`, the command run as `system()` runs it (through
@@ -2891,7 +2896,7 @@ State, 2026-12-03 (poc 0.16.0, atla):
   text but for bug 57's positions; in PDF the reference stops with
   48.33 (bug 66), and qpdf finds polout's sound. The slides, design
   and expert manuals are as they were.
-- `make test` passes (159 of 159) on atla, and on the six BSD hosts
+- `make test` passes (159 of 159) on Fedora, and on the six BSD hosts
   (155 of 155, 4 skipped: the 3 collation cases and `pdf-compressed`),
   2026-12-03.
 
@@ -2945,7 +2950,7 @@ Done 2026-12-03, with poc 0.16.0:
   bugs 9, 22 and 79 added, each with its test.
 - **The BSD hosts**: `gmake test` passes on all six (164 of 164
   cases, 4 skipped: the 3 collation cases and `pdf-compressed`), and
-  on atla (168 of 168), 2026-12-03.
+  on Fedora (168 of 168), 2026-12-03.
 
 ## Phase 14: After the port
 
@@ -3057,7 +3062,7 @@ looked at by hand, each marked `differs`.
    documents use none of the above; differences.md, README and
    AGENTS updated; `make valgrind`; the BSD hosts.
 
-Progress, verified on atla with poc 0.16.0, 2026-12-03:
+Progress, verified on Fedora with poc 0.16.0, 2026-12-03:
 
 - **14.1.1, mirrors, done.** `LoutPDFWriter` keeps the current
   transformation matrix (`ctm`, saved with each `q`), so that links
@@ -3177,16 +3182,16 @@ Progress, verified on atla with poc 0.16.0, 2026-12-03:
   them, and numbers in the text are read by the C library (`sscanf`,
   correctly rounded), not by summing digits: on i386, x87 read
   triangular's `0.886` a float apart, giving `/YStep 141.76001`
-  where the other hosts give `141.759995` (yishana and cymoril,
+  where the other hosts give `141.759995` (NetBSD i386 and OpenBSD i386,
   2026-12-03 and 2026-12-04).
 - **14.1.6, the end, done (2026-12-04).** `docs/user/differences.md`
   lists what polout's PDF draws that lout's leaves out, with its
   tests; README.md and AGENTS.md say so. With poc 0.17.0 (5927bcaa),
-  to which atla and the six hosts moved during this phase (pounix,
+  to which Fedora and the six hosts moved during this phase (pounix,
   argparser, Ropes, podatetime and polibz installed again on each),
-  `make test` passes 177 of 177 cases on atla and 173 of 173, 4
-  skipped, on alerik, rackhir, artos, yishana, jherek and cymoril,
-  and `make valgrind` on atla finds no error (231 logs), 2026-12-04.
+  `make test` passes 177 of 177 cases on Fedora and 173 of 173, 4
+  skipped, on the six BSD hosts,
+  and `make valgrind` on Fedora finds no error (231 logs), 2026-12-04.
 
 ### Phase 14.2: PDF parity, `@Graphic` [done 2026-12-04]
 
@@ -3564,7 +3569,7 @@ within what anti-aliasing and gs's pattern snapping (14.1.5) move.
      PostScript and plain text as before (the User's Guide's time,
      and upstream bugs 56 and 57), the PDF now differing from lout's
      throughout, as this phase means it to.
-   - **i386's x87**, found on yishana and cymoril, where ten cases
+   - **i386's x87**, found on NetBSD i386 and OpenBSD i386, where ten cases
      that run PostScript failed by a thousandth here and there (`0
      1651 m` for `0 1651.001 m`). LoutPS rounded each matrix and
      point to a float only at the end of its expression, and the x87
@@ -3575,12 +3580,11 @@ within what anti-aliasing and gs's pattern snapping (14.1.5) move.
      arithmetic and the C's round it; `Invert`, in double, rounds
      each operation to a double (`LoutLibc.Double`); and
      `LoutPDFWriter`'s ctm, pattern matrices and boxes do the same
-     (`Affine`). No expected output changed on atla.
+     (`Affine`). No expected output changed on Fedora.
    - **`make valgrind`**: 193 of 193 cases, 249 logs, none failed,
      2026-12-04, before and after the x87 change. The renders were
      made again after it, with the same results.
-   - **The BSD hosts**, 2026-12-04 (poc 0.17.0): alerik, rackhir,
-     artos, jherek, yishana and cymoril pass 187 of 187 cases, with 6
+   - **The BSD hosts**, 2026-12-04 (poc 0.17.0): the six BSD hosts pass 187 of 187 cases, with 6
      skipped: the 3 that collate as glibc does, `pdf-compressed`
      (zlib-ng's bytes), and `pdf-eps-bad` and `pdf-eps-gs`, which
      need gs 10.06.0 (the hosts have 10.07.1 or 10.08.0).
@@ -3608,7 +3612,7 @@ given a font file's bytes and do no input or output of their own.
 
 1. **Test fonts and the oracle.** Small fonts committed under
    `test/fonts`, made by a fontforge script (`tools/mktestfonts`)
-   from free fonts on atla, renamed as their licences ask and with
+   from free fonts on Fedora, renamed as their licences ask and with
    the licences beside them: a TrueType font (from DejaVu Sans) and a
    CFF OpenType font (from Linux Libertine), each with the ASCII
    letters, `fi` and `fl` as `liga` ligatures, kerning pairs (in
@@ -3699,7 +3703,7 @@ given a font file's bytes and do no input or output of their own.
    `tools/mkafm`'s AFM files, and the same kern pairs (1320 and
    1316); it also checks names, `NameUnicode`, and fonts that are not
    fonts or are spoilt a byte at a time, which are refused or read,
-   never a halt. Checked on atla against fontforge's own reading of
+   never a halt. Checked on Fedora against fontforge's own reading of
    whole fonts (DejaVu Sans, Noto, Adwaita Mono, Caladea and others,
    12 in all, up to 8781 glyphs): every name, advance and box the
    same, boxes within 0.01 of a unit.
@@ -3740,7 +3744,7 @@ given a font file's bytes and do no input or output of their own.
    glyphs that `LtLatin1.LCM` names have `tools/mkafm`'s widths and
    boxes.
 
-   Checked on atla against fontforge's reading of whole fonts, the
+   Checked on Fedora against fontforge's reading of whole fonts, the
    40 CFF OpenType fonts installed (STIX Two, TeX Gyre, Libertine,
    Quivira and others):
    - polout's box for each glyph starts where `hmtx`'s left side
@@ -3995,7 +3999,7 @@ given a font file's bytes and do no input or output of their own.
    reference's PostScript with `tools/mkafm`'s renamed fonts on
    `-sFONTPATH`; `otf-name-differs`' differ, rightly, where gs
    substitutes Times-Roman for the reference's `PoloutTestSerifX`.
-8. **The rest.** A document set in system fonts on atla (Libertine,
+8. **The rest.** A document set in system fonts on Fedora (Libertine,
    DejaVu, TeX Gyre) through the three back ends, rendered; `make
    valgrind`; the BSD hosts; the User's documentation (how to write
    such an `@FontDef`) and `docs/user/differences.md`; AGENTS.md.
@@ -4016,7 +4020,7 @@ given a font file's bytes and do no input or output of their own.
    to declare such a font and what each back end does with it;
    `docs/user/differences.md` has the PDF and PostScript entries.
    Embedding permissions (`fsType`) are read but not acted on
-   (decision 28). 204 cases; passing on atla and the six BSD hosts
+   (decision 28). 204 cases; passing on Fedora and the six BSD hosts
    (198 of 198 there, the usual 6 skipped).
 
 ### Phase 14.4: UTF-8 input through the fonts' mappings [done 2026-12-04]
@@ -4045,7 +4049,7 @@ write the same output, but for plain text (decision 31), which is
 the reference's converted back to UTF-8, and for whatever this
 section lists as differing. Messages 2.50 on (reading) and 37.80 on
 (translating); new code imports pounicode (`Utf8`, `Unicode`),
-installed with poc 0.17.0 on atla and the six hosts (2026-12-04).
+installed with poc 0.17.0 on Fedora and the six hosts (2026-12-04).
 
 1. **Reading.** `-8` (`LoutCommand`, and the usage message). The
    lexer checks each file's UTF-8 as it reads it (`SrcNext`, whose
@@ -4152,7 +4156,7 @@ Findings (2026-12-04, poc 0.17.0):
     to UTF-8, but in the slides, where Symbol's ↑ and ≠ now print as
     those characters (decision 31).
 - **Tests.** 209 cases, 5 of them new. `make test` and `make valgrind`
-  are clean (269 logs) on atla. `gmake test` passes on the six BSD
+  are clean (269 logs) on Fedora. `gmake test` passes on the six BSD
   hosts, 203 of 203 cases with 6 skipped, as before. Checked
   2026-12-04 with poc 0.17.0.
 
@@ -4278,7 +4282,7 @@ open:
   `utf8-page-overflow` and `utf8-page-overflow-pdf` moved by 58 and
   56 units, and render without overlap (ghostscript and poppler,
   600 dpi), 2026-12-04 (docs/developer/POLOUT-BUGS.md, 2).
-  With both fixed, `make test` passes on atla and the six BSD hosts
+  With both fixed, `make test` passes on Fedora and the six BSD hosts
   (212 of 212 cases there, 6 skipped), poc 0.17.0, 2026-12-04.
 - **Small capitals count capitals**: `MapSmallCaps` turns a word
   counting the capitals of its characters as characters it needs
@@ -4419,7 +4423,7 @@ rendering the same: `book-floats`, `collate-utf8`,
 `linkdest-first-in-cat` (upstream bug 83) and `long-heading-plain`
 (a heading too wide for a line, whose plain text and messages are
 the reference's); 224 cases in all. `make test` and `make valgrind`
-pass on atla, and `gmake test` on the six BSD hosts, with poc 0.17.0,
+pass on Fedora, and `gmake test` on the six BSD hosts, with poc 0.17.0,
 2026-12-05.
 
 ### Phase 14.6: Oberon-2 and Ada 2022 in poprg2lout [done]
@@ -4443,9 +4447,7 @@ by polout (`make polcase`, `differs`) and checked by hand.
   `^`, `~`, `&`, `|`, ...), most of which are tokens already.
   Comments: `(* ... *)`, which nest.
 - **Ada 2022** needs more of the scanner:
-  The Ada 2022 Reference Manual is in
-  `~/Reference/Computer/Languages/Ada/ARM/2022` (PDF, HTML and text);
-  the section numbers below are its.
+  The section numbers below are the Ada 2022 Reference Manual's.
   - keywords are case-insensitive (2.9: "some or all of the letters
     of a reserved word may be in upper case"): its 74 reserved words,
     `abort` to `xor`, Ada 2012's 73 and `parallel` (counted from
@@ -4503,7 +4505,7 @@ by polout (`make polcase`, `differs`) and checked by hand.
 5. **Documents**: `docs/user/differences.md` (the two languages,
    nested Haskell comments, the usage message), a user's guide page
    for both languages, README and NEWS.md's `## Unreleased`.
-6. `make test` and `make valgrind` on atla, `gmake test` on the six
+6. `make test` and `make valgrind` on Fedora, `gmake test` on the six
    BSD hosts.
 
 **Done** (2026-12-05, poc 0.17.0):
@@ -4562,7 +4564,7 @@ by polout (`make polcase`, `differs`) and checked by hand.
    library's four files, the two languages, nested Haskell comments),
    README.md and NEWS.md.
 6. **Tests**: `make test` (232 of 232) and `make valgrind` (301
-   logs, none failed) on atla, and `gmake test` on the six BSD hosts
+   logs, none failed) on Fedora, and `gmake test` on the six BSD hosts
    (226 of 226, 6 skipped), 2026-12-05, poc 0.17.0.
 
 The phase is done (2026-12-05).
@@ -4617,7 +4619,7 @@ quotesingle` and `@Char grave`. Without `-8` nothing changes.
 6. **Documents**: `docs/user/utf8.md`, `programs.md` and
    `differences.md`.
 7. **Tests**: `make test` (239 of 239) and `make valgrind` (311
-   logs, none failed) on atla, and `gmake test` on the six BSD hosts
+   logs, none failed) on Fedora, and `gmake test` on the six BSD hosts
    (233 of 233, 6 skipped), 2026-12-05.
 
 The phase is done (2026-12-05).
@@ -4630,7 +4632,7 @@ Bidirectional Algorithm (UAX #9). Today polout sets every word left to
 right in the order it is typed: Hebrew in Droid Sans Hebrew comes out
 with each word's letters, and the words, reversed (seen 2026-12-09).
 lout does no bidi, so every case is made by polout (`differs`); the
-oracles are Unicode's conformance tests and `fribidi` (1.0.16 on atla,
+oracles are Unicode's conformance tests and `fribidi` (1.0.16 on Fedora,
 2026-12-09). Decision 47's questions are to be answered first.
 
 1. **Unicode's data.** A tool writes tables from the Unicode
@@ -4688,7 +4690,7 @@ their fonts, under `-8` and with OpenType fonts only (an AFM file has
 no shaping). Today pofonts reads `GSUB` lookup types 1 and 4 (single
 and ligature substitution) and `GPOS` type 2 (pair kerning), and
 `LoutOpenType` takes the features of script `latn`, else `DFLT`
-(2026-12-09). The oracle is HarfBuzz's `hb-shape` (on atla,
+(2026-12-09). The oracle is HarfBuzz's `hb-shape` (on Fedora,
 2026-12-09), which gives a word's glyphs and their positions; lout
 cannot set either script. Decision 48's questions are to be answered
 first.
@@ -4739,7 +4741,7 @@ first.
 ### Phase 14.10: Chinese, Japanese and Korean, set horizontally (decision 49) [not begun]
 
 Under `-8`, Chinese, Japanese and Korean set left to right, in fonts
-that hold them. None can be today (2026-12-09): the CJK fonts on atla
+that hold them. None can be today (2026-12-09): the CJK fonts on Fedora
 are collections (`NotoSansCJK-*.ttc`, five fonts in each, and the
 variable `NotoSerifCJK-VF.ttc`), which pofonts refuses (`ttcf`,
 polout's fatal error 37.71); the variable ones' outlines are CFF2,
@@ -4805,7 +4807,7 @@ galleys can flow sideways (`horizontally`, KW_HORIZ in externs.h, in
 the expert's guide), into targets laid out across a page. PDF has
 vertical writing of its own (`Identity-V`, `/W2`), and PostScript
 too (`WMode` 1). `hb-shape --direction=ttb` is the oracle for glyphs
-and vertical advances (on atla, 2026-12-09). Decision 50's questions
+and vertical advances (on Fedora, 2026-12-09). Decision 50's questions
 are to be answered first.
 
 1. **Spike: galleys and turning.** Lout sizes an object before it

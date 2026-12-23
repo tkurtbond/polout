@@ -1,1 +1,4 @@
 /build/
+# what is particular to one machine: where the references are, the hosts
+/local.mk
+/AGENTS.local.md

@@ -22,7 +22,7 @@ if [ -f "$case/differs" ]; then
   echo "mkcase: $case differs from the reference on purpose; its expected results are polout's, checked by hand" >&2
   exit 2
 fi
-tmp=$(mktemp -d "${TMPDIR:-/usr/local/sw/tmp}/mkcase.XXXXXX") || exit 2
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/mkcase.XXXXXX") || exit 2
 trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
 
 "$here/runcase" "$1" ref "$case" "$tmp/run" || exit 2

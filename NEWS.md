@@ -4,6 +4,38 @@ What changed in each release of polout and poprg2lout, newest first.
 Each section is `## x.y.z (yyyy-mm-dd)`; `make dist` refuses a version
 without one. What is not yet released is under `## Unreleased`.
 
+## Unreleased
+
+- **A font's glyph shared by several characters is set for each of
+  them.** Some fonts draw their lowercase letters with their capitals'
+  glyphs, say, and lowercase text in them came out as spaces. A font
+  may also have any number of ligatures: a font file with too many,
+  such as Font Awesome 6 Free, or an AFM file with more than about 500
+  entries of them, was a fatal error, in lout too (PLAN.md, decision
+  46, upstream bug 86). Tests `otf-shared-glyph`,
+  `otf-pdf-shared-glyph`.
+- **CID-keyed OpenType fonts** are embedded in PostScript, where
+  polout warned that it could not embed them (decision 51). The
+  PostScript needs LanguageLevel 3. Tests `otf-cid`, `otf-pdf-cid`.
+- **`tools/mkfontdefs`**, new, writes `@FontDef` databases for the font
+  files or directories it is given, or for every font installed
+  ([docs/user/fonts.md](docs/user/fonts.md)).
+- **`glyphshow` in a `@Graphic`** is drawn in PDF, where such a graphic
+  was not drawn in full (polout bug 7). Tests `pdf-glyphshow`,
+  `otf-pdf-glyphshow`.
+- Fixed: a character a font lacks took its unaccented form's metrics
+  even when the font lacks that too; it is now a space, with warning
+  37.60 (upstream bug 87). Test `afm-unaccented-missing`.
+- Fixed, in PDF: the word after a `Q` could be set in the wrong
+  characters, when an OpenType font was set inside the matching `q`
+  (polout bug 5); and a texture made of a string made poppler rebuild
+  the file (polout bug 6). Tests `otf-pdf-font-after-q`,
+  `pdf-texture-string-font`.
+- **Building polout needs one more library**, pofonts, which has
+  polout's OpenType modules, now shared with poroff. The README lists
+  every library with the version it needs, pounicode among them, which
+  it left out before; all of them have releases.
+
 ## 0.4.0 (2026-12-05)
 
 - **`SOURCE_DATE_EPOCH`**, as lout's GitHub fork has it: when set to

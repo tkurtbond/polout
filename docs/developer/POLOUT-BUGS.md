@@ -62,8 +62,8 @@ it. Numbers are never reused.
 ## 3. `@Rotate` sizes differ on 32-bit x86 [fixed 2026-12-05]
 
 - **Found:** 2026-12-05, setting lout's manuals with `gmake manuals`
-  on cymoril (OpenBSD 7.9 i386): the design and expert manuals'
-  PDF differed from atla's (and jherek's), a few `@Rotate`d objects
+  on OpenBSD 7.9 i386: the design and expert manuals'
+  PDF differed from Fedora's (and OpenBSD amd64's), a few `@Rotate`d objects
   a unit apart (design page 38's arrows, expert pages 19 and 46),
   and the interpreter's coordinates off by a thousandth after them.
 - **What:** an object rotated by `@Rotate` could be a unit smaller
@@ -82,15 +82,15 @@ it. Numbers are never reused.
   the interpreter's arithmetic; `RotateSize`'s doubles were missed.
 - **Fix:** each operation of `RotateSize`, and each of libm's
   results, is rounded to a double (`LoutLibc.Double`), as SSE's
-  arithmetic and the C's are. No expected output changed on atla;
-  lout's four manuals set on cymoril are now the same as atla's but
-  for the time the User's Guide prints, and atla's are unchanged.
+  arithmetic and the C's are. No expected output changed on Fedora;
+  lout's four manuals set on OpenBSD i386 are now the same as Fedora's but
+  for the time the User's Guide prints, and Fedora's are unchanged.
   The other `LONGREAL` arithmetic was looked at: `LoutGaps.Degrees`
   is exact; `OpenType.ThousandthsReal` divides font units by units
   per em before rounding, which double rounding could change only
   for a quotient within an ulp of a half or whole, and is left.
 - **Case:** `rotate-arrows` (the design manual's `@DoubleArrow`,
-  made with the reference), which fails on cymoril without the fix.
+  made with the reference), which fails on OpenBSD i386 without the fix.
 
 ## 4. A sub-subsection's bookmark ends a first run [fixed 2026-12-05]
 
@@ -116,7 +116,7 @@ it. Numbers are never reused.
   limit applies; fatal errors are still fatal. `@Bookmark` uses them
   in place of the error block. The book's messages, on its first run
   and with `-r3`, are now the same as lout's, and its PostScript is
-  too but for the bookmarks' pdfmarks (checked on atla).
+  too but for the bookmarks' pdfmarks (checked on Fedora).
 - **Case:** `bookmark-subsubsection` (made with polout, `differs`
   for the pdfmarks; its messages are the reference's), which fails
   without the fix; and `LoutDiagTest` for `Silence`.

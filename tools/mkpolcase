@@ -19,7 +19,7 @@ if [ ! -f "$case/differs" ]; then
   exit 2
 fi
 tools=$(cd "$(dirname "$0")" && pwd)
-tmp=$(mktemp -d "${TMPDIR:-/usr/local/sw/tmp}/mkpolcase.XXXXXX")
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/mkpolcase.XXXXXX")
 trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
 "$tools/runcase" "$bindir" polout "$case" "$tmp/out"
 

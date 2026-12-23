@@ -84,9 +84,22 @@ it. polout keeps the files those runs write in lout's formats.
 
 ## Building
 
-It needs `poc` (0.17.0), GNU make, zlib, and the poc libraries
-pounix, Ropes, pounicode, podatetime, polibz and pofonts installed for
-`-OC` in `~/.local/lib/poc` (`POCLIBDIR`). Then:
+It needs [`poc`](https://github.com/tkurtbond/peaseblossom) (0.21.0, the
+version it is tested with), GNU make, zlib, and these poc libraries, at
+these versions or later, installed for `-OC` in `~/.local/lib/poc`
+(`POCLIBDIR`), pounicode before Ropes. A library works only with the poc
+that built it, so install each again after upgrading poc.
+
+| Library | Version | Install |
+|---|---|---|
+| [pounicode](https://github.com/tkurtbond/pounicode) | 0.1.0 | `make install` |
+| [oberon-ropes](https://github.com/tkurtbond/oberon-ropes) | 0.1.0 | `make -f pocGNUmakefile install` |
+| [pounix](https://github.com/tkurtbond/pounix) | 0.1.0 | `make install` |
+| [poDateTime](https://github.com/tkurtbond/poDateTime) | 1.0.0 | `make install` |
+| [polibz](https://github.com/tkurtbond/polibz) | 0.1.0 | `make install` |
+| [pofonts](https://github.com/tkurtbond/pofonts) | 0.1.0 | `make install` |
+
+Then:
 
     make                  # build/bin/polout, build/bin/poprg2lout
     make test             # unit and case tests; needs no lout
@@ -101,8 +114,8 @@ library in `$(PREFIX)/lib/polout`, where the installed polout looks
 for it, and ends with the library's initializing run (`polout -x`).
 `polout -V` says where it looks. `make valgrind` runs the tests under
 valgrind. Testing against the original (`make case`, `make compare`)
-needs lout 3.41 built from source, with and without PDF compression
-(see AGENTS.md); ghostscript, poppler-utils and qpdf are used to
+needs lout 3.41 built from source, with and without PDF compression,
+in `REFERENCE` and `REFERENCEZ` (see AGENTS.md); ghostscript, poppler-utils and qpdf are used to
 check PostScript and PDF output, and `tools/rendercompare` renders
 polout's PDF beside lout's PostScript. A few cases need the version
 of gs named in their `gs` file, and are skipped elsewhere.
