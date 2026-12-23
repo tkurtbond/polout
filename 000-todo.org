@@ -1,0 +1,7 @@
+* TODO Check why the User's Guide takes so much time compared to lout.
+Measured 2026-12-23 on Fedora, polout 0.5.0 (before its release), one run of manuals/user/all:
+- PDF (-PDF): polout about 20 s, lout 3 s.  Memory: 418 MB, lout 80 MB.
+- PostScript: polout 12.6 s, lout 4.6 s.  Memory: 348 MB, lout 108 MB.
+Not poc 0.22.0's doing: polout built with poc 0.21.0 takes the same time.
+polout 0.4.0 takes about the same, too, perhaps a little less (the timings vary).
+perf, PDF: 28% of the time is in GarbageCollectedHeap.TakeFromFreeList (the heap's search of its free lists), then LoutList.New 8%, LoutList.CopyObject 7%, GarbageCollectedHeap.MarkCandidate 6%, GarbageCollectedHeap.AllocateFrom 4%, memmove 4%.
