@@ -388,7 +388,7 @@ END LibDir;
    the search paths. LoutDiag and LoutFiles must have been initialized
    for the run. *)
 PROCEDURE Parse*(runNum: INTEGER);
-  VAR i, n: INTEGER; a, arg: LS.String; stdinSeen: BOOLEAN;
+  VAR i, n: INTEGER; a, arg: LS.String; stdinSeen, seenBefore: BOOLEAN;
     f: INTEGER; err: LoutIO.File;
 BEGIN
   backEnd := postScript;
@@ -522,8 +522,11 @@ BEGIN
   IF runs = 0 THEN runs := 1 END;
 
   IF useCollate & ~LoutLibc.SetCollate() THEN
+    (* the C library then collates by byte, and the run goes on *)
+    seenBefore := LoutDiag.Seen();
     LoutDiag.Error(1, 30, "unable to initialize collation", LoutDiag.warn,
-      LoutDiag.none)
+      LoutDiag.none);
+    LoutDiag.Excuse(seenBefore)
   END;
 
   (* the last run writes the output; the others write nothing *)

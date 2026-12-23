@@ -8,6 +8,10 @@ without one. What is not yet released is under `## Unreleased`.
 
 - **Faster**: a word's text is allocated once, not twice, which takes
   about a tenth off the time the User's Guide takes in PostScript.
+- **A locale whose sort order can't be set no longer stops polout**, as
+  it stops lout (PLAN.md, upstream bug 88). On NetBSD that was every
+  UTF-8 locale. polout still warns, `unable to initialize collation`,
+  and sorts by byte.
 
 ## 0.5.0 (2026-12-23)
 

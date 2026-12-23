@@ -1,0 +1,4 @@
+@SysInclude { doc }
+@Doc @Text @Begin
+A locale the C library does not have is warned of, and the document is set.
+@End @Text

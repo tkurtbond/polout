@@ -272,6 +272,10 @@ font's mapping, else, in an OpenType or TrueType font, by its glyph id
 `make test` and `make valgrind` on Fedora, and `gmake test` (with
 pofonts' own) on the five x86 BSD hosts (251
 cases, 6 skipped).
+Upstream bug 88 is fixed (2026-12-23): a locale whose collation can't be
+set, as every UTF-8 locale on NetBSD, is warned of and the run goes on
+(case `locale-missing`); 258 cases, passing `make test` on Fedora, and
+`gmake test` on the five x86 BSD hosts (252 cases, 6 skipped).
 Decisions 1–46, 51 and 52 are answered; 47 (bidirectional text, Phase 14.8),
 48 (Hebrew and Arabic, Phase 14.9), 49 (Chinese, Japanese and Korean,
 Phase 14.10) and 50 (vertical text, Phase 14.11) are open

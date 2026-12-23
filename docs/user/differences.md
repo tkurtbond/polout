@@ -57,6 +57,12 @@ difference not listed here is a bug (PLAN.md, decision 2).
   value gives other dates in other time zones: for UTC, which
   reproducible builds want, set `TZ=UTC0` as well, as in
   `SOURCE_DATE_EPOCH=1747772928 TZ=UTC0 polout doc > doc.ps`. Tests: `epoch-ps`, `epoch-pdf`.
+- **A locale whose collation can't be set** (PLAN.md, upstream bug 88),
+  such as one that isn't installed, or any UTF-8 locale on NetBSD, is
+  warned of (`unable to initialize collation`), and the document is
+  set, its index sorted by byte. lout gives the warning and then stops
+  with `exiting now (error in definitions)`. With `-l`, or
+  `LC_ALL=C`, there is no such warning. Test: `locale-missing`.
 
 ## Messages
 

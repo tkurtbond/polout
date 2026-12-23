@@ -18,7 +18,8 @@
 # "00symbol 1 ..." and "1&..." lines show), and a missing locale is C.
 # Such a case is skipped, with a "skip - " line, unless sort, which uses
 # strcoll, puts a few lines in glibc's order in that locale (PLAN.md,
-# Phase 9).
+# Phase 9). The locale none.such, which no C library has, is not a
+# collation case's: polout warns of it and goes on in C, everywhere.
 #
 # A case with a compressed file writing PDF (-PDF or -pdf in its args)
 # was made with the compressing reference
@@ -73,6 +74,7 @@ for args in "$casedir"/*/args; do
   name=$(basename "$case")
   out=$outdir/$name
   if [ -f "$case/locale" ] && [ "$(cat "$case/locale")" != C ] &&
+     [ "$(cat "$case/locale")" != none.such ] &&
      ! collates "$(cat "$case/locale")"; then
     echo "skip - $name (LC_ALL=$(cat "$case/locale") does not collate as glibc does here)"
     skipped=$((skipped + 1))

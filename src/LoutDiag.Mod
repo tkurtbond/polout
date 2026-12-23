@@ -407,6 +407,14 @@ PROCEDURE CheckErrorBlocks*;
 BEGIN ASSERT((blockTop = 0) & (silent = 0), OpenBlocks)
 END CheckErrorBlocks;
 
+(* polout's own. Seen() is as it was, seenBefore, before a warning that
+   is not about the document. The parser ends a run whose definitions
+   gave a warning, and in the C a warning about the locale, given before
+   any file was read, ended it too (PLAN.md, upstream bug 88) *)
+PROCEDURE Excuse*(seenBefore: BOOLEAN);
+BEGIN ASSERT(~building, NotBuilding); seen := seenBefore
+END Excuse;
+
 (* ErrorInit, which each run begins with: no error seen, no error block
    open, no file's banner written. Unlike the C's, it leaves the -e file
    open, so that every run's messages go to it: the C forgot the file at

@@ -1789,6 +1789,20 @@ is raised with the user before it goes here.
     with warning 37.60. Test: `afm-unaccented-missing` (differs, made
     with polout; its font, `PoloutTestNoE.afm`, written by hand, has
     `a` but no `e`, so `à` still borrows and `é` does not).
+88. **A locale whose collation can't be set ends the run** (found
+    2026-12-23, running podoc's tests on NetBSD). Each run calls
+    `setlocale(LC_COLLATE, "")` unless `-l`, and when it fails gives
+    warning 1.30, "unable to initialize collation" (z01.c). That sets
+    `error_seen`, and the parser (z06.c) ends a run whose definitions
+    have given a warning (fatal error 6.14 or 6.39), so the run ends at
+    the first definitions read, for a warning that is not about them.
+    NetBSD's C library refuses `LC_COLLATE` for every locale tried but C
+    (`C.UTF-8` and `en_US.UTF-8` among them), so there no document
+    could be set in a UTF-8 locale without `-l`; elsewhere a locale that
+    isn't installed does it. In polout the warning is still given, on
+    every run (the user's choice, 2026-12-23), but no longer counts as
+    one seen (`LoutDiag.Excuse`), and the run goes on, collating by
+    byte. Test: `locale-missing` (differs, made with polout).
 
 ## Lout after 3.41
 
