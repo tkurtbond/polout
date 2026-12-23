@@ -12,3 +12,8 @@ Checked 2026-12-23:
 - Both: the collector's mark stack (16,384 entries) overflows, the Guide needing 18,977, so the heap is walked again.  Fixed in Peaseblossom's tree (enhancement 32), in no release yet: PDF 11.6 s became 10.8 s, PostScript 9.6 s became 9.0 s.
 - What is left is mostly Manifest, expanding and copying objects.  The size of polout's nodes matters little (200 bytes more in each: 3%).
 - Not worth it: a heap growing to 4 times the live data (0.8 s less, 200 MB more).
+* TODO Rebuild polout with the next poc release (after 0.22.0).
+Its collector has the heap changes that speed up the User's Guide (Peaseblossom's PLAN.md, "Ongoing implementation enhancements", 31 and 32).
+- Install the libraries polout uses again with the new poc first, on Fedora and the BSD hosts: poc refuses a library another version installed.
+- Then run the tests on all of them, and time the User's Guide again: about 11 s expected in PDF, about 9 s in PostScript, on Fedora.
+- Update the poc version in README.md and AGENTS.md.
