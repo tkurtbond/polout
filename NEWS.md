@@ -4,7 +4,7 @@ What changed in each release of polout and poprg2lout, newest first.
 Each section is `## x.y.z (yyyy-mm-dd)`; `make dist` refuses a version
 without one. What is not yet released is under `## Unreleased`.
 
-## Unreleased
+## 0.5.0 (2026-12-23)
 
 - **A font's glyph shared by several characters is set for each of
   them.** Some fonts draw their lowercase letters with their capitals'
