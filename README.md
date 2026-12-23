@@ -95,7 +95,7 @@ that built it, so install each again after upgrading poc.
 | [pounicode](https://github.com/tkurtbond/pounicode) | 0.1.0 | `make install` |
 | [oberon-ropes](https://github.com/tkurtbond/oberon-ropes) | 0.1.0 | `make -f pocGNUmakefile install` |
 | [pounix](https://github.com/tkurtbond/pounix) | 0.1.0 | `make install` |
-| [poDateTime](https://github.com/tkurtbond/poDateTime) | 1.0.0 | `make install` |
+| [poDateTime](https://github.com/tkurtbond/poDateTime) | 1.0.1 | `make install` |
 | [polibz](https://github.com/tkurtbond/polibz) | 0.1.0 | `make install` |
 | [pofonts](https://github.com/tkurtbond/pofonts) | 0.1.0 | `make install` |
 
