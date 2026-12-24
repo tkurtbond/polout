@@ -287,6 +287,11 @@ PDF, with the same output, as have all the manuals; cases
 `copied-word`, `copied-word-pdf`, `copied-word-plain`; 261 cases,
 passing `make test` and `make valgrind` on Fedora, and `gmake test` on
 the six BSD hosts (255 cases, 6 skipped), all with poc 0.23.0.
+The version strings say that the programs are ports (2026-12-24,
+decision 6): "(ported from Basser Lout 3.41)" and "(ported from prg2lout
+2.5)"; still 261 cases, passing `make test` on Fedora, `make valgrind`'s
+checks there (its cases run in ten parts at once, by a script), and
+`gmake test` on the six BSD hosts (255 cases, 6 skipped), all at 122e9ec.
 Decisions 1–46, 51 and 52 are answered; 47 (bidirectional text, Phase 14.8),
 48 (Hebrew and Arabic, Phase 14.9), 49 (Chinese, Japanese and Korean,
 Phase 14.10) and 50 (vertical text, Phase 14.11) are open
