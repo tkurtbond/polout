@@ -1,0 +1,7 @@
+@SysInclude { doc }
+def @Name { Definitions }
+@Doc @Text @Begin
+# @S makes a word capitals in plain text; the next copy of the symbol's
+# body must not be
+@PP @Name @S @Name @Name
+@End @Text

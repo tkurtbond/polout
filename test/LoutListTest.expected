@@ -41,3 +41,7 @@ ok   - EqualManifested of gaps
 ok   - Image of ACAT
 ok   - Image of CLOSURE
 ok   - Image out of range
+ok   - CopyObject shares a word's text
+ok   - Own, and a change
+ok   - the words that shared the text keep it
+ok   - nodes fit the heap's exact sizes

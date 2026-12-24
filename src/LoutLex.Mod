@@ -407,7 +407,7 @@ BEGIN
   fw := fname(N.Word);
   len := LS.Length(fw.text^) - LS.Length(F.sourceSuffix);
   IF (len >= 0) & LS.EndsWith(fw.text^, F.sourceSuffix) THEN
-    fw.text[len] := 0X
+    L.Own(fw); fw.text[len] := 0X
   END;
   IF ~inDefinitions
      OR (F.FileNum(fw.text^, "") = F.noFile)

@@ -212,7 +212,8 @@ BEGIN
   suppressVisible := s.ssSuppress
 END ClearScopeSnapshot;
 
-(* The name word of s's name in the table, if there is one, else NIL *)
+(* The name word of s's name in the table, if there is one, else NIL.
+   Compares without taking each text's length first, for speed. *)
 PROCEDURE FindName(s-: ARRAY OF CHAR; start, len: LONGINT): N.Word;
   VAR entry, plink, p: Node; w: N.Word; i: LONGINT; same: BOOLEAN;
 BEGIN
@@ -220,11 +221,12 @@ BEGIN
   plink := L.Down(entry);
   WHILE plink # entry DO
     p := L.Child(plink); w := p(N.Word);
-    IF LS.Length(w.text^) = len THEN
+    IF len < LEN(w.text^) THEN
       i := 0; same := TRUE;
       WHILE same & (i < len) DO
-        same := w.text[i] = s[start + i]; INC(i)
+        same := (w.text[i] = s[start + i]) & (w.text[i] # 0X); INC(i)
       END;
+      same := same & (w.text[len] = 0X);
       IF same THEN RETURN w END
     END;
     plink := L.NextDown(plink)

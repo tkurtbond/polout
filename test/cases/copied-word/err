@@ -1,0 +1,2 @@
+polout file "in.lout":
+   10,27: character "\220" replaced by space (it has no glyph in font Symbol Base)

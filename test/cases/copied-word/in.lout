@@ -1,0 +1,13 @@
+@SysInclude { doc }
+def @Lig { Definitions }
+def @Dot { "x\220y" }
+def @Punct { 'quoted, }
+@Doc @Text @Begin
+# the text of a symbol's body is copied each time: what is done to one
+# copy (a ligature, a missing glyph, margin kerning) must not show in
+# the next
+@PP @Lig { Courier Base } @Font @Lig @Lig
+@PP { Symbol Base } @Font @Dot @Dot
+@PP 3c @Wide marginkerning @Break { @Punct @Punct @Punct @Punct @Punct @Punct @Punct }
+@PP @Punct @Punct
+@End @Text

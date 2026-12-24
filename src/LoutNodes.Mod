@@ -16,7 +16,7 @@ MODULE LoutNodes;
        Item       what has a position and SECOND_UNION's fields
          GapObj   GAP_OBJ, TSPACE, TJUXTA (os5)
          Symbol   MACRO, LOCAL, LPAR, NPAR, RPAR (os6)
-         Sized    what has THIRD_UNION's fields
+         Sized    what has THIRD_UNION's fields, but for Word's own
            Word   WORD, QWORD (os1)
            Object every other kind (os2, os3)
              Head HEAD (os2a)
@@ -449,12 +449,30 @@ TYPE
     importsEncl*: BOOLEAN
   END;
 
-  (* THIRD_UNION *)
+  (* THIRD_UNION, but for the fields only words use, which are Word's.
+     They would make an Object more than 512 bytes with the heap's
+     header, and poc's heap keeps free blocks by exact size only up to
+     that: beyond it, it searches a list of mixed sizes. *)
   Sized* = POINTER TO SizedDesc;
   SizedDesc* = RECORD (ItemDesc)
     (* os31: an object's size *)
     back*, fwd*: ARRAY 2 OF INTEGER;
     compCount*: INTEGER;   (* back(x, COLM) *)
+    (* a filter's symbol *)
+    filterActual*: Node
+  END;
+
+  (* os1: the C's text is inline, with MAX_WORD as its limit *)
+  Word* = POINTER TO WordDesc;
+  WordDesc* = RECORD (SizedDesc)
+    text*: LS.String;
+    saveMark*: INTEGER;  (* word_save_mark, over fpos's line and column *)
+    (* what text's bytes are (Phase 14.4, decisions 30 and 32): under
+       -8, utf8Text until Manifest gives the word its font, and then the
+       codes of that font's mapping, the number here; rawText, codes
+       from a library file, which are never translated *)
+    textMap*: INTEGER;
+    (* THIRD_UNION's fields for words with other uses *)
     (* a database *)
     dbFile*: LoutIO.File;  (* db_filep *)
     dbLines*: Lines;
@@ -474,21 +492,7 @@ TYPE
     typeOfFile*: INTEGER;
     usedSuffix*: BOOLEAN;
     updated*: BOOLEAN;
-    path*: INTEGER;
-    (* a filter's symbol *)
-    filterActual*: Node
-  END;
-
-  (* os1: the C's text is inline, with MAX_WORD as its limit *)
-  Word* = POINTER TO WordDesc;
-  WordDesc* = RECORD (SizedDesc)
-    text*: LS.String;
-    saveMark*: INTEGER;  (* word_save_mark, over fpos's line and column *)
-    (* what text's bytes are (Phase 14.4, decisions 30 and 32): under
-       -8, utf8Text until Manifest gives the word its font, and then the
-       codes of that font's mapping, the number here; rawText, codes
-       from a library file, which are never translated *)
-    textMap*: INTEGER
+    path*: INTEGER
   END;
 
   (* os2, os3: closures and the other objects *)

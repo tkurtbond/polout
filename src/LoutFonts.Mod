@@ -2380,6 +2380,7 @@ BEGIN
   END;
 
   IF ~need THEN
+    L.Own(w);  (* a copy may share its text *)
     j := 0;
     FOR k := 0 TO n - 1 DO
       u := runes[k];
@@ -2470,6 +2471,7 @@ BEGIN
   END;
 
   (* its codes in the page *)
+  L.Own(w);
   j := 0;
   FOR k := 0 TO n - 1 DO
     u := runes[k];
@@ -2569,6 +2571,7 @@ BEGIN
             "character %s replaced by space (it has no glyph in font %s)",
             D.warn, pos);
           Txt.SayCode(m, c); D.S(ff^); D.End;
+          L.Own(w); s := w.text;  (* a copy may share it *)
           s[p - 1] := " "; buff[q] := " "
         END
       ELSIF w.wordLigatures & f.Ligature(s^, p - 1, next, code) THEN
@@ -3035,7 +3038,7 @@ BEGIN
 
   (* in plain text, the mapping only *)
   IF C.backEnd = C.plain THEN
-    i := 0;
+    L.Own(w); s := w.text; i := 0;
     WHILE s[i] # 0X DO
       uc := Maps.Map(m, Maps.upper, s[i]);
       IF uc # 0X THEN s[i] := uc END;

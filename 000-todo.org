@@ -10,6 +10,7 @@ Checked 2026-12-23:
 - PDF: polout runs the diagrams' PostScript, as lout does not, and its dictionaries' tables are over 512 bytes, for which poc's heap searched one unsorted free list.  Fixed in Peaseblossom's tree (its PLAN.md, "Ongoing implementation enhancements", 31), in no release of poc yet: 18.9 s became 13.1 s.
 - Both: a word's text was allocated twice.  Fixed in LoutList.NewWord: PostScript 10.0 s became 8.7 s.
 - Both: the collector's mark stack (16,384 entries) overflows, the Guide needing 18,977, so the heap is walked again.  Fixed in Peaseblossom's tree (enhancement 32), in no release yet: PDF 11.6 s became 10.8 s, PostScript 9.6 s became 9.0 s.
+- Done 2026-12-23, with poc 0.23.0: copies of a word share its text, Object nodes fit the heap's exact sizes, Link and DisposeChild do less.  PostScript 10.4 s became 8.0 s, PDF 11.0 s became 9.9 s.
 - What is left is mostly Manifest, expanding and copying objects.  The size of polout's nodes matters little (200 bytes more in each: 3%).
 - Not worth it: a heap growing to 4 times the live data (0.8 s less, 200 MB more).
 * TODO Rebuild polout with the next poc release (after 0.22.0).

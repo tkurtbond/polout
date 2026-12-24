@@ -188,6 +188,28 @@ BEGIN
   Report(~L.EqualManifested(Gap(1), Gap(2)), "EqualManifested of gaps")
 END Melding;
 
+(* A word's copy shares its text until either is given its own *)
+PROCEDURE Sharing;
+  VAR x, y, z: N.Node; w: N.Word;
+BEGIN
+  x := Word("hello");
+  y := L.CopyObject(x, LoutDiag.none, TRUE);
+  z := L.CopyObject(y, LoutDiag.none, TRUE);
+  Report(y(N.Word).text = x(N.Word).text, "CopyObject shares a word's text");
+  w := y(N.Word); L.Own(w); w.text[1] := 0X;
+  Report(w.text^ = "h", "Own, and a change");
+  Report((x(N.Word).text^ = "hello") & (z(N.Word).text^ = "hello"),
+    "the words that shared the text keep it")
+END Sharing;
+
+(* poc's heap keeps free blocks by exact size up to 512 bytes, with a
+   header of up to 16: the nodes made most must fit *)
+PROCEDURE Sizes;
+BEGIN
+  Report((SIZE(N.ObjectDesc) <= 496) & (SIZE(N.WordDesc) <= 496)
+    & (SIZE(N.GapObjDesc) <= 496), "nodes fit the heap's exact sizes")
+END Sizes;
+
 PROCEDURE Images;
   VAR s: LS.String;
 BEGIN
@@ -198,6 +220,6 @@ END Images;
 
 BEGIN
   failures := 0;
-  Lists; Definites; Words; Copying; Inserting; Melding; Images;
+  Lists; Definites; Words; Copying; Inserting; Melding; Images; Sharing; Sizes;
   IF failures > 0 THEN Out.Int(failures, 0); Out.String(" failed"); Out.Ln END
 END LoutListTest.

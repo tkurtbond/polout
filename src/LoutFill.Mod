@@ -224,6 +224,7 @@ BEGIN
     END;
     g.underline := first.underline;
     L.Link(parent, g);
+    L.Own(first); s := first.text;  (* a copy may share it *)
     FOR i := 0 TO len - count DO s[i] := s[i + count] END;
     F.WordSize(first)
   END
@@ -264,6 +265,7 @@ BEGIN
     z.underline := last.underline;
     F.WordSize(z);
     N.SetSize(z, colm, 0, 0);
+    L.Own(last); s := last.text;  (* a copy may share it *)
     s[len - count] := 0X;
     F.WordSize(last);
     L.Link(parent, z)

@@ -276,6 +276,19 @@ Upstream bug 88 is fixed (2026-12-23): a locale whose collation can't be
 set, as every UTF-8 locale on NetBSD, is warned of and the run goes on
 (case `locale-missing`); 258 cases, passing `make test` on Fedora, and
 `gmake test` on the five x86 BSD hosts (252 cases, 6 skipped).
+Copies of a word share its text (2026-12-23): `CopyObject` made over
+40% of all allocations, copying words' texts. A module that changes, in
+place, the text of a word it did not just make calls `LoutList.Own`
+first, also when it does so through a pointer (`s := w.text`). An
+`Object` node stays under 512 bytes with the heap's header (a test in
+`LoutListTest`), beyond which poc's heap searches for a free block. The
+User's Guide takes about a fifth less time in PostScript, a seventh in
+PDF, with the same output, as have all the manuals; cases
+`copied-word`, `copied-word-pdf`, `copied-word-plain`; 261 cases,
+passing `make test`'s tests on Fedora with poc 0.23.0, and `gmake test`
+on the five x86 BSD hosts (255 cases, 6 skipped). Under valgrind there
+are no errors, but `locale-missing` fails, as before this: the shell
+that runs valgrind warns of the locale too.
 Decisions 1–46, 51 and 52 are answered; 47 (bidirectional text, Phase 14.8),
 48 (Hebrew and Arabic, Phase 14.9), 49 (Chinese, Japanese and Korean,
 Phase 14.10) and 50 (vertical text, Phase 14.11) are open

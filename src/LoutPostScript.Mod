@@ -1309,17 +1309,20 @@ BEGIN
   SetBaseLineMarkAndFont(x.wordBaselinemark, x.wordFont);
   SetColourAndTexture(x.wordColour, x.wordTexture);
 
-  (* ligature sequences to ligature characters *)
+  (* ligature sequences to ligature characters, in a text of x's own
+     from the first on, since a copy may share it *)
   f := Fonts.Get(x.wordFont);
   s := x.text;
   p := 0; q := 0;
   REPEAT
-    s[q] := s[p]; INC(q); INC(p);
+    IF q < p THEN s[q] := s[p] END;
+    INC(q); INC(p);
     IF x.wordLigatures & f.Ligature(s^, p - 1, next, code) THEN
+      IF s = x.text THEN L.Own(x); s := x.text END;
       s[q-1] := code; p := next
     END
   UNTIL s[p] = 0X;
-  s[q] := 0X;
+  IF q < p THEN s[q] := 0X END;
 
   (* move to x's coordinates *)
   vpos := vpos - currentxheight2;

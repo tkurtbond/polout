@@ -25,8 +25,13 @@ MODULE LoutList;
    Measured on the Expert's Guide (PLAN.md, Phase 8), allocation and
    collection were half of polout's time without them. A node New
    gives has zeroed fields, reused or not, where the C's has what the
-   record last held. A reused word gets new text, since other modules
-   keep a word's text by pointer.
+   record last held. A reused word does not get its old text back,
+   since other modules keep a word's text by pointer.
+
+   A word and CopyObject's copies of it share one text, since most
+   words are copied and few are changed: a text of its own for each
+   copy was over 40% of polout's allocations. So a module that changes the
+   text of a word it did not just make calls Own first.
 
    Free lists bring back the C's hazard, a node used after its Dispose
    and meanwhile reused. With POLOUT_NO_FREE_LISTS set in the
@@ -110,10 +115,11 @@ BEGIN
   RETURN x
 END Reused;
 
-(* NewLen(kind, len): a node of the layout kind has, alone on its lists,
-   and if it is a word, with an empty text with room for len characters.
-   The layouts are z31.c's MemInit's sizes. *)
-PROCEDURE NewLen(kind: INTEGER; len: LONGINT): Node;
+(* NewText(kind, len, t): a node of the layout kind has, alone on its
+   lists, and if it is a word, with the text t, or if t is NIL, with an
+   empty one with room for len characters. The layouts are z31.c's
+   MemInit's sizes. *)
+PROCEDURE NewText(kind: INTEGER; len: LONGINT; t: LS.String): Node;
   VAR x: Node; l: N.Link; g: N.GapObj; s: N.Symbol; c: N.CrossRef;
     e: N.ExtGalley; w: N.Word; h: N.Head; o: N.Object; lay: INTEGER;
 BEGIN
@@ -142,17 +148,25 @@ BEGIN
     END
   END;
   IF lay = wordLayout THEN
-    w := x(N.Word); NEW(w.text, len + 1); w.text[0] := 0X
+    w := x(N.Word);
+    IF t # NIL THEN w.text := t ELSE NEW(w.text, len + 1); w.text[0] := 0X END
   END;
   x.kind := kind; x.layout := SHORT(lay);
   x.pred[N.child] := x; x.succ[N.child] := x;
   x.pred[N.parent] := x; x.succ[N.parent] := x;
   RETURN x
-END NewLen;
+END NewText;
+
+(* Own(w): gives w a text no other word shares, with the same
+   characters and room, to be called before changing it in place *)
+PROCEDURE Own*(w: N.Word);
+  VAR t: LS.String;
+BEGIN NEW(t, LEN(w.text^)); COPY(w.text^, t^); w.text := t
+END Own;
 
 (* New(x, kind): a node of kind, a word's text with room for none *)
 PROCEDURE New*(kind: INTEGER): Node;
-BEGIN RETURN NewLen(kind, 0)
+BEGIN RETURN NewText(kind, 0, NIL)
 END New;
 
 (* NewWord(x, kind, len, pos): a word with room for len characters,
@@ -163,7 +177,7 @@ PROCEDURE NewWord*(kind: INTEGER; len: LONGINT): N.Word;
   VAR x: Node; w: N.Word;
 BEGIN
   ASSERT(N.IsWord(kind), broken);
-  x := NewLen(kind, len); w := x(N.Word);
+  x := NewText(kind, len, NIL); w := x(N.Word);
   RETURN w
 END NewWord;
 
@@ -300,13 +314,23 @@ END Parent;
 
 (* Link(x, y): makes y a child of x. Its link goes last among x's
    children and last among y's parents; or, if x is itself a link,
-   just before x among the children of x's parent. *)
+   just before x among the children of x's parent. This is New and two
+   Appends, written out, since half of all nodes are links made here. *)
 PROCEDURE Link*(x, y: Node);
-  VAR l: Node;
+  VAR l, p: Node; k: N.Link;
 BEGIN
-  l := New(N.link);
-  l := Append(l, x, N.child);
-  l := Append(l, y, N.parent)
+  l := NIL;
+  IF useFree THEN l := free[linkLayout] END;
+  IF l # NIL THEN
+    free[linkLayout] := l.pred[N.parent];
+    WITH l: N.Link DO l.number := 0; l.dbTarg := FALSE END
+  ELSE NEW(k); l := k
+  END;
+  l.kind := N.link; l.layout := linkLayout;
+  p := x.pred[N.child]; l.pred[N.child] := p; l.succ[N.child] := x;
+  p.succ[N.child] := l; x.pred[N.child] := l;
+  p := y.pred[N.parent]; l.pred[N.parent] := p; l.succ[N.parent] := y;
+  p.succ[N.parent] := l; y.pred[N.parent] := l
 END Link;
 
 PROCEDURE DeleteLink*(link: Node);
@@ -319,12 +343,16 @@ END DeleteLink;
 PROCEDURE ^ DisposeObject*(x: Node);
 
 (* DisposeChild(link): deletes link, and disposes of its child if that
-   leaves it with no parent *)
+   leaves it with no parent. The two Deletes are written out, without
+   leaving link alone on its lists, since it is disposed of. *)
 PROCEDURE DisposeChild*(link: Node);
   VAR y, t: Node;
 BEGIN
-  y := Delete(link, N.parent);
-  t := Delete(link, N.child);
+  y := link.succ[N.parent]; t := link.pred[N.parent];
+  y.pred[N.parent] := t; t.succ[N.parent] := y;
+  t := link.pred[N.child];
+  t.succ[N.child] := link.succ[N.child];
+  link.succ[N.child].pred[N.child] := t;
   Dispose(link);
   IF y.succ[N.parent] = y THEN DisposeObject(y) END
 END DisposeChild;
@@ -558,17 +586,16 @@ END MakeWordThree;
 
 (* CopyObject(x, pos): a copy of unsized object x, at pos, or at x's
    own position if pos is LoutDiag.none (the C's no_fpos). A word's
-   copy has only its text; environments are not copied, and the
-   children of FILTERED are shared. For an ENV, x itself is given,
-   and its position is set to pos, as in the C. *)
+   copy has only its text, which the two share (Own); environments are
+   not copied, and the children of FILTERED are shared. For an ENV, x
+   itself is given, and its position is set to pos, as in the C. *)
 PROCEDURE CopyObject*(x: Node; pos: LoutDiag.Pos; noPos: BOOLEAN): Node;
-  VAR res, link, y: Node; w: N.Word; g: N.GapObj;
+  VAR res, link, y: Node; g: N.GapObj;
 BEGIN
   CASE x.kind OF
   | N.word, N.qword:
-    w := NewWord(x.kind, LS.Length(x(N.Word).text^));
-    COPY(x(N.Word).text^, w.text^); w.textMap := x(N.Word).textMap;
-    res := w
+    res := NewText(x.kind, 0, x(N.Word).text);
+    res(N.Word).textMap := x(N.Word).textMap
   | N.gapObj:
     g := NewGapObj();
     g.gap := x(N.GapObj).gap;

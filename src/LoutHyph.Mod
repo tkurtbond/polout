@@ -686,6 +686,7 @@ BEGIN
   g.underline := y.underline;
   L.Link(L.NextDown(link), g);
   L.Link(g, L.MakeWord(N.word, gapZeroHyph, y.pos));
+  L.Own(y);  (* a copy may share its text *)
   y.text[at] := 0X
 END Split;
 
