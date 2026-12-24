@@ -94,6 +94,9 @@ record the answer here with its date.
    - The text (decided 2026-11-23, the user taking Claude's wording):
      "polout Version 0.1.0 (Basser Lout 3.41)" and "poprg2lout
      Version 0.1.0 (prg2lout 2.5)", the same string in each place.
+     Since 2026-12-24 (the user's choice for polout, poprg2lout made to
+     match) they say "(ported from Basser Lout 3.41)" and "(ported from
+     prg2lout 2.5)", so that neither seems to be the C program.
    - polout's `-V` prints the time it was compiled, as lout's does
      ("This executable compiled:    15:26:58 Nov 23 2026", C's
      `__TIME__` and `__DATE__`, the day padded with a space).

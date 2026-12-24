@@ -328,9 +328,9 @@ difference not listed here is a bug (PLAN.md, decision 2).
 ## Databases
 
 - **Index files name polout** (PLAN.md, decision 6). A database
-  index (`.li`) begins `00 polout Version 0.1.0 (Basser Lout 3.41)
-  database index file` where lout's begins `00 Basser Lout Version
-  3.40 (June 2013) database index file`. Each program takes an index
+  index (`.li`) begins `00 polout Version 0.5.0 (ported from Basser
+  Lout 3.41) database index file` where lout's begins `00 Basser Lout
+  Version 3.40 (June 2013) database index file`. Each program takes an index
   whose first line names another version as out of date and makes it
   again from its data file, so polout and lout each rebuild the
   other's indexes. `tools/normalize` makes the line the same for

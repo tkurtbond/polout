@@ -1,5 +1,6 @@
 MODULE polout;
-(* polout: Basser Lout, the document formatter, in Oberon-2.
+(* polout: a port to Oberon-2 of Basser Lout, Jeffrey H. Kingston's
+   document formatter.
 
    It sets the messages' locale, then does as many runs as -r asks for,
    each reading the command line afresh (LoutCommand.Parse); only the

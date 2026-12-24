@@ -15,6 +15,11 @@ without one. What is not yet released is under `## Unreleased`.
   it stops lout (PLAN.md, upstream bug 88). On NetBSD that was every
   UTF-8 locale. polout still warns, `unable to initialize collation`,
   and sorts by byte.
+- **The version strings say that the programs are ports**: `polout
+  Version x.y.z (ported from Basser Lout 3.41)` and `poprg2lout Version
+  x.y.z (ported from prg2lout 2.5)`, in `--version` and `-V`, PostScript's
+  `%%Creator`, PDF's `/Creator` and `/Producer`, and database indexes,
+  which are made again once for it.
 
 ## 0.5.0 (2026-12-23)
 

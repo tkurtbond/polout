@@ -48,7 +48,7 @@ IMPORT LoutConfig, LoutLibc, LoutIO, LoutDiag, LS := LoutStrings,
   N := LoutNodes, L := LoutList, F := LoutFiles, Ch := LoutChars;
 
 CONST
-  Version* = "polout Version 0.5.0 (Basser Lout 3.41)";
+  Version* = "polout Version 0.5.0 (ported from Basser Lout 3.41)";
 
   (* the back ends *)
   plain* = 0; postScript* = 1; pdf* = 2;
