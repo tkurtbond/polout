@@ -8,7 +8,10 @@
 # (valgrind and its options), writing the log to
 # $VG_LOGDIR/<case>.<pid>.vg: a case runs in <case>/work (tools/runcase),
 # so <case> is the name of the directory above the current one.
+# The program gets the locale in VG_LC_ALL, if it is set, as its LC_ALL:
+# this shell, started in a locale there is none of, or setting it, would
+# warn of it, so env sets it.
 name=$(basename "$0")
 dir=$(dirname "$(pwd)")
 case=$(basename "$dir")
-exec $VG_COMMAND --log-file="$VG_LOGDIR/$case.%p.vg" "$VG_BINDIR/$name" "$@"
+exec env LC_ALL="${VG_LC_ALL-$LC_ALL}" $VG_COMMAND --log-file="$VG_LOGDIR/$case.%p.vg" "$VG_BINDIR/$name" "$@"

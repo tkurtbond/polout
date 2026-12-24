@@ -76,6 +76,11 @@ runs=1
 [ -f "$case/runs" ] && runs=$(cat "$case/runs")
 locale=C
 [ -f "$case/locale" ] && locale=$(cat "$case/locale")
+# under valgrind the program is tools/vgrun, whose shell would itself warn
+# of a locale there is none of: it starts in C, and gives the program
+# VG_LC_ALL
+shlocale=$locale
+[ -n "$VG_COMMAND" ] && shlocale=C
 args=$(cat "$case/args")
 # -z is polout's alone; lout, built without compression, needs no -z
 if [ "$side" = ref ]; then
@@ -150,12 +155,12 @@ while [ $i -lt "$runs" ]; do
   # shellcheck disable=SC2086
   if [ -f "$case/pipe" ]; then
     (cd "$outdir/work" &&
-     { PATH=$bindir:$PATH LC_ALL=$locale "$program" $args < /dev/null \
+     { PATH=$bindir:$PATH LC_ALL=$shlocale VG_LC_ALL=$locale "$program" $args < /dev/null \
          2> "$outdir/err.raw"
        echo $? > "$outdir/status"; } | cat > "$outdir/out.raw")
   else
     (cd "$outdir/work" &&
-     PATH=$bindir:$PATH LC_ALL=$locale "$program" $args < /dev/null \
+     PATH=$bindir:$PATH LC_ALL=$shlocale VG_LC_ALL=$locale "$program" $args < /dev/null \
        > "$outdir/out.raw" 2> "$outdir/err.raw"
      echo $? > "$outdir/status")
   fi

@@ -285,10 +285,8 @@ first, also when it does so through a pointer (`s := w.text`). An
 User's Guide takes about a fifth less time in PostScript, a seventh in
 PDF, with the same output, as have all the manuals; cases
 `copied-word`, `copied-word-pdf`, `copied-word-plain`; 261 cases,
-passing `make test`'s tests on Fedora with poc 0.23.0, and `gmake test`
-on the five x86 BSD hosts (255 cases, 6 skipped). Under valgrind there
-are no errors, but `locale-missing` fails, as before this: the shell
-that runs valgrind warns of the locale too.
+passing `make test` and `make valgrind` on Fedora, and `gmake test` on
+the six BSD hosts (255 cases, 6 skipped), all with poc 0.23.0.
 Decisions 1–46, 51 and 52 are answered; 47 (bidirectional text, Phase 14.8),
 48 (Hebrew and Arabic, Phase 14.9), 49 (Chinese, Japanese and Korean,
 Phase 14.10) and 50 (vertical text, Phase 14.11) are open
@@ -362,7 +360,7 @@ they already settled:
 | The reference build | `REFERENCE` in `local.mk` names its `bin`: `bin/lout`, `bin/prg2lout`, data in `lout.lib/` (`include`, `data`, `font`, `maps`, `hyph`, `locale`), `lout.man/`, `lout.doc/`. Not on `PATH`; Fedora's own `lout` package is a different build |
 | The compressing reference | `REFERENCEZ` in `local.mk` names its `bin`: `lout` and `prg2lout` built with `PDF_COMPRESSION = 1` and linked with the system's `libz.so.1` (zlib-ng-compat), using 3.41's `lout.lib` (PLAN.md, decision 8) |
 | Lout's manuals | `lout.doc/` above: `design/lout-design.pdf` (the design paper), `expert/lout-expert.pdf` (the language), `user/lout-user.pdf` (the packages), `slides/lout-slides.pdf`, each with its Lout source and `outfile.ps`. The installed sources hold the leftovers of runs (`lout.li`, `.ld` files); the corpus uses `manuals/`, a copy of the upstream tree's pristine `doc/`, instead |
-| poc | 0.22.0; Peaseblossom's `doc/users-guide.md`, `reference-guide.md` |
+| poc | 0.23.0; Peaseblossom's `doc/users-guide.md`, `reference-guide.md` |
 | Oberon-2 report | H. Moessenboeck and N. Wirth, "The Programming Language Oberon-2" |
 
 Both reference programs say they are older than they are: `lout -V`
